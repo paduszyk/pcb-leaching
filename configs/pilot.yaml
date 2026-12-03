@@ -19,7 +19,10 @@ species:
     - cu2_2_cl
     - cu2_4_cl
     - cu2_6_wat
-    - cu2_2_cl_4_wat
+    - cu2_2_cl_4_wat   # first pilot: an axial water dissociates (identity_changed); kept as a
+                     # documented failure case
+    - cu2_3_cl_1_wat   # four-coordinate mixed chloride-water complexes (anion, cation)
+    - cu2_1_cl_3_wat
     - ag1_2_cl
     - sn4_4_cl
     - sn4_6_cl
