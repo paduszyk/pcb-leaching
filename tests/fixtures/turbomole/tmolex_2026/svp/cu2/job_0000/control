@@ -1,0 +1,48 @@
+$lastdiag
+$rij
+$maxcor    500 MiB  per_core
+$eht     charge=2.0
+$dft
+functional b-p
+gridsize m3
+$subtitle
+GEO,Semi-empirical/RI,AM1(MOPAC7),charge 2,C1,def-SV(P),GEO_OPT
+$scfiterlimit    100
+$coord    file=coord
+$jbas    file=auxbasis
+$scfconv    6
+$turpac
+AM1
+coswrt
+charge 2.0
+mult 1.0
+$grad    file=gradient
+$optimize
+internal off
+redundant off
+cartesian on
+global off
+$symmetry    c1
+$tmole
+$basis    file=basis
+$title    cu2
+$atoms
+cu 1 \
+jbas = cu def-SV(P)                     \
+basis = cu def-SV(P)
+$marij
+$scfdamp     start=0.700 step=0.050 min=0.100
+$operating system    unix
+$scfdiis
+$scforbitalshift  automatic=.1
+$drvopt
+cartesian  off
+basis      off
+global     off
+hessian    on
+dipole     on
+nuclear polarizability
+$last step turpac
+$optinfo       file=optinfo
+$hessapprox   file=hessapprox
+$end

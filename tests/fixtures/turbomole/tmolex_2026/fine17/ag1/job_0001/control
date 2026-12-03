@@ -1,0 +1,71 @@
+$lastdiag
+$rij
+$ricore    100
+$maxcor    400 MiB  per_core
+$eht     charge=1.0
+$dft
+ functional b-p
+ gridsize m3
+ weight derivatives
+$subtitle
+SP,DFT/RI,B-P,charge 1,c1,def2-TZVPD,, cosmo/isorad
+$scfiterlimit    200
+$coord    file=coord
+$jbas    file=auxbasis
+$scfconv    6
+$grad    file=gradient
+$cosmo_atoms
+#radii in Angstrom units
+ag 1 \
+radius=2.223
+$ecp    file=basis
+$optimize
+ internal off
+ redundant off
+ cartesian on
+ global off
+$symmetry    c1
+$tmole
+$basis    file=basis
+$cosmo_out    file=out_fine.cosmo
+$cosmo_isorad
+$title    ag1
+$cosmo
+ rsolv=1.3
+ refind=1.3
+ use_contcav
+ isorad
+$atoms
+ag 1 \
+   jbas = ag def2-TZVPD                     \
+   basis = ag def2-TZVPD                     \
+   ecp = ag def2-ecp
+$marij
+$scfdamp     start=0.700 step=0.050 min=0.100
+$operating system    unix
+$scfdiis
+$scforbitalshift  automatic=.1
+$drvopt
+   cartesian  off
+   basis      off
+   global     off
+   hessian    on
+   dipole     on
+   nuclear polarizability
+$last step     ridft
+$xctype GGA (not to be modified here)
+$closed shells
+ a       1-9                                    ( 2 )
+$scfmo    file=mos
+$orbital_max_rnorm 0.15290405574850E-03
+$energy      SCF               SCFKIN            SCFPOT
+     1 -146.9156945506      56.33247223728     -203.2481667878
+$last SCF energy change = -146.91569
+$subenergy  Etot         E1                  Ej                Ex                 Ec                 En
+-146.9156945506    -255.3283099048     122.4713536305    -13.22585376241    -.8328845137781     0.000000000000
+$charge from ridft
+          1.000 (not to be modified here)
+$dipole from ridft
+  x     0.00000021004399    y     0.00000020192186    z    -0.00000003638872    a.u.
+   | dipole | =    0.0000007463  debye
+$end

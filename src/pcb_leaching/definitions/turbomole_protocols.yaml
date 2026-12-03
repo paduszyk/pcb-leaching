@@ -1,0 +1,176 @@
+# TURBOMOLE protocol registry (spec Sections 3.4, 5.2 and 5.5.2).
+#
+# Every setting below is taken from native evidence on the reference installation: the vendor
+# TmoleX 2026 job templates and the control files and outputs that TURBOMOLE 2026 wrote for them
+# (harvested from the reference TmoleX project, 2026-12-03, 126 job directories). The evidence
+# sources are identified by SHA-256 so a changed template invalidates the registry.
+#
+# Status meanings:
+#   native_evidence  settings reproduce a vendor template and its native outputs; the generated
+#                    COSMO files still need COSMOtherm qualification (Milestone 2) before
+#                    production use.
+#   blocked          the protocol cannot be reproduced faithfully with the permitted backend;
+#                    prepare/run refuse it. Reasons are listed.
+#
+# Deviations from the vendor templates are listed per stage under `deviations`.
+schema: 1
+
+evidence_sources:
+  tmolex_template_bp_tzvpd_fine:
+    description: >-
+      TmoleX 2026 job template COSMO-BP-TZVPD-FINE.xml with steps COSMO_TZVP (BP/def-TZVP RI
+      COSMO geometry optimization, conductor limit) and COSMO_TZVPD_FINE (BP/def2-TZVPD
+      single point with the FINE cavity).
+    sha256: 2b096c16a99ef37147620960e8b9b2cba220fb889fd9b074512410b7bbf4ec6f
+  tmolex_template_am1_svp:
+    description: >-
+      TmoleX 2026 job template COSMO-AM1-SVP.xml with steps COSMO_AM1 (AM1 MOPAC7 COSMO
+      optimization through $turpac) and COSMO_SVP_AM1 (BP/def-SVP COSMO single point).
+    sha256: 0bf62cb0e5c08fabb5a077c19dfd1bc974e43a3ef26712d422cc86903f30017a
+  tmolex_reference_jobs:
+    description: >-
+      Native TURBOMOLE 2026 outputs for 14 bare metal ions with both templates (control,
+      basis, auxbasis, job.start, convergence markers, ridft output, .cosmo files). Module
+      directory TURBOMOLE/bin/i686-apple-darwin.
+
+# Settings shared by every DFT stage, exactly as written by TmoleX.
+common:
+  functional: b-p
+  gridsize: m3
+  dispersion: none          # template <disp>0</disp>
+  ri: true                  # $rij, $marij, $jbas file=auxbasis
+  symmetry: c1              # template <symmetry check="no">; control "$symmetry c1"
+  scfconv: 6
+  scfdamp: start=0.700 step=0.050 min=0.100
+  scforbitalshift: automatic=.1
+  scfdiis: true
+  lastdiag: true
+  cosmo_rsolv: "1.3"
+  cosmo_refind: "1.3"
+  # Conductor limit: the templates set no epsilon and the native .cosmo files report
+  # epsilon=infinity; the validator requires it.
+  epsilon: infinity
+  operating_system: unix    # as written by TmoleX on macOS; Windows behavior unverified
+  # SCF rescue ladder, used only when a job is retried (--retry-failed) after an SCF failure.
+  # It changes damping, the virtual-orbital shift and the iteration limit, i.e. the path to
+  # the SCF solution, not the functional, basis, cavity or target occupation; the same
+  # validation applies. Keyword forms are those TmoleX writes. Observed need: bare Cu2+ (d9)
+  # oscillates with a HOMO-LUMO gap of ~5e-4 Eh under the template settings (also in the
+  # vendor COSMO-BP-TZVPD-FINE_17/cu2 run).
+  scf_rescue:
+    - scfdamp: start=1.500 step=0.050 min=0.300
+      scforbitalshift: automatic=.3
+      scfiterlimit: 400
+    - scfdamp: start=5.000 step=0.050 min=0.500
+      scforbitalshift: automatic=.5
+      scfiterlimit: 600
+
+protocols:
+  BP_TZVP:
+    ctd: BP_TZVP_26.ctd
+    status: native_evidence
+    opt_in: false
+    description: BP86/def-TZVP RI COSMO (conductor) geometry optimization; final COSMO file from it.
+    final_stage: tzvp_cosmo
+    stages:
+      tzvp_cosmo:
+        evidence: tmolex_template_bp_tzvpd_fine#COSMO_TZVP
+        basis: def-TZVP
+        jbas: def-TZVP
+        ecp: def-ecp
+        cosmo_variant: klamt     # "$cosmo ... klamt"; remove_inner_cavity=0 -> no use_contcav
+        use_contcav: false
+        isorad: false
+        weight_derivatives: false
+        ricore: 500
+        scfiterlimit: 200
+        maxcor_mib: 2500         # resource setting written by TmoleX; does not change results
+        geometry: optimize
+        jobex_arguments: [-level, scf, -ri, -c, "200", -energy, "6", -gcart, "3"]
+        cosmo_out: out.cosmo
+        deviations:
+          - >-
+            Monatomic species are run as a single ridft calculation with identical settings
+            instead of a jobex "optimization" of one atom (spec 5.2 step 4). For an atom the
+            final COSMO surface is the same; the vendor run of Cu2+ shows that the one-atom
+            jobex path can end as GEO_OPT_FAILED from an SCF failure alone.
+          - >-
+            The electronic state is set explicitly ($closed shells or $uhf with $alpha/$beta
+            shells for the target multiplicity) instead of the template's "Automatic
+            (RHF/UHF)". The post-run occupation is checked against the target.
+
+  BP_TZVPD_FINE:
+    ctd: BP_TZVPD_FINE_26.ctd
+    status: native_evidence
+    opt_in: true
+    description: >-
+      BP86/def2-TZVPD FINE-cavity single point on the BP_TZVP COSMO geometry (same job chain as
+      the vendor template; the TZVP stage is shared with BP_TZVP).
+    final_stage: fine_sp
+    stages:
+      tzvp_cosmo:
+        shared_with: BP_TZVP.tzvp_cosmo
+      fine_sp:
+        evidence: tmolex_template_bp_tzvpd_fine#COSMO_TZVPD_FINE
+        requires: tzvp_cosmo     # polyatomic species: geometry from a validated tzvp_cosmo job
+        basis: def2-TZVPD
+        jbas: def2-TZVPD
+        ecp: def2-ecp
+        cosmo_variant: isorad    # "$cosmo use_contcav isorad" and "$cosmo_isorad"
+        use_contcav: true
+        isorad: true
+        weight_derivatives: true
+        ricore: 100
+        scfiterlimit: 200
+        maxcor_mib: 400
+        geometry: single_point
+        cosmo_out: out_fine.cosmo
+        require_fine_cavity: true  # .cosmo $info must report "cav. vers.:fine"
+        deviations:
+          - >-
+            For monatomic species the geometry is fixed, so fine_sp does not wait for a
+            tzvp_cosmo job (TmoleX ran it after a failed one-atom optimization for Cu2+).
+            For polyatomic species fine_sp runs only after tzvp_cosmo validated.
+
+  BP_SVP_AM1:
+    ctd: BP_SVP_AM1_26.ctd
+    status: blocked
+    opt_in: true
+    description: AM1 (MOPAC7 via $turpac) COSMO geometry, then BP86/def-SVP COSMO single point.
+    final_stage: svp_sp
+    blocked_reasons:
+      - >-
+        The vendor AM1 step writes "$turpac ... mult 1.0" for every species, and MOPAC runs it
+        as SINGLET (observed for Cu2+ in mop.out). Open-shell species are therefore not
+        treated with their target multiplicity, and a corrected $turpac input is not
+        documented by vendor evidence.
+      - AM1 (MOPAC7) parameter availability for the project metals has not been verified.
+      - >-
+        def-SV(P)/def-SVP use def-ecp with ncore=46 for Sn, which leaves bare Sn(IV) without
+        valence electrons (observed: "Assignment of occupation numbers failed").
+      - Unblock per species class after native AM1 evidence for closed-shell organics exists.
+    stages:
+      am1_cosmo:
+        evidence: tmolex_template_am1_svp#COSMO_AM1
+        method: turpac
+        turpac: [AM1, coswrt]
+        basis: def-SV(P)
+        jbas: def-SV(P)
+        ecp: def-ecp
+        geometry: optimize
+        jobex_arguments: [-level, turpac, -c, "50", -energy, "6", -gcart, "3"]
+      svp_sp:
+        evidence: tmolex_template_am1_svp#COSMO_SVP_AM1
+        requires: am1_cosmo
+        basis: def-SVP
+        jbas: def-SVP
+        ecp: def-ecp
+        cosmo_variant: klamt
+        use_contcav: true
+        isorad: false
+        weight_derivatives: true
+        ricore: 100
+        scfiterlimit: 100
+        maxcor_mib: 400
+        geometry: single_point
+        cosmo_out: out.cosmo

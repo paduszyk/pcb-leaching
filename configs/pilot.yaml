@@ -3,7 +3,7 @@
 # (anionic and neutral), hydrated ion, mixed chloride-water complex, Sn(IV) troubleshooting case.
 name: pilot
 description: Implementation-validation pilot; not a production screening.
-levels: [BP_TZVP]
+levels: [BP_TZVP, BP_TZVPD_FINE]  # FINE is opt-in; it reuses the TZVP geometry
 solvents:
   source: builtin
   formulations: [s02_mal]

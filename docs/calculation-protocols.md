@@ -1,40 +1,177 @@
-# Calculation protocols: registry status
+# Calculation protocols
 
-Every protocol is **unverified**. Nothing in this file is a tested recipe. The installed BIOVIA
-TURBOMOLE/TmoleX and COSMOtherm 2026 manuals, templates and native outputs are authoritative.
-Amsterdam Modeling Suite COSMO-RS documentation must not be used for COSMOtherm syntax.
+The machine-readable registry is
+[`src/pcb_leaching/definitions/turbomole_protocols.yaml`](../src/pcb_leaching/definitions/turbomole_protocols.yaml).
+Every setting in it comes from native evidence on the reference installation. Nothing in it is
+guessed from manuals of other programs or other versions. Show it with
+`pcb-leaching turbomole protocols`.
 
-## Target parameterizations
+## Evidence used (2026-12-03)
 
-| Level | Candidate CTD | Protocol family to verify | Status |
+| Source | What it fixes |
+|---|---|
+| TmoleX 2026 template `COSMO-BP-TZVPD-FINE.xml` (SHA-256 `2b096c16…`) | Step `COSMO_TZVP`: BP (`b-p`), grid `m3`, RI on, no dispersion, def-TZVP, COSMO on with the default cavity, `jobex` geometry optimization (200 cycles, energy 10⁻⁶, gradient 10⁻³). Step `COSMO_TZVPD_FINE`: def2-TZVPD single point, FINE cavity, inner cavity removed. |
+| TmoleX 2026 template `COSMO-AM1-SVP.xml` (SHA-256 `0bf62cb0…`) | Step `COSMO_AM1`: AM1 (MOPAC7) through TURBOMOLE `$turpac`, `jobex -level turpac`. Step `COSMO_SVP_AM1`: BP/def-SVP COSMO single point. |
+| 126 native TURBOMOLE 2026 job directories in the reference TmoleX project | The exact `control` groups TmoleX writes for each step, basis/auxiliary/ECP blocks, COSMO radii, module calls (`jobex -level scf -ri -c 200 -energy 6 -gcart 3`), binary directory `bin/i686-apple-darwin`, `.cosmo` layout and units, and how ridft reports convergence and occupation. TURBOMOLE reports itself as rev. V8-0, built without OMP parallelization. |
+
+`pcb-leaching turbomole harvest` records this evidence under `library/turbomole/evidence/`.
+Basis blocks are stored by content hash, and the reference `control` files are kept for comparison.
+No license data is stored. `ridft` output is not copied, because its header contains the
+license customer and ID.
+
+### Which reference jobs are needed
+
+The evidence does not have to come from one particular TmoleX project. Any directory of jobs
+qualifies if TURBOMOLE on the same installation wrote it with the unmodified vendor templates;
+`turbomole harvest` reports whether it found the templates with the pinned SHA-256. Several
+harvests can be combined. The evidence must contain at least one element per basis, auxiliary
+or ECP family that the library reader is to be verified for. For the current protocols, the
+bare metal-ion jobs cover def-TZVP, def2-TZVPD, def-ecp and def2-ecp. Job fingerprints depend only on
+the generated inputs, not on which project they came from. Re-harvesting or adding unrelated
+jobs therefore does not invalidate completed calculations. A changed block or radius that
+enters an input does.
+
+## Registered protocols
+
+| Level | Target CTD | Status | Stages |
 |---|---|---|---|
-| `BP_TZVP` | `BP_TZVP_26.ctd` | BP86 / (def-)TZVP COSMO geometry and final conductor calculation | unverified; **first qualification target** |
-| `BP_SVP_AM1` | `BP_SVP_AM1_26.ctd` | AM1/COSMO geometry → BP/SVP COSMO single point | unverified; **blocked** unless the AM1 step can be done with the TURBOMOLE-only backend or the vendor explicitly approves an alternative |
-| `BP_TZVPD_FINE` | `BP_TZVPD_FINE_26.ctd` | BP/def2-TZVPD FINE-cavity single point, commonly on a BP/TZVP COSMO geometry | unverified; opt-in only |
+| `BP_TZVP` | `BP_TZVP_26.ctd` | native_evidence | `tzvp_cosmo`: BP86/def-TZVP RI, conductor COSMO (`klamt`, rsolv 1.3, refind 1.3), `jobex` optimization. The final `out.cosmo` is the library file. |
+| `BP_TZVPD_FINE` | `BP_TZVPD_FINE_26.ctd` | native_evidence, opt-in | `tzvp_cosmo` (shared with `BP_TZVP`), then `fine_sp`: BP86/def2-TZVPD RI single point with `use_contcav`, `isorad`, `$cosmo_isorad` and `weight derivatives`. The file must report `cav. vers.:fine`. |
+| `BP_SVP_AM1` | `BP_SVP_AM1_26.ctd` | **blocked** | AM1 COSMO geometry (`$turpac`) → BP86/def-SVP COSMO single point. Blocked for the reasons below. |
 
-Candidate TmoleX protocol names are `BP-TZVP-COSMO-CART`, `BP-TZVP-COSMO-SP` and
-`BP-TZVPD-FINE-COSMO-SP`. They are names to look up, not driver arguments to guess.
+"native_evidence" means that the generated inputs reproduce the vendor template and its native
+outputs. A file is still **not** qualified for production until the COSMOtherm checks of
+spec 5.5.4 (Milestone 2) pass. Published files therefore get readiness `unverified`.
 
-## Verification checklist (Milestone 1)
+### Why BP_SVP_AM1 is blocked
 
-For each target CTD:
+* The vendor AM1 step writes `$turpac … mult 1.0` for every species, and MOPAC ran Cu²⁺ as
+  `SINGLET` (`mop.out`). Open-shell species would not be computed in their target state.
+  No vendor evidence documents a corrected `$turpac` input.
+* AM1 (MOPAC7) parameters for the project metals have not been verified.
+* def-SV(P) and def-SVP use the def-ecp with 46 core electrons for Sn. Bare Sn(IV) then has no
+  valence electrons, and ridft failed with "Assignment of occupation numbers failed".
 
-1. Find the installed manuals, the `calculate` driver usage and examples, and the TmoleX
-   templates. Record versions and paths in `development-notes.md`.
-2. Confirm the CTD file name, SHA-256 and release (`doctor --json`).
-3. Generate or locate a trusted native reference `control`/`coord` and its output. Record the
-   functional, RI settings, orbital/auxiliary basis (def vs def2), ECPs with core electron
-   counts, cavity radii and their source, surface discretization, outlying-charge and energy
-   corrections, convergence thresholds, and required companion files such as `.energy`.
-4. Check element coverage in the CTD for H, C, N, O, Cl, Na, Al, Fe, Ni, Cu, Ag, Sn, Au and Pb,
-   separately from basis/ECP coverage and from COSMO radii. Copper support may be missing.
-5. Decide whether the protocol can be reproduced with the native driver or TURBOMOLE modules.
-   If it cannot, mark it blocked rather than substituting another protocol.
+The AM1 step itself *can* run within TURBOMOLE, so the protocol is not ruled out. It can be
+unblocked per species class once native AM1 evidence for closed-shell organics exists.
 
-## COSMOtherm native modes to verify (Milestone 2)
+## Vendor protocol definitions in the installation
 
-Single-species affinity, IDAC (reference state for ions), native salt screening
-(stoichiometry, shared counterions, normalization), component activity, sigma profile, sigma
-potential, mixture properties and the optional reaction mode. Each needs a source
-manual/section, a keyword template, expected TAB headers and units, and a pilot fixture
-before it can be used.
+The `calculate` driver (`$TURBODIR/calculate_3.1_darwin/DEF_FILES`) defines `BP-TZVP-COSMO`
+(b-p, def-TZVP, RI + MARI-J, COSMO 1, optimization), `BP-TZVPD-FINE-COSMO-SP` (b-p,
+def2-TZVPD, COSMO 3 = "radii based isosurface cavity (FINE level, single points only)") and
+`AM1-COSMO` / `BP-SVP-COSMO-SP`. Both drivers read the radii from `radii.cosmo`. These agree
+with the TmoleX templates on every physical setting. They differ only in resource and
+iteration limits (calculate: 80 SCF iterations and `ricore 200`; TmoleX: 200 and 500); the
+registry keeps the TmoleX values.
+
+## How inputs are built
+
+1. **Basis data from native evidence or the verified installed library.** `basis`, `auxbasis`
+   and the ECP blocks are copied from blocks that TURBOMOLE itself wrote (harvested evidence).
+   For elements without evidence they are read from `$TURBODIR/basen` and `jbasen`, resolving
+   aliases and `->` includes. The library is used only for basis/auxiliary/ECP families that
+   `turbomole verify-library` verified: every harvested element of the family must be
+   reproduced numerically. On the reference installation all 14 harvested families verify
+   (10 metals; def-SV(P), def-SVP, def-TZVP, def2-TZVP, def2-TZVPP, def2-TZVPD basis and
+   auxiliary sets, def-ecp, def2-ecp). A changed library file makes the verification stale and
+   disables the library. Evidence blocks take precedence, and each job records where every
+   block came from. If any piece is missing, the job is blocked with the reason; nothing is
+   approximated.
+2. **ECP pairing as observed.** TmoleX pairs def-* bases with `def-ecp` and def2-* bases with
+   `def2-ecp`. An ECP is used exactly when the evidence holds one for the element:
+
+   | Element | def-ecp ncore (TZVP/SVP) | def2-ecp ncore (FINE) |
+   |---|---|---|
+   | Ag | 28 | 28 |
+   | Sn | **46** | 28 |
+   | Au | 60 | 60 |
+   | Pb | **78** | 60 |
+   | Al, Fe, Ni, Cu | all-electron | all-electron |
+
+   Consequences: bare Sn(IV) has **no valence electrons at BP_TZVP**, so it is reported
+   `unsupported` (the vendor run failed; the user's manual def2-TZVPP workaround is not the
+   BP_TZVP protocol). Sn(IV) complexes and all Pb species run with large-core ECPs at BP_TZVP.
+   At FINE, bare Sn(IV) is feasible (18 valence electrons).
+3. **COSMO radii** are the values TmoleX wrote into `$cosmo_atoms`. For other elements they
+   come from the vendor `radii.cosmo` of the calculate driver, used only if it reproduces every
+   harvested radius; on the reference installation it does. The file carries a quality flag,
+   which is recorded per job and in the library manifest:
+
+   | Element | Radius (Å) | Vendor quality |
+   |---|---|---|
+   | H, C, N, O, Cl | 1.30, 2.00, 1.83, 1.72, 2.05 | optimized |
+   | Al, Pb | 2.153, 2.36 | reasonable guess |
+   | Na, Fe, Ni, Cu, Ag, Sn, Au | 1.755, 2.223 (Sn 2.55) | some guess |
+
+   The cavities of all the bare and complexed transition metals, Sn and Na therefore rest on
+   radii that the vendor itself marks as guesses. This matters for the COSMO-RS
+   interpretation of metal-ion results (spec 5.3). Whether the CTD files expect these radii is
+   checked against COSMOtherm in Milestone 2.
+4. **Explicit electronic state.** The template's "Automatic (RHF/UHF)" is replaced by
+   `$closed shells` or `$uhf` + `$alpha/$beta shells` for the candidate multiplicity, using the
+   valence count after the ECP cores. After the run, the occupation ridft reports must equal
+   the target. For every reference ion the automatic choice equals the spec's first
+   multiplicity, and the explicit form reproduces it exactly.
+5. **Monatomic species** run as one `ridft` single point with the same settings. TmoleX instead
+   "optimizes" one atom with `jobex`. For Cu²⁺ that path ended in `GEO_OPT_FAILED` from an SCF
+   failure while the template still went on to the FINE step.
+6. **SCF rescue on retry.** A job retried with `--retry-failed` after an SCF failure gets
+   the next level of the registry's `scf_rescue` ladder: stronger `$scfdamp`, a larger
+   `$scforbitalshift` and a higher `$scfiterlimit`. Level 1 is damping start 1.5 with shift
+   0.3 and 400 iterations; level 2 is start 5.0 with shift 0.5 and 600 iterations. These change only
+   how the SCF reaches its solution, so the functional, basis, cavity, occupation and validation
+   are unchanged. The prepared input stays untouched; the attempt's control and the published
+   manifest record the level used. Reason: bare Cu²⁺ (d⁹) oscillates for 200 iterations with a
+   HOMO–LUMO gap of 5·10⁻⁴ Eh under the template settings, both in our first native run and in
+   the vendor `COSMO-BP-TZVPD-FINE_17/cu2` job.
+7. **Resource settings** (`$maxcor`, `$ricore`) are kept as TmoleX wrote them. One CPU per job
+   is enforced because the build reports no OMP parallelization.
+
+`pcb-leaching turbomole verify-inputs` rebuilds the `control` for every harvested reference
+job and compares it group by group with the native file. Post-run groups and TmoleX
+bookkeeping (`$title`, `$subtitle`, `$tmole`, `$cosmo_out` file name, `$maxcor`) are ignored.
+On the reference evidence, **57 of 57 comparable reference jobs match** (11 metal ions;
+`tzvp_cosmo`, `fine_sp` and the blocked `svp_sp`). Pd and Zn are outside the project element
+table. AM1/turpac steps, failed jobs and manual basis overrides are not comparable.
+
+## Validation of every finished stage
+
+A stage is valid only if all of the following hold. Any failure gets a category in the manifest.
+
+| Check | Failure category |
+|---|---|
+| All programs exited 0, with no timeout or interruption | `process_failed`, `process_interrupted` |
+| `jobex`: `$convergence reached`, no `GEO_OPT_FAILED` | `geometry_not_converged` |
+| Final SCF: "convergence criteria satisfied", no ridft error markers | `scf_not_converged`, `scf_failed` |
+| Post-run occupation equals the target multiplicity; ridft charge equals the species charge | `electronic_state_changed`, `charge_mismatch` |
+| `.cosmo`: all sections present, ε = ∞, segment count, finite values, atom references, positive areas, Σ segment area = `area` (bohr², see below), Σ segment charge = total screening charge, Gauss law (total ≈ −charge within 0.01 e), atoms and coordinates equal to the final geometry, basis label, functional, FINE cavity when required | `cosmo_invalid`, `missing_output` |
+| Chemical identity: organic bonds unchanged (catches proton transfer), no donor beyond 1.35 × its seed M–L distance, no non-donor heavy atom closer to the metal than a donor | `identity_changed` |
+
+Reported but not failing: spin contamination (|⟨S²⟩ − S(S+1)| > 0.1), and a change of
+coordination polyhedron while composition and donor count are kept.
+
+**Native unit convention (verified on the reference files):** segment areas are in Å², while
+`area` and `volume` in `$cosmo_data` are in bohr² and bohr³. For a bare ion the summed segment
+area is 4πR² in Å², and `area` is the same value in bohr².
+
+## Selection and publication
+
+For each species and level, `turbomole collect` takes the valid final-stage jobs of all
+candidates (geometries × multiplicities). It selects the lowest COSMO total energy. Spin states
+are compared by raw BP86 energies, which is the declared screening approximation of spec 5.2
+step 7; all alternatives and their relative energies are recorded. The `.cosmo` file is copied
+byte for byte to `library/cosmo/<LEVEL>/<species>.cosmo`, together with the final `coord`. A
+manifest entry records protocol, CTD, registry and evidence hashes, basis/ECP block hashes,
+radii, TURBOMOLE version, energies, identity data, source job and attempt, alternatives,
+rejected candidates and readiness `unverified`. The vendor template has no gas-phase step, so
+no `.energy` companion exists. Whether a property mode needs one is a Milestone 2 question.
+
+## Still unverified (Milestone 2 or later)
+
+* Whether `BP_TZVP_26.ctd` and `BP_TZVPD_FINE_26.ctd` accept these files, and with which
+  radii and element parameters; copper support in particular.
+* Whether COSMOtherm needs gas-phase `.energy` files for the planned property modes.
+* `$coord_rad` coordinates are read as bohr. That is consistent for bare ions but not yet
+  checked on a polyatomic native file; a mismatch fails closed (`coordinates` check).
+* Windows execution of TURBOMOLE (no Windows evidence).

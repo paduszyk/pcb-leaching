@@ -1,5 +1,137 @@
 # Development notes
 
+## Milestone 1: library and TURBOMOLE pilot (2026-12-03)
+
+### Gate summary
+
+| Gate item | Status | Evidence |
+|---|---|---|
+| Species metadata, collections | **done** (M0) | 126 species, static validation 0 errors |
+| Starting structures | **done** | `library build`: 105 species, 135 seed geometries, 186 candidates (geometry × multiplicity). The 21 optional organic chelates are blocked (no chelate seed generator yet). All 17 molecular seeds reproduce their composition and bond graph |
+| TURBOMOLE protocol | **reproduced from native evidence** | Vendor TmoleX 2026 templates plus 126 native job directories harvested from the reference TmoleX project. The generated `control` matches **57/57** comparable native reference controls (`turbomole verify-inputs`) |
+| Native input preparation, execution, validation | **implemented, tested with a fake TURBOMOLE** | plan → prepare → run (attempts, manifest, timeouts, retries, dependencies) → validate → collect/publish. 52 new unit tests |
+| COSMO library publication | **implemented** | `library/cosmo/<LEVEL>/<species>.cosmo` plus manifest with full provenance; readiness `unverified` |
+| Native pilot run | **pending (user's Mac)** | This build environment cannot run macOS TURBOMOLE. Commands below |
+| Evidence for H, C, N, O, Cl, Na | **missing** | The reference jobs contain only metal ions. One TmoleX template job with these elements is needed (see below) |
+| BP_SVP_AM1 | **blocked** | reasons in `calculation-protocols.md` |
+
+M1 is therefore complete on the software side. The gate ("representative valid files per
+tested species class") needs the native pilot on the reference Mac.
+
+### Findings from the native evidence
+
+1. **TmoleX templates define the protocols.** COSMO-BP-TZVPD-FINE = BP/def-TZVP COSMO
+   optimization → BP/def2-TZVPD FINE single point. COSMO-AM1-SVP = AM1 (MOPAC7 via
+   `$turpac`) → BP/def-SVP single point. Both run with TURBOMOLE modules only, so COSMOconf
+   is not needed.
+2. **Large-core ECPs at def-TZVP/def-SVP.** Sn uses def-ecp with ncore 46 and Pb def-ecp with
+   ncore 78, while def2-ecp has 28 and 60. Bare Sn(IV) at BP_TZVP has zero valence electrons;
+   the vendor job failed ("Assignment of occupation numbers failed"), and
+   `COSMO-BP-TZVPD-FINE_17/sn4` was run with a manual def2-TZVPP override, which is not the
+   BP_TZVP protocol. The planner reports bare Sn(IV) at BP_TZVP as `unsupported`. Sn(IV)
+   complexes run, with a large-core caveat. This is the Sn(IV) troubleshooting case of spec 5.3.
+3. **The vendor chain does not stop on failure.** In `COSMO-BP-TZVPD-FINE_17/cu2` the TZVP step
+   ended in `GEO_OPT_FAILED` (SCF not converged) and TmoleX still ran the FINE step and wrote
+   `out_fine.cosmo`. Here, a FINE job for a polyatomic species runs only after its TZVP job
+   validated.
+4. **Spin states chosen automatically by ridft** agree with the spec's first candidate for
+   every ion: Cu²⁺ doublet, Ni²⁺ triplet, Fe²⁺ quintet, Fe³⁺ sextet, Au³⁺ triplet (⟨S²⟩ 2.0).
+   The backend sets them explicitly and checks them after the run.
+5. **AM1 step forces singlet.** `$turpac … mult 1.0` gives MOPAC `SINGLET` for Cu²⁺. This
+   blocks BP_SVP_AM1 for open-shell species.
+6. **`.cosmo` units.** Segment areas are in Å², while `$cosmo_data` area and volume are in
+   bohr²/bohr³; this was verified analytically on bare ions.
+7. **License text in outputs.** `ridft` output headers contain the license customer and ID.
+   Test fixtures are redacted, and the evidence store keeps no program output.
+8. **Serial build.** ridft reports "Program not compiled with OMP parallelization", so
+   `cpus_per_job` is fixed at 1.
+
+### First native runs on the reference Mac (2026-12-03)
+
+* `$TURBODIR/scripts/sysname` exits with status 1 outside TmoleX. `bin/` holds
+  `i686-apple-darwin` (serial, used by TmoleX) and `i686-apple-darwin_smp`. The runner now
+  takes the only serial directory and exports `TURBOMOLE_SYSNAME` for jobex.
+* ridft runs from the command line, and the license is accepted outside TmoleX.
+* The explicit occupation is honored natively: ridft reports "Use orbital occupation from the
+  input file" with 14 occupied alpha orbitals for Cu²⁺.
+* Bare Cu²⁺ at BP_TZVP: the SCF did not converge in 200 iterations. The energy oscillated
+  between −1640.1529 and −1640.1561 Eh, and the HOMO–LUMO gap was 5·10⁻⁴ Eh (d⁹ hole switching
+  between orbitals). The validator rejected it (`scf_failed`). An SCF rescue ladder on retry
+  was added (see `calculation-protocols.md`).
+
+### Installed TURBOMOLE library (read access granted 2026-12-03)
+
+* `turbomole verify-library` reads `$TURBODIR/basen`, `jbasen` and
+  `calculate_3.1_darwin/radii.cosmo`. All 14 harvested basis/auxiliary/ECP families are
+  reproduced numerically for all 10 harvested metals, and all harvested radii match. This makes
+  H, C, N, O, Cl and Na available without a TmoleX job. The TmoleX step in the commands below
+  is no longer required, but still useful as native reference controls for organic species.
+* `radii.cosmo` marks the radii of Na, Fe, Ni, Cu, Ag, Sn and Au as "some guess" (quality 0)
+  and Al and Pb as "reasonable guess". Only H, C, N, O and Cl (and S, Br, F) are optimized.
+* The vendor `calculate` driver definitions (`DEF_FILES/BP-TZVP-COSMO.def`,
+  `BP-TZVPD-FINE-COSMO-SP.def`) agree with the TmoleX templates on every physical setting.
+  `calculate_3.1_darwin/TURBO.pm` drives `define` (`b all <basis>`) and also writes `.energy`
+  files; this is relevant to the Milestone 2 companion-file question.
+
+* `library/turbomole/` (harvested evidence and the library verification) is git-ignored. It
+  is regenerated from the local TmoleX project and TURBOMOLE installation, and published COSMO
+  manifests record the hash and source of every basis block used.
+
+### Design decisions and deviations
+
+* **Native-evidence basis provider.** Basis, auxiliary and ECP data come from blocks that
+  TURBOMOLE wrote for the named basis on this installation, stored by content hash. `define`
+  is not driven through an unverified dialog, and `$TURBODIR/basen` is not read with a guessed
+  format.
+* **Explicit occupation** instead of "Automatic (RHF/UHF)", so every candidate multiplicity is
+  actually computed.
+* **Monatomic species**: one ridft single point, not a one-atom jobex.
+* **Organic chelates** (`metal_hbd_complexes`, `metal_chloride_hbd_complexes`, all opt-in) have
+  no seed generator yet and are reported as blocked.
+* **Seed distances** (`definitions/metal_ligand_distances.csv`) are rounded typical values,
+  marked as initial guesses; they are not citations. Optimization refines them, and the
+  ligand-loss check allows 1.35 × the seed distance.
+* **Pilot run config** now selects `BP_TZVP` and the opt-in `BP_TZVPD_FINE`; FINE reuses the
+  TZVP geometry, so it adds only single points.
+* **New command groups:** `library build`, `library readiness`, `turbomole harvest |
+  protocols | verify-inputs | plan | prepare | run | collect`, `status`.
+
+### Commands to run on the reference Mac
+
+```bash
+cd "$HOME/Projects/pcb-leaching"
+uv sync --locked
+uv run --locked pytest -m 'not integration and not slow'
+uv run pcb-leaching library build
+# Harvest native evidence from the TmoleX project that holds the reference jobs:
+uv run pcb-leaching turbomole harvest "<TmoleX project directory>" --name tmolex-reference
+uv run pcb-leaching turbomole verify-inputs          # expect: match for all comparable jobs
+uv run pcb-leaching turbomole verify-library         # expect: all families verified
+uv run pcb-leaching turbomole protocols              # shows which elements still lack evidence
+```
+
+**One-off TmoleX step (needed for H, C, N, O, Cl, Na):** in TmoleX, run the vendor template
+`COSMO-BP-TZVPD-FINE` on a few small molecules in the same project, for example water,
+chloride, choline and Na⁺ (and malonic acid if convenient). Then harvest again and rerun
+`verify-inputs`. These jobs also serve as the native reference controls for organic species
+(spec 5.5.2).
+
+Then run the pilot (this starts TURBOMOLE):
+
+```bash
+uv run pcb-leaching turbomole plan pilot
+uv run pcb-leaching turbomole prepare pilot
+uv run pcb-leaching turbomole run pilot --species cu2 --level BP_TZVP --workers 1   # smoke test
+uv run pcb-leaching status pilot
+uv run pcb-leaching turbomole run pilot --workers 2 --timeout-minutes 240
+uv run pcb-leaching turbomole collect pilot
+uv run pcb-leaching library readiness
+```
+
+If `turbomole run` cannot find the binaries, set `software.turbomole.sysname: i686-apple-darwin`
+in `config.yaml` (the directory TmoleX used). If ridft reports a license problem outside
+TmoleX, record the message here. The license setup for command-line runs has not been checked.
+
 ## Milestone 0: bootstrap and definition audit (2026-12-03)
 
 ### Gate summary

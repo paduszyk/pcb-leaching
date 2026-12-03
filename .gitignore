@@ -23,9 +23,15 @@ licensefiles/
 runs/
 library/cosmo/**
 library/structures/generated/
+# Harvested native evidence and the installed-library verification: derived from the local
+# TmoleX project and TURBOMOLE installation (vendor basis data, machine paths). Regenerate with
+# `pcb-leaching turbomole harvest ...` and `pcb-leaching turbomole verify-library`.
+library/turbomole/
 *.cosmo
 *.energy
 *.ccf
+# Redistributable native regression fixtures (license lines redacted) are tracked.
+!tests/fixtures/**/*.cosmo
 
 # OS / editor
 .DS_Store

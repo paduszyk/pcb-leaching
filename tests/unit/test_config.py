@@ -25,9 +25,10 @@ def _write(path: Path, text: str) -> Path:
 def test_example_and_run_configs_validate():
     loaded = load_project_config(config_path=REPO / "config.example.yaml")
     assert loaded.config.levels["BP_TZVP"].parameterization == "BP_TZVP_26.ctd"
-    for name in ("pilot", "initial-screening"):
+    expected = {"pilot": ["BP_TZVP", "BP_TZVPD_FINE"], "initial-screening": ["BP_TZVP"]}
+    for name, levels in expected.items():
         run = load_run_config(run_config_path(REPO, name))
-        assert run.levels == ["BP_TZVP"]
+        assert run.levels == levels
 
 
 def test_unknown_keys_rejected(tmp_path):

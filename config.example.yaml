@@ -11,6 +11,9 @@ software:
   turbomole:
     root: /Applications/BIOVIA/TmoleX2026/TURBOMOLE
     calculate: /Applications/BIOVIA/TmoleX2026/TURBOMOLE/calculate_3.1_darwin/calculate
+    # Binary directory under $TURBODIR/bin; TmoleX 2026 used i686-apple-darwin. If unset,
+    # $TURBODIR/scripts/sysname decides at run time.
+    # sysname: i686-apple-darwin
   cosmotherm:
     executable: /Applications/BIOVIA/COSMOtherm2026/COSMOtherm/BIN-LINUX/cosmotherm
     parameter_directory: /Applications/BIOVIA/COSMOtherm2026/COSMOtherm/CTDATA-FILES
@@ -29,6 +32,7 @@ levels:
     protocol: BP_TZVPD_FINE
 execution:
   workers: 4          # example only; not an assumption about license capacity or CPUs
-  cpus_per_job: 1
+  cpus_per_job: 1     # must be 1: the reference TURBOMOLE build is not OMP-parallel
+  # timeout_minutes: 240
   progress: true
   resume: true

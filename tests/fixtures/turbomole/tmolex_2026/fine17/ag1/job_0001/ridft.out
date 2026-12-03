@@ -1,0 +1,531 @@
+
+  ========================================================================
+                license information 
+ Customer : <redacted>
+ ID       : <redacted>
+
+ License file is VALID, continuing with full version
+  ========================================================================
+
+     Program not compiled with OMP parallelization
+     ... only 1 thread can used...    0    1
+ operating system is UNIX !
+
+ ridft (unknown host) : TURBOMOLE rev. V8-0 compiled 7 Oct 2025 at 10:37:37
+ Copyright (C) 2025 TURBOMOLE GmbH, Karlsruhe
+
+
+    2026-12-03 11:56:08.346 
+
+
+
+
+                               r i d f t
+
+                             TURBOMOLE GmbH
+
+          integral direct SCF within the RI approximation 
+
+                    * RI-J and MARI-J for Coulomb integrals 
+                    * Pseudospectral integrals 
+                    * Analytical or seminumerical exchange or RI-K 
+                    * DIIS, damping, difference density, ARH solvers 
+                    * Conducor-like screening model (COSMO) 
+                    * Dispersion with D3, D4, and VV10 
+                    * Relativistic effects with ECPs or X2C 
+                    * Two-component spin-orbit formalism
+                    * Plotting of orbitals and densities
+                    * Population anaylses
+                    * Evaluation of expectation values
+
+
+ ----------------------------------------------------------------------
+          some useful papers before it begins
+ ----------------------------------------------------------------------
+
+      TURBOMOLE program suite 
+      J. Chem. Phys. 152, 184107 (2020). 
+      J. Chem. Theory Comput. 19, 6859 (2023). 
+
+      RI-J approximation 
+      K. Eichkorn, O. Treutler, H. Oehm, M. Haeser, R. Ahlrichs, 
+      Chem. Phys. Lett. 240, 283 (1995). 
+
+      MARI-J approximation 
+      M. Sierka, A. Hogekamp, R. Ahlrichs, 
+      J. Chem. Phys. 118, 9136 (2003). 
+
+      DFT grids 
+      O. Treutler, R. Ahlrichs, 
+      J. Chem. Phys. 102, 346 (1995). 
+      Y. J. Franzke, R. Tress, T. M. Pazdera, F. Weigend, 
+      Phys. Chem. Chem. Phys. 21, 166658 (2019). 
+
+      Conductor-like screening model (COSMO)
+      A. Schaefer, A. Klamt, D. Sattel, J. C. W. Lohrenz, F. Eckert, 
+      Phys. Chem. Chem. Phys. 2, 2187 (2000). 
+      A. Pausch, 
+      J. Chem. Theory Comput. 20, 3169 (2024). 
+
+
+
+              +--------------------------------------------------+
+              |      general information about current run       |
+              +--------------------------------------------------+
+
+ 
+ B-P86 functional
+ exchange:    LDA + Becke (B88)
+ correlation: LDA (VWN) + Perdew (P86)
+ A DFT calculation using the RI-J approximation will be carried out.
+ Allocatable memory for RI due to $ricore (MB):                   100
+ Multipole approximation for Coulomb integrals is used
+
+   *************************************************************************
+   ag1                                                                      
+   *************************************************************************
+
+
+
+ symmetry group of the molecule :   c1 
+
+ the group has the following generators :
+   c1(z)
+
+    1 symmetry operations found
+
+ there are 1 real representations :   a   
+Intel MKL WARNING: Support of Intel(R) Streaming SIMD Extensions 4.2 (Intel(R) SSE4.2) enabled only processors has been deprecated. Intel oneAPI Math Kernel Library 2025.0 will require Intel(R) Advanced Vector Extensions (Intel(R) AVX) instructions.
+
+
+              +--------------------------------------------------+
+              | Atomic coordinate, charge and isotop information |
+              +--------------------------------------------------+
+
+                    atomic coordinates            atom    charge  isotop
+          0.00000000    0.00000000    0.00000000    ag    47.000     0
+ 
+       center of nuclear mass  :    0.00000000    0.00000000    0.00000000
+       center of nuclear charge:    0.00000000    0.00000000    0.00000000
+
+              +--------------------------------------------------+
+              |               basis set information              |
+              +--------------------------------------------------+
+
+              we will work with the 1s 3p 5d 7f 9g ... basis set
+              ...i.e. with spherical basis functions...
+
+   type   atoms  prim   cont   basis
+   ---------------------------------------------------------------------------
+    ag       1     65     40   def2-TZVPD   [6s4p3d1f|7s7p6d1f]
+   ---------------------------------------------------------------------------
+   total:    1     65     40
+   ---------------------------------------------------------------------------
+
+   total number of primitive shells          :   21
+   total number of contracted shells         :   14
+   total number of cartesian basis functions :   46
+   total number of SCF-basis functions       :   40
+
+  number of unique ecp types :    1
+
+ integral neglect threshold       :  0.72E-09
+ integral storage threshold THIZE :  0.10E-04
+ integral storage threshold THIME :         5
+
+ RI-J AUXILIARY BASIS SET information:
+
+              we will work with the 1s 3p 5d 7f 9g ... basis set
+              ...i.e. with spherical basis functions...
+
+   type   atoms  prim   cont   basis
+   ---------------------------------------------------------------------------
+    ag       1     99     89   def2-TZVPD   [8s5p5d2f3g|11s5p5d3f3g]
+   ---------------------------------------------------------------------------
+   total:    1     99     89
+   ---------------------------------------------------------------------------
+
+   total number of primitive shells          :   27
+   total number of contracted shells         :   23
+   total number of cartesian basis functions :  118
+   total number of SCF-basis functions       :   89
+
+
+ symmetry group of the molecule :   c1 
+
+ the group has the following generators :
+   c1(z)
+
+    1 symmetry operations found
+
+ there are 1 real representations :   a   
+
+ maximum number of shells which are related by symmetry :  1
+
+WARNING: COSMO isorad density and Gauss Charge Model 
+         with vdW cavities are not compatible!
+         DISABLING Gauss Charge Model, CONTINUE with isorad settings!
+  NOTE:  If that was not intended, remove $isorad and rerun.
+ ==============================================================================
+                      COSMO switched on
+ ==============================================================================
+ COSMO stati: segments per atom: H   92 other atoms  162
+ COSMO statistics: nps    162 npspher:    162
+ COSMO surface:
+   number of segments:  162
+   area (bohr**2):      221.761691
+   volume (bohr**3):    310.530026
+  
+           ------------------
+           density functional
+           ------------------
+ B-P86 functional
+ exchange:    LDA + Becke (B88)
+ correlation: LDA (VWN) + Perdew (P86)
+ iterations will be done with small grid
+  
+ spherical integration : Lebedev's spherical grid
+ spherical gridsize    :                     3
+    i.e. gridpoints    :                   302
+  maximum batchsize    :                   100
+ value for diffuse not defined
+ radial integration    : Chebyshev 2nd kind (scaling 3)
+ radial gridsize       :                     3
+ integration cells     :                     1
+ partition function    : becke
+ partition sharpness   :                     3
+  
+ 
+ Derivatives of quadrature weights will be included
+ 
+
+ biggest AO integral is expected to be     4.040757112
+
+          ------------------------
+          nuclear repulsion energy  :   0.00000000000    
+          ------------------------
+
+
+         -----------------
+         -S,T+V- integrals
+         -----------------
+
+ 1e-integrals will be neglected if expon. factor < 0.726513E-10
+
+
+          ----------------
+          -ecp-  integrals
+          ----------------
+ 
+ Difference densities algorithm switched on.
+ The maximal number of linear combinations of
+ difference densities is  20.
+
+Diagonalization of Fock matrix in last SCF iteration activated ...
+
+
+ DIIS switched on: error vector is FDS-SDF
+ Max. Iterations for DIIS is     :   4
+ DIIS matrix (see manual) 
+    Scaling factor of diagonals  :  1.200
+    threshold for scaling factor :  0.000
+
+ scf convergence criterion : increment of total energy < .1000000D-05
+                  and increment of one-electron energy < .1000000D-02
+
+ MOs are in ASCII format !
+
+  missing closed shell occupation number declaration
+
+ No input with occupation numbers/open-shell information found
+ <moinp> : no orbitals found (keyword $scfmo  missing) 
+
+ start vectors will be provided by an EHT guess
+
+ The EHT guess will be determined for:
+   molecular charge   :    1
+   number of electrons:   18
+   S_z eigenvalue     :    0
+
+    mo occupation :
+   irrep   mo's   occupied
+    a       40        9
+ 
+ number of basis functions   :    40
+ number of occupied orbitals :     9
+ 
+ 
+ virtual MOs provided and orthogonalized by Cholesky decomposition
+
+ automatic virtual orbital shift switched on 
+      shift if e(lumo)-e(homo) < 0.10000000    
+
+  
+           ------------------------
+               RI-J - INFORMATION
+           ------------------------
+ 
+    +---------------- Multipole Accelerated RI-J ---------------+
+    -------------------------------------------------------------
+      Number of bins for density partition        :  8
+      Maximum multipole moment used               : 14
+      Multipole precision parameter               :  1.0000E-08
+      Threshold for moment summation              :  1.0000E-24
+      Minimum separation between boxes            :  0.0000E+00
+      Maximum allowed extent                      :  2.0000E+01
+    +-----------------------------------------------------------+
+ 
+ Extensions and centers of shell-pairs:
+  number of shells with a single center:      105
+  number of shells with double centers:         0
+********************************************************************************
+*                                   WARNING                                    *
+*                Multipole approximation cannot be used: too diffuse basis sets*
+*                               ... continuing without Multipole approximation *
+********************************************************************************
+ Contributions to RI integral batches: 
+  neglected integral batches:                         0
+  multipole/direct contribution:                      0
+  multipole/memory contribution:                    105
+ Memory core needed for (P|Q) and Cholesky      1 MByte
+ Memory core minimum needed except of (P|Q)     1 MByte
+ Total minimum memory core needed (sum)         1 MByte
+  
+ ****************************************
+ Memory allocated for RI-J     2 MByte
+ ****************************************
+                                            
+
+ dump of DSCF restart information has been disabled !
+
+
+ Starting SCF iterations
+
+          Overall gridpoints after grid construction =          3270
+ Ordering of quadrature gridpoints disabled.
+
+ ITERATION  ENERGY          1e-ENERGY        2e-ENERGY     NORM[dD(SAO)]  TOL
+   1  -146.91131166536    -255.40041030     108.48909863    0.000D+00 0.725D-09
+                            Exc = -14.0652685956     Coul =  122.554367230    
+                              N = 18.000000000    
+                          Ediel =-0.119372989927    
+                            current damping = 0.700
+ 
+          max. resid. norm for Fia-block=  8.578D-02 for orbital      1a         
+          max. resid. fock norm         =  4.707D+01 for orbital     35a         
+
+ ITERATION  ENERGY          1e-ENERGY        2e-ENERGY     NORM[dD(SAO)]  TOL
+   2  -146.91462270429    -255.40483354     108.49021083    0.104D+00 0.454D-09
+                            Exc = -14.0671538969     Coul =  122.557364731    
+                              N = 18.000000000    
+                          Ediel =-0.119378939517    
+                            current damping = 0.650
+ 
+          Norm of current diis error: 0.82937E-01
+          max. resid. norm for Fia-block=  2.969D-02 for orbital      1a         
+          max. resid. fock norm         =  2.969D-02 for orbital      1a         
+
+ ITERATION  ENERGY          1e-ENERGY        2e-ENERGY     NORM[dD(SAO)]  TOL
+   3  -146.91554271449    -255.35115984     108.43561712    0.888D-02 0.349D-09
+                            Exc = -14.0609361153     Coul =  122.496553239    
+                              N = 18.000000000    
+                          Ediel =-0.119391500542    
+                            current damping = 0.600
+ 
+          Norm of current diis error: 0.39509E-01
+          max. resid. norm for Fia-block=  1.315D-02 for orbital      1a         
+          max. resid. fock norm         =  1.315D-02 for orbital      1a         
+
+ ITERATION  ENERGY          1e-ENERGY        2e-ENERGY     NORM[dD(SAO)]  TOL
+   4  -146.91573403152    -255.35128837     108.43555434    0.263D-02 0.304D-09
+                            Exc = -14.0614662651     Coul =  122.497020605    
+                              N = 18.000000000    
+                          Ediel =-0.119396764630    
+                            current damping = 0.650
+ 
+          Norm of current diis error: 0.15704E-01
+          max. resid. norm for Fia-block=  4.535D-03 for orbital      1a         
+          max. resid. fock norm         =  4.535D-03 for orbital      1a         
+
+ ITERATION  ENERGY          1e-ENERGY        2e-ENERGY     NORM[dD(SAO)]  TOL
+   5  -146.91576590429    -255.32515410     108.40938819    0.847D-03 0.285D-09
+                            Exc = -14.0582621812     Coul =  122.467650374    
+                              N = 17.999999999    
+                          Ediel =-0.119401457828    
+                            current damping = 0.700
+ 
+          Norm of current diis error: 0.71127E-02
+          max. resid. norm for Fia-block=  2.221D-03 for orbital      1a         
+          max. resid. fock norm         =  2.221D-03 for orbital      1a         
+          mo-orthogonalization: Cholesky decomposition
+
+ ITERATION  ENERGY          1e-ENERGY        2e-ENERGY     NORM[dD(SAO)]  TOL
+   6  -146.91577100864    -255.33354687     108.41777586    0.672D-04 0.275D-09
+                            Exc = -14.0594475735     Coul =  122.477223432    
+                              N = 18.000000000    
+                          Ediel =-0.119401571923    
+                            current damping = 0.750
+ 
+          Norm of current diis error: 0.27087E-02
+          max. resid. norm for Fia-block=  7.259D-04 for orbital      1a         
+          max. resid. fock norm         =  7.259D-04 for orbital      1a         
+
+ ITERATION  ENERGY          1e-ENERGY        2e-ENERGY     NORM[dD(SAO)]  TOL
+   7  -146.91577199068    -255.32804215     108.41227016    0.724D-05 0.270D-09
+                            Exc = -14.0587657264     Coul =  122.471035886    
+                              N = 18.000000000    
+                          Ediel =-0.119402505084    
+                            current damping = 0.800
+ 
+          Norm of current diis error: 0.12040E-02
+          max. resid. norm for Fia-block=  3.670D-04 for orbital      1a         
+          max. resid. fock norm         =  3.670D-04 for orbital      1a         
+
+ ENERGY CONVERGED !
+
+          Overall gridpoints after grid construction =          9914
+ Ordering of quadrature gridpoints disabled.
+
+ ITERATION  ENERGY          1e-ENERGY        2e-ENERGY     NORM[dD(SAO)]  TOL
+   8  -146.91569455055    -255.32830990     108.41261535    0.225D-06 0.265D-09
+                            Exc = -14.0587382762     Coul =  122.471353630    
+                              N = 18.000000000    
+                          Ediel =-0.119402637472    
+                            current damping = 0.850
+ 
+          Norm of current diis error: 0.51301E-03
+          max. resid. norm for Fia-block=  1.529D-04 for orbital      1a         
+          max. resid. fock norm         =  1.529D-04 for orbital      1a         
+
+ End of SCF iterations
+
+   convergence criteria satisfied after     8 iterations
+
+
+   *************************************************************************
+   ag1                                                                      
+   *************************************************************************
+
+
+                  ------------------------------------------ 
+                 |  total energy      =    -146.91569455055  |
+                  ------------------------------------------ 
+                 :  kinetic energy    =      56.33247223728  :
+                 :  potential energy  =    -203.24816678783  :
+                 :  virial theorem    =       1.38343399873  :
+                 :  wavefunction norm =       1.00000000000  :
+                  .......................................... 
+
+
+ <geterg> : there is no data group $energy 
+
+
+ orbitals $scfmo  will be written to file mos
+
+    irrep                  5a          6a          7a          8a          9a   
+ eigenvalues H         -0.33903    -0.33903    -0.33903    -0.33903    -0.33902
+            eV          -9.2256     -9.2255     -9.2255     -9.2255     -9.2254
+ occupation              2.0000      2.0000      2.0000      2.0000      2.0000
+
+    irrep                 10a         11a         12a         13a         14a   
+ eigenvalues H         -0.18342    -0.00772    -0.00772    -0.00770     0.09123
+            eV          -4.9912     -0.2102     -0.2100     -0.2096      2.4826
+ 
+ ==============================================================================
+                                  COSMO RESULTS
+ ==============================================================================
+  PARAMETER:
+    dx [A]:      0.300
+    bas. grd. points:   2478
+    nspa:       162
+    nsph:        92
+    nps:        162
+    npspher:      0
+    disex:   10.0000    
+    disex2:  7058.89    
+    rsolv [A]: 1.3000
+    routf:     0.8500
+    phsran:    0.0    
+    ampran:   0.10E-04
+    cavity:  closed
+    solvent: user input
+    source:  user input
+    epsilon: infinity
+    refind:      1.300 ( 25.0 C)
+    fepsi:       1.0000000
+  CAVITY VOLUME/AREA [a.u.]:
+    surface: V1.0, A matrix: V1.0
+    area:   221.28
+    volume:   309.18
+  SCREENING CHARGE:
+    cosmo      :  -1.000515
+    correction :   0.000520
+    total      :  -0.999995
+  ENERGIES [a.u.]:
+    Total energy            =      -146.9156945505514
+    Total energy + OC corr. =      -146.9155705677
+    Dielectric energy       =        -0.1194026375
+    Diel. energy + OC corr. =        -0.1192786546
+  ELEMENT RADIUS [A]: ATOM LIST
+    ag 2.22: 1
+   ATOM; AV. RADIUS; DEVIATION; MAX. RADIUS; MIN. RADIUS - values in A
+    1 ag   2.22  -0.00   2.22   2.22
+ ==============================================================================
+ 
+ 
+ 
+ ==============================================================================
+                           electrostatic moments
+ ==============================================================================
+
+ reference point for electrostatic moments:    0.00000   0.00000   0.00000
+
+ 
+              nuc           elec       ->  total
+ ------------------------------------------------------------------------------
+                          charge      
+ ------------------------------------------------------------------------------
+          19.000000     -18.000000       1.000000
+ 
+ ------------------------------------------------------------------------------
+                       dipole moment  
+ ------------------------------------------------------------------------------
+   x       0.000000       0.000000       0.000000
+   y       0.000000       0.000000       0.000000
+   z       0.000000      -0.000000      -0.000000
+ 
+   | dipole moment | =     0.0000 a.u. =     0.0000 debye 
+ 
+ ------------------------------------------------------------------------------
+                     quadrupole moment
+ ------------------------------------------------------------------------------
+  xx       0.000000     -10.841470     -10.841470
+  yy       0.000000     -10.841404     -10.841404
+  zz       0.000000     -10.841362     -10.841362
+  xy       0.000000       0.000041       0.000041
+  xz       0.000000      -0.000068      -0.000068
+  yz       0.000000      -0.000052      -0.000052
+ 
+     1/3  trace=     -10.841412
+     anisotropy=       0.000190
+ 
+ ==============================================================================
+ 
+HOMO-LUMO Separation
+ HOMO         :   -0.33902464 H =     -9.22534 eV
+ LUMO         :   -0.18342268 H =     -4.99119 eV
+ HOMO-LUMO gap:    0.15560196 H =     +4.23415 eV
+ 
+ ==============================================================================
+
+
+    ------------------------------------------------------------------------
+         total  cpu-time :   0.21 seconds
+         total wall-time :   0.22 seconds
+    ------------------------------------------------------------------------
+
+   ****  ridft : all done  ****
+
+
+    2026-12-03 11:56:08.544 
+

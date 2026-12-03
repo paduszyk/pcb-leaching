@@ -1,0 +1,258 @@
+
+  ========================================================================
+                license information 
+ Customer : <redacted>
+ ID       : <redacted>
+
+ License file is VALID, continuing with full version
+  ========================================================================
+
+     Program not compiled with OMP parallelization
+     ... only 1 thread can used...    0    1
+ operating system is UNIX !
+
+ ridft (unknown host) : TURBOMOLE rev. V8-0 compiled 7 Oct 2025 at 10:37:37
+ Copyright (C) 2025 TURBOMOLE GmbH, Karlsruhe
+
+
+    2026-12-03 10:58:12.414 
+
+
+
+
+                               r i d f t
+
+                             TURBOMOLE GmbH
+
+          integral direct SCF within the RI approximation 
+
+                    * RI-J and MARI-J for Coulomb integrals 
+                    * Pseudospectral integrals 
+                    * Analytical or seminumerical exchange or RI-K 
+                    * DIIS, damping, difference density, ARH solvers 
+                    * Conducor-like screening model (COSMO) 
+                    * Dispersion with D3, D4, and VV10 
+                    * Relativistic effects with ECPs or X2C 
+                    * Two-component spin-orbit formalism
+                    * Plotting of orbitals and densities
+                    * Population anaylses
+                    * Evaluation of expectation values
+
+
+ ----------------------------------------------------------------------
+          some useful papers before it begins
+ ----------------------------------------------------------------------
+
+      TURBOMOLE program suite 
+      J. Chem. Phys. 152, 184107 (2020). 
+      J. Chem. Theory Comput. 19, 6859 (2023). 
+
+      RI-J approximation 
+      K. Eichkorn, O. Treutler, H. Oehm, M. Haeser, R. Ahlrichs, 
+      Chem. Phys. Lett. 240, 283 (1995). 
+
+      MARI-J approximation 
+      M. Sierka, A. Hogekamp, R. Ahlrichs, 
+      J. Chem. Phys. 118, 9136 (2003). 
+
+      DFT grids 
+      O. Treutler, R. Ahlrichs, 
+      J. Chem. Phys. 102, 346 (1995). 
+      Y. J. Franzke, R. Tress, T. M. Pazdera, F. Weigend, 
+      Phys. Chem. Chem. Phys. 21, 166658 (2019). 
+
+      Conductor-like screening model (COSMO)
+      A. Schaefer, A. Klamt, D. Sattel, J. C. W. Lohrenz, F. Eckert, 
+      Phys. Chem. Chem. Phys. 2, 2187 (2000). 
+      A. Pausch, 
+      J. Chem. Theory Comput. 20, 3169 (2024). 
+
+
+
+              +--------------------------------------------------+
+              |      general information about current run       |
+              +--------------------------------------------------+
+
+ 
+ B-P86 functional
+ exchange:    LDA + Becke (B88)
+ correlation: LDA (VWN) + Perdew (P86)
+ A DFT calculation using the RI-J approximation will be carried out.
+ Allocatable memory for RI due to $ricore (MB):                   100
+ Multipole approximation for Coulomb integrals is used
+
+   *************************************************************************
+   sn4                                                                      
+   *************************************************************************
+
+
+
+ symmetry group of the molecule :   c1 
+
+ the group has the following generators :
+   c1(z)
+
+    1 symmetry operations found
+
+ there are 1 real representations :   a   
+Intel MKL WARNING: Support of Intel(R) Streaming SIMD Extensions 4.2 (Intel(R) SSE4.2) enabled only processors has been deprecated. Intel oneAPI Math Kernel Library 2025.0 will require Intel(R) Advanced Vector Extensions (Intel(R) AVX) instructions.
+
+
+              +--------------------------------------------------+
+              | Atomic coordinate, charge and isotop information |
+              +--------------------------------------------------+
+
+                    atomic coordinates            atom    charge  isotop
+          0.00000000    0.00000000    0.00000000    sn    50.000     0
+ 
+       center of nuclear mass  :    0.00000000    0.00000000    0.00000000
+       center of nuclear charge:    0.00000000    0.00000000    0.00000000
+
+              +--------------------------------------------------+
+              |               basis set information              |
+              +--------------------------------------------------+
+
+              we will work with the 1s 3p 5d 7f 9g ... basis set
+              ...i.e. with spherical basis functions...
+
+   type   atoms  prim   cont   basis
+   ---------------------------------------------------------------------------
+    sn       1     24     13   def-SVP   [2s2p1d|4s5p1d]
+   ---------------------------------------------------------------------------
+   total:    1     24     13
+   ---------------------------------------------------------------------------
+
+   total number of primitive shells          :   10
+   total number of contracted shells         :    5
+   total number of cartesian basis functions :   14
+   total number of SCF-basis functions       :   13
+
+  number of unique ecp types :    1
+
+ integral neglect threshold       :  0.24E-08
+ integral storage threshold THIZE :  0.10E-04
+ integral storage threshold THIME :         5
+
+ RI-J AUXILIARY BASIS SET information:
+
+              we will work with the 1s 3p 5d 7f 9g ... basis set
+              ...i.e. with spherical basis functions...
+
+   type   atoms  prim   cont   basis
+   ---------------------------------------------------------------------------
+    sn       1     45     44   def-SVP   [4s3p3d1f1g|5s3p3d1f1g]
+   ---------------------------------------------------------------------------
+   total:    1     45     44
+   ---------------------------------------------------------------------------
+
+   total number of primitive shells          :   13
+   total number of contracted shells         :   12
+   total number of cartesian basis functions :   56
+   total number of SCF-basis functions       :   44
+
+
+ symmetry group of the molecule :   c1 
+
+ the group has the following generators :
+   c1(z)
+
+    1 symmetry operations found
+
+ there are 1 real representations :   a   
+
+ maximum number of shells which are related by symmetry :  1
+
+ ==============================================================================
+                      COSMO switched on
+ ==============================================================================
+ COSMO stati: segments per atom: H   32 other atoms   92
+ COSMO statistics: nps     92 npspher:     92
+ COSMO surface:
+   number of segments:   92
+   area (bohr**2):      291.801795
+   volume (bohr**3):    468.711655
+  
+           ------------------
+           density functional
+           ------------------
+ B-P86 functional
+ exchange:    LDA + Becke (B88)
+ correlation: LDA (VWN) + Perdew (P86)
+ iterations will be done with small grid
+  
+ spherical integration : Lebedev's spherical grid
+ spherical gridsize    :                     3
+    i.e. gridpoints    :                   302
+  maximum batchsize    :                   100
+ value for diffuse not defined
+ radial integration    : Chebyshev 2nd kind (scaling 3)
+ radial gridsize       :                     3
+ integration cells     :                     1
+ partition function    : becke
+ partition sharpness   :                     3
+  
+ 
+ Derivatives of quadrature weights will be included
+ 
+
+ biggest AO integral is expected to be     0.408385557
+
+          ------------------------
+          nuclear repulsion energy  :   0.00000000000    
+          ------------------------
+
+
+         -----------------
+         -S,T+V- integrals
+         -----------------
+
+ 1e-integrals will be neglected if expon. factor < 0.238712E-09
+
+
+          ----------------
+          -ecp-  integrals
+          ----------------
+ 
+ Difference densities algorithm switched on.
+ The maximal number of linear combinations of
+ difference densities is  20.
+
+Diagonalization of Fock matrix in last SCF iteration activated ...
+
+
+ DIIS switched on: error vector is FDS-SDF
+ Max. Iterations for DIIS is     :   4
+ DIIS matrix (see manual) 
+    Scaling factor of diagonals  :  1.200
+    threshold for scaling factor :  0.000
+
+ scf convergence criterion : increment of total energy < .1000000D-05
+                  and increment of one-electron energy < .1000000D-02
+
+ MOs are in ASCII format !
+
+  missing closed shell occupation number declaration
+
+ No input with occupation numbers/open-shell information found
+ <moinp> : no orbitals found (keyword $scfmo  missing) 
+
+ start vectors will be provided by an EHT guess
+
+ The EHT guess will be determined for:
+   molecular charge   :    4
+   number of electrons:    0
+   S_z eigenvalue     :    0
+
+ Sorry... Assignment of occupation numbers failed... use define to prepare start MOs
+
+========================
+ internal module stack: 
+------------------------
+    ridft
+    getmos
+    moget
+    ehtguess
+========================
+
+ Assignment of occupation numbers failed
+ ridft ended abnormally

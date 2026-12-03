@@ -1,7 +1,7 @@
 """Command-line interface.
 
-Only implemented commands are registered. Native planning/execution commands are added in
-later milestones; nothing here launches a licensed program.
+Only implemented commands are registered. TURBOMOLE commands live in
+:mod:`pcb_leaching.cli_turbomole`; only ``turbomole run`` starts a licensed program.
 """
 
 from __future__ import annotations
@@ -295,12 +295,27 @@ def library_validate(as_json: bool, show_warnings: bool) -> None:
         sys.exit(EXIT_FAILED)
 
 
+def _readiness_label(published: dict[str, dict[str, dict]], members) -> str:
+    if not members:
+        return "-"
+    parts = []
+    for level, entries in sorted(published.items()):
+        n = sum(1 for s in members if entries.get(s.id, {}).get("readiness") == "unverified")
+        if n:
+            parts.append(f"{level} unverified {n}/{len(members)}")
+    return "; ".join(parts) or "not_calculated"
+
+
 @library.command("collections")
 @click.option("--json", "as_json", is_flag=True)
+@click.pass_obj
 @_run_safely
-def library_collections(as_json: bool) -> None:
-    """List collections with species counts and default role."""
+def library_collections(app: AppContext, as_json: bool) -> None:
+    """List collections with species counts, default role and COSMO readiness."""
+    from pcb_leaching.turbomole.pipeline import library_readiness
+
     lib = load_library()
+    published = library_readiness(app.project.project_path("library"))
     rows = []
     for c in lib.collections.values():
         members = lib.in_collection(c.id)
@@ -310,7 +325,7 @@ def library_collections(as_json: bool) -> None:
                 "role": c.default_role,
                 "default_enabled": c.default_enabled,
                 "species": len(members),
-                "cosmo_readiness": "not_calculated" if members else "-",
+                "cosmo_readiness": _readiness_label(published, members),
             }
         )
     if as_json:
@@ -323,17 +338,22 @@ def library_collections(as_json: bool) -> None:
             f"{r['species']:7d}  {r['cosmo_readiness']}"
         )
     click.echo(
-        "Readiness is 'not_calculated' until COSMO files are generated and qualified "
-        "(Milestones 1-2)."
+        "'unverified' = published TURBOMOLE COSMO file that passed static validation; "
+        "COSMOtherm qualification (Milestone 2) is still required."
     )
 
 
 @library.command("inspect")
 @click.argument("species_id")
 @click.option("--json", "as_json", is_flag=True)
+@click.pass_obj
 @_run_safely
-def library_inspect(species_id: str, as_json: bool) -> None:
-    """Show the definition and derived checks for one species."""
+def library_inspect(app: AppContext, species_id: str, as_json: bool) -> None:
+    """Show the definition, derived checks, seeds and COSMO readiness for one species."""
+    import json as _json
+
+    from pcb_leaching.turbomole.pipeline import library_readiness
+
     lib = load_library()
     sp = lib.species.get(species_id)
     if sp is None:
@@ -349,8 +369,26 @@ def library_inspect(species_id: str, as_json: bool) -> None:
             r.reaction_id for r in lib.reactions.values() if species_id in r.signed()
         ),
         "issues": [str(i) for i in validate_species(lib) if i.subject == species_id],
-        "cosmo_readiness": "not_calculated",
     }
+    library_dir = app.project.project_path("library")
+    manifest = library_dir / "structures" / "generated" / "manifest.json"
+    seeds: list[str] | str = "not built (run 'pcb-leaching library build')"
+    if manifest.is_file():
+        mdata = _json.loads(manifest.read_text(encoding="utf-8"))
+        if species_id in mdata.get("species", {}):
+            seeds = [c["candidate_id"] for c in mdata["species"][species_id]]
+        elif species_id in mdata.get("blocked", {}):
+            seeds = "blocked: " + mdata["blocked"][species_id]
+    data["derived"]["candidates"] = seeds
+    published = library_readiness(library_dir)
+    data["derived"]["cosmo_readiness"] = {
+        level: (
+            f"{e[species_id]['readiness']} ({e[species_id]['candidate_id']}, "
+            f"{e[species_id]['cosmo_file']})"
+        )
+        for level, e in published.items()
+        if species_id in e
+    } or "not_calculated"
     if as_json:
         _emit_json(data)
         return
@@ -427,8 +465,16 @@ def compositions_validate(
     )
 
 
+# TURBOMOLE, structure and status commands register themselves on the groups above.
+from pcb_leaching import cli_turbomole  # noqa: E402,F401
+
+
 def main() -> None:  # pragma: no cover - console entry point helper
-    cli()
+    # Import through the package so that ``python -m pcb_leaching.cli`` sees the same group
+    # object on which pcb_leaching.cli_turbomole registered its commands.
+    from pcb_leaching.cli import cli as registered
+
+    registered()
 
 
 if __name__ == "__main__":  # pragma: no cover

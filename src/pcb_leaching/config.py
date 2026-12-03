@@ -73,6 +73,9 @@ class ProjectPaths(_Strict):
 class TurbomoleConfig(_Strict):
     root: Path | None = None
     calculate: Path | None = None
+    # Binary subdirectory under $TURBODIR/bin. If unset, $TURBODIR/scripts/sysname decides at
+    # run time (the reference TmoleX 2026 installation used "i686-apple-darwin").
+    sysname: str | None = None
 
 
 class CosmothermConfig(_Strict):
@@ -96,6 +99,7 @@ class ExecutionConfig(_Strict):
     cpus_per_job: int = Field(default=1, ge=1)
     progress: bool = True
     resume: bool = True
+    timeout_minutes: float | None = Field(default=None, gt=0)
 
 
 def _default_levels() -> dict[str, LevelConfig]:
@@ -160,6 +164,7 @@ class RunExecution(_Strict):
     cpus_per_job: int | None = Field(default=None, ge=1)
     progress: bool | None = None
     resume: bool | None = None
+    timeout_minutes: float | None = Field(default=None, gt=0)
 
 
 class RunConfig(_Strict):
@@ -229,7 +234,9 @@ def _anchor_software(sw: SoftwareConfig, base: Path) -> SoftwareConfig:
     t, c = sw.turbomole, sw.cosmotherm
     return SoftwareConfig(
         turbomole=TurbomoleConfig(
-            root=_resolve_relative(base, t.root), calculate=_resolve_relative(base, t.calculate)
+            root=_resolve_relative(base, t.root),
+            calculate=_resolve_relative(base, t.calculate),
+            sysname=t.sysname,
         ),
         cosmotherm=CosmothermConfig(
             executable=_resolve_relative(base, c.executable),
