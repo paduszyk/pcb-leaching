@@ -50,7 +50,10 @@ def test_relative_paths_anchor_to_config_dir_with_spaces_and_unicode(tmp_path):
 
 
 def test_precedence(tmp_path):
-    cfg = _write(tmp_path / "config.yaml", "software:\n  turbomole:\n    root: /project/tm\n")
+    cfg = _write(
+        tmp_path / "config.yaml",
+        f"software:\n  turbomole:\n    root: {(tmp_path / 'tm').as_posix()}\n",
+    )
     project = load_project_config(config_path=cfg).config
     env = {"PCB_LEACHING_TURBODIR": "/env/tm", "PCB_LEACHING_COSMOTHERM_EXECUTABLE": "/env/ct"}
     run = RunConfig.model_validate(
@@ -59,7 +62,7 @@ def test_precedence(tmp_path):
     res = resolve_software(project, env=env, system="Darwin")
     assert (res["turbomole_root"].source, Path(res["turbomole_root"].value)) == (
         "project",
-        Path("/project/tm").resolve(),
+        (tmp_path / "tm").resolve(),
     )
     assert res["cosmotherm_executable"].source == "env:PCB_LEACHING_COSMOTHERM_EXECUTABLE"
     assert res["cosmotherm_parameter_directory"].source == "default"
