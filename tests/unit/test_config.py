@@ -57,9 +57,9 @@ def test_precedence(tmp_path):
         {"name": "r", "levels": ["tzvp"], "software": {"turbomole": {"root": "/run/tm"}}}
     )
     res = resolve_software(project, env=env, system="Darwin")
-    assert (res["turbomole_root"].source, str(res["turbomole_root"].value)) == (
+    assert (res["turbomole_root"].source, Path(res["turbomole_root"].value)) == (
         "project",
-        "/project/tm",
+        Path("/project/tm").resolve(),
     )
     assert res["cosmotherm_executable"].source == "env:PCB_LEACHING_COSMOTHERM_EXECUTABLE"
     assert res["cosmotherm_parameter_directory"].source == "default"
