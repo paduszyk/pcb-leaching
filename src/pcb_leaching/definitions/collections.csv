@@ -1,0 +1,10 @@
+id,default_role,default_enabled,description
+solvent_components,required,true,Solvent and formulation constituents required for a selected resolved composition
+bare_metal_ions,reference,true,Bare metal ions; reference models used only if compatible
+metal_chloride_complexes,core,true,Metal chloride complexes
+hydrated_metal_ions,core,true,Explicitly hydrated metal ions
+metal_chloride_water_complexes,core,true,Mixed chloride-water metal complexes
+acid_base_components,optional,false,Optional protonation/neutralization species; promoted per run for a resolved S03 scenario
+metal_hbd_complexes,optional,false,Optional targeted acid-derived organic ligand complexes
+metal_chloride_hbd_complexes,optional,false,Optional mixed chloride/organic ligand complexes
+metal_peroxide_complexes,deferred,false,Deferred; intentionally empty

@@ -1,0 +1,34 @@
+# Python / uv
+__pycache__/
+*.py[cod]
+.venv/
+dist/
+build/
+*.egg-info/
+.pytest_cache/
+.ruff_cache/
+.coverage
+coverage.xml
+htmlcov/
+.ipynb_checkpoints/
+
+# Personal / machine configuration and secrets
+config.yaml
+*.local.yaml
+.env
+*.lic
+licensefiles/
+
+# Generated runs, logs and large/proprietary outputs
+runs/
+library/cosmo/**
+library/structures/generated/
+*.cosmo
+*.energy
+*.ccf
+
+# OS / editor
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/

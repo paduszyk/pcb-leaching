@@ -1,0 +1,48 @@
+[project]
+name = "pcb-leaching"
+version = "0.1.0"
+description = "TURBOMOLE-based COSMO generation and COSMOtherm screening of deep eutectic solvents for metal leaching from printed circuit boards."
+readme = "README.md"
+requires-python = ">=3.12"
+license = { text = "Proprietary" }
+# Lower bounds are intentionally not invented here; `uv lock` resolves and records exact versions.
+dependencies = [
+    "click",
+    "pydantic>=2",
+    "pyyaml",
+    "numpy",
+    "pandas",
+    "scipy",
+    "xlsxwriter",
+    "matplotlib",
+    "tqdm",
+]
+
+[project.optional-dependencies]
+structures = ["rdkit"]
+
+[project.scripts]
+pcb-leaching = "pcb_leaching.cli:cli"
+
+[dependency-groups]
+dev = ["ruff", "pytest", "pytest-cov"]
+notebooks = ["jupyterlab", "ipykernel"]
+
+[build-system]
+requires = ["uv_build>=0.11.32,<0.12.0"]
+build-backend = "uv_build"
+
+[tool.ruff]
+target-version = "py312"
+line-length = 100
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-ra --strict-markers --strict-config"
+markers = [
+    "integration: requires a configured proprietary executable or external fixture",
+    "slow: expensive or long-running test",
+]

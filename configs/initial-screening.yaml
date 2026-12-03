@@ -1,0 +1,41 @@
+# Initial screening run (spec Section 7.1). Production requires validated compatibility
+# (Section 5.5) and explicit user authorization; nothing runs implicitly.
+name: initial-screening
+levels: [BP_TZVP]  # suggested baseline; other levels opt-in after validation
+solvents:
+  source: builtin
+  include_generated_variants: true
+  # S03 is blocked until a composition hypothesis is selected explicitly, e.g.:
+  # scenarios: {s03_mal_gly_naoh: neutralization_zwitterion}
+species:
+  collections:
+    - bare_metal_ions
+    - metal_chloride_complexes
+    - hydrated_metal_ions
+    - metal_chloride_water_complexes
+modes:
+  affinity: true
+  idac: true
+  salt: true
+  transfer: true
+  activity: true
+  sigma_profile: true
+  sigma_potential: true
+  mixing: false
+  reaction: false
+  redox: false
+references:
+  - water
+composition_study:
+  dry: true
+  hydrated: true
+  hydrogen_peroxide: true
+allow_provisional_compositions: false
+execution:
+  workers: 4
+  progress: true
+  resume: true
+reports:
+  csv: true
+  excel: true
+  figures: true

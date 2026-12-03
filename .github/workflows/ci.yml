@@ -1,0 +1,39 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  test:
+    name: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-latest, windows-latest, ubuntu-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+      - name: Install Python
+        run: uv python install
+      - name: Sync locked environment
+        run: uv sync --locked
+      - name: Ruff lint
+        run: uv run --locked ruff check .
+      - name: Ruff format
+        run: uv run --locked ruff format --check .
+      - name: Unit tests (no licensed programs)
+        run: uv run --locked pytest -m "not integration and not slow" --cov=pcb_leaching --cov-report=term-missing
+      - name: Build
+        run: uv build
+      - name: Smoke-test built wheel in an isolated environment
+        shell: bash
+        run: |
+          uv venv .wheel-env
+          uv pip install --python .wheel-env dist/*.whl
+          if [ "$RUNNER_OS" = "Windows" ]; then BIN=.wheel-env/Scripts; else BIN=.wheel-env/bin; fi
+          "$BIN/pcb-leaching" --version
+          "$BIN/pcb-leaching" library validate --hide-warnings
+          "$BIN/pcb-leaching" compositions validate --json > /dev/null
+          "$BIN/pcb-leaching" doctor --json > /dev/null

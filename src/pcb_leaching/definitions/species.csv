@@ -1,0 +1,127 @@
+id,name,collection,selection,kind,metal,oxidation_state,charge,formula,formula_notation,elements,ligands,coordination_number,multiplicities,nominal_configuration,starting_geometry,smiles,usage,model_flags
+ch,choline,solvent_components,default,molecule,,,1,C5H14NO,C5H14NO,C:5;H:14;N:1;O:1,,,1,,,C[N+](C)(C)CCO,all DES,flexible_torsions
+cl,chloride,solvent_components,default,monatomic_ion,,,-1,Cl,Cl,Cl:1,,,1,,,[Cl-],all DES,monatomic_no_optimization
+oxa,oxalic acid,solvent_components,default,molecule,,,0,C2H2O4,C2H2O4,C:2;H:2;O:4,,,1,,,O=C(O)C(=O)O,S01,
+mal,malonic acid,solvent_components,default,molecule,,,0,C3H4O4,C3H4O4,C:3;H:4;O:4,,,1,,,O=C(O)CC(=O)O,S02/S03,flexible_torsions
+for,formic acid,solvent_components,default,molecule,,,0,CH2O2,CH2O2,C:1;H:2;O:2,,,1,,,O=CO,S04,
+wat,water,solvent_components,default,molecule,,,0,H2O,H2O,H:2;O:1,,,1,,,O,all hydrated formulations/reference,
+h2o2,hydrogen peroxide,solvent_components,default,molecule,,,0,H2O2,H2O2,H:2;O:2,,,1,,,OO,all peroxide formulations,nonplanar_singlet_seed
+gly,"glycine, neutral tautomer",solvent_components,default,molecule,,,0,C2H5NO2,C2H5NO2,C:2;H:5;N:1;O:2,,,1,,,NCC(=O)O,S03 candidate,flexible_torsions
+glyzw,"glycine, zwitterion",solvent_components,default,molecule,,,0,C2H5NO2,C2H5NO2,C:2;H:5;N:1;O:2,,,1,,,[NH3+]CC(=O)[O-],S03 candidate,flexible_torsions
+na,sodium,solvent_components,default,monatomic_ion,,,1,Na,Na,Na:1,,,1,,,[Na+],S03,monatomic_no_optimization
+oh,hydroxide,solvent_components,default,molecule,,,-1,HO,HO,H:1;O:1,,,1,,,[OH-],formal S03 bookkeeping only,formal_reagent_not_equilibrium_constituent
+h3o,hydronium,acid_base_components,optional,molecule,,,1,H3O,H3O,H:3;O:1,,,1,,,[OH3+],optional proton balance,
+hoxa,hydrogen oxalate,acid_base_components,optional,molecule,,,-1,C2HO4,C2HO4,C:2;H:1;O:4,,,1,,,O=C(O)C(=O)[O-],optional acid/ligand,
+ox,oxalate,acid_base_components,optional,molecule,,,-2,C2O4,C2O4,C:2;O:4,,,1,,,[O-]C(=O)C(=O)[O-],optional acid/ligand,
+hmal,hydrogen malonate,acid_base_components,optional,molecule,,,-1,C3H3O4,C3H3O4,C:3;H:3;O:4,,,1,,,O=C(O)CC(=O)[O-],S03 acid/base candidate,
+mal2,malonate,acid_base_components,optional,molecule,,,-2,C3H2O4,C3H2O4,C:3;H:2;O:4,,,1,,,[O-]C(=O)CC(=O)[O-],S03 acid/base candidate,
+form,formate,acid_base_components,optional,molecule,,,-1,CHO2,CHO2,C:1;H:1;O:2,,,1,,,O=C[O-],optional acid/ligand,
+glym,glycinate,acid_base_components,optional,molecule,,,-1,C2H4NO2,C2H4NO2,C:2;H:4;N:1;O:2,,,1,,,NCC(=O)[O-],S03 acid/base candidate,
+glyp,glycinium,acid_base_components,optional,molecule,,,1,C2H6NO2,C2H6NO2,C:2;H:6;N:1;O:2,,,1,,,[NH3+]CC(=O)O,S03 acid/base candidate,
+ag1,Ag(I) ion,bare_metal_ions,default,monatomic_ion,Ag,1,1,Ag,Ag,Ag:1,,0,1,d10,monatomic (no optimization),[Ag+],reference model,reference_only
+cu2,Cu(II) ion,bare_metal_ions,default,monatomic_ion,Cu,2,2,Cu,Cu,Cu:1,,0,2,d9,monatomic (no optimization),[Cu+2],reference model,reference_only
+au1,Au(I) ion,bare_metal_ions,default,monatomic_ion,Au,1,1,Au,Au,Au:1,,0,1,d10,monatomic (no optimization),[Au+],reference model,reference_only
+au3,Au(III) ion,bare_metal_ions,default,monatomic_ion,Au,3,3,Au,Au,Au:1,,0,3;1,d8,monatomic (no optimization),[Au+3],reference model,reference_only
+ni2,Ni(II) ion,bare_metal_ions,default,monatomic_ion,Ni,2,2,Ni,Ni,Ni:1,,0,3,d8,monatomic (no optimization),[Ni+2],reference model,reference_only
+fe2,Fe(II) ion,bare_metal_ions,default,monatomic_ion,Fe,2,2,Fe,Fe,Fe:1,,0,5,d6,monatomic (no optimization),[Fe+2],reference model,reference_only
+fe3,Fe(III) ion,bare_metal_ions,default,monatomic_ion,Fe,3,3,Fe,Fe,Fe:1,,0,6,d5,monatomic (no optimization),[Fe+3],reference model,reference_only
+sn2,Sn(II) ion,bare_metal_ions,default,monatomic_ion,Sn,2,2,Sn,Sn,Sn:1,,0,1,5s2,monatomic (no optimization),[Sn+2],reference model,reference_only
+sn4,Sn(IV) ion,bare_metal_ions,default,monatomic_ion,Sn,4,4,Sn,Sn,Sn:1,,0,1,closed shell,monatomic (no optimization),[Sn+4],reference model,reference_only
+al3,Al(III) ion,bare_metal_ions,default,monatomic_ion,Al,3,3,Al,Al,Al:1,,0,1,closed shell,monatomic (no optimization),[Al+3],reference model,reference_only
+pb2,Pb(II) ion,bare_metal_ions,default,monatomic_ion,Pb,2,2,Pb,Pb,Pb:1,,0,1,6s2,monatomic (no optimization),[Pb+2],reference model,reference_only
+ag1_1_cl,[AgCl1],metal_chloride_complexes,default,metal_complex,Ag,1,0,AgCl,AgCl1,Ag:1;Cl:1,cl:1,1,1,,linear one-coordinate seed,,,diagnostic_low_coordinate
+ag1_2_cl,[AgCl2]-,metal_chloride_complexes,default,metal_complex,Ag,1,-1,AgCl2,AgCl2,Ag:1;Cl:2,cl:2,2,1,,linear,,,
+ag1_3_cl,[AgCl3]2-,metal_chloride_complexes,default,metal_complex,Ag,1,-2,AgCl3,AgCl3,Ag:1;Cl:3,cl:3,3,1,,trigonal planar,,,
+ag1_2_wat,[Ag(H2O)2]+,hydrated_metal_ions,default,metal_complex,Ag,1,1,AgH4O2,Ag(H2O)2,Ag:1;H:4;O:2,wat:2,2,1,,linear,,,
+ag1_4_wat,[Ag(H2O)4]+,hydrated_metal_ions,default,metal_complex,Ag,1,1,AgH8O4,Ag(H2O)4,Ag:1;H:8;O:4,wat:4,4,1,,tetrahedral,,,
+ag1_1_cl_1_wat,[AgCl1(H2O)1],metal_chloride_water_complexes,default,metal_complex,Ag,1,0,AgClH2O,AgCl1(H2O)1,Ag:1;Cl:1;H:2;O:1,cl:1;wat:1,2,1,,linear,,,
+ag1_2_cl_2_wat,[AgCl2(H2O)2]-,metal_chloride_water_complexes,default,metal_complex,Ag,1,-1,AgCl2H4O2,AgCl2(H2O)2,Ag:1;Cl:2;H:4;O:2,cl:2;wat:2,4,1,,tetrahedral,,,
+cu2_1_cl,[CuCl1]+,metal_chloride_complexes,default,metal_complex,Cu,2,1,ClCu,CuCl1,Cl:1;Cu:1,cl:1,1,2,,one-coordinate diagnostic,,,diagnostic_low_coordinate;jahn_teller_alternatives
+cu2_2_cl,[CuCl2],metal_chloride_complexes,default,metal_complex,Cu,2,0,Cl2Cu,CuCl2,Cl:2;Cu:1,cl:2,2,2,,bent/linear,,,jahn_teller_alternatives
+cu2_3_cl,[CuCl3]-,metal_chloride_complexes,default,metal_complex,Cu,2,-1,Cl3Cu,CuCl3,Cl:3;Cu:1,cl:3,3,2,,trigonal,,,jahn_teller_alternatives
+cu2_4_cl,[CuCl4]2-,metal_chloride_complexes,default,metal_complex,Cu,2,-2,Cl4Cu,CuCl4,Cl:4;Cu:1,cl:4,4,2,,distorted tetrahedral / square planar,,,jahn_teller_alternatives
+cu2_4_wat,[Cu(H2O)4]2+,hydrated_metal_ions,default,metal_complex,Cu,2,2,CuH8O4,Cu(H2O)4,Cu:1;H:8;O:4,wat:4,4,2,,square planar / distorted tetrahedral,,,jahn_teller_alternatives
+cu2_6_wat,[Cu(H2O)6]2+,hydrated_metal_ions,default,metal_complex,Cu,2,2,CuH12O6,Cu(H2O)6,Cu:1;H:12;O:6,wat:6,6,2,,elongated octahedral,,,jahn_teller_alternatives
+cu2_1_cl_3_wat,[CuCl1(H2O)3]+,metal_chloride_water_complexes,default,metal_complex,Cu,2,1,ClCuH6O3,CuCl1(H2O)3,Cl:1;Cu:1;H:6;O:3,cl:1;wat:3,4,2,,square planar / distorted tetrahedral,,,jahn_teller_alternatives
+cu2_1_cl_5_wat,[CuCl1(H2O)5]+,metal_chloride_water_complexes,default,metal_complex,Cu,2,1,ClCuH10O5,CuCl1(H2O)5,Cl:1;Cu:1;H:10;O:5,cl:1;wat:5,6,2,,elongated octahedral,,,jahn_teller_alternatives
+cu2_2_cl_4_wat,[CuCl2(H2O)4],metal_chloride_water_complexes,default,metal_complex,Cu,2,0,Cl2CuH8O4,CuCl2(H2O)4,Cl:2;Cu:1;H:8;O:4,cl:2;wat:4,6,2,,cis/trans elongated octahedral,,,jahn_teller_alternatives
+cu2_3_cl_1_wat,[CuCl3(H2O)1]-,metal_chloride_water_complexes,default,metal_complex,Cu,2,-1,Cl3CuH2O,CuCl3(H2O)1,Cl:3;Cu:1;H:2;O:1,cl:3;wat:1,4,2,,distorted tetrahedral / square planar,,,jahn_teller_alternatives
+au1_1_cl,[AuCl1],metal_chloride_complexes,default,metal_complex,Au,1,0,AuCl,AuCl1,Au:1;Cl:1,cl:1,1,1,,one-coordinate,,,diagnostic_low_coordinate
+au1_2_cl,[AuCl2]-,metal_chloride_complexes,default,metal_complex,Au,1,-1,AuCl2,AuCl2,Au:1;Cl:2,cl:2,2,1,,linear,,,
+au1_2_wat,[Au(H2O)2]+,hydrated_metal_ions,default,metal_complex,Au,1,1,AuH4O2,Au(H2O)2,Au:1;H:4;O:2,wat:2,2,1,,linear,,,
+au1_1_cl_1_wat,[AuCl1(H2O)1],metal_chloride_water_complexes,default,metal_complex,Au,1,0,AuClH2O,AuCl1(H2O)1,Au:1;Cl:1;H:2;O:1,cl:1;wat:1,2,1,,linear,,,
+au3_3_cl,[AuCl3],metal_chloride_complexes,default,metal_complex,Au,3,0,AuCl3,AuCl3,Au:1;Cl:3,cl:3,3,1;3,,T-shaped/trigonal seed,,,
+au3_4_cl,[AuCl4]-,metal_chloride_complexes,default,metal_complex,Au,3,-1,AuCl4,AuCl4,Au:1;Cl:4,cl:4,4,1;3,,square planar,,,
+au3_4_wat,[Au(H2O)4]3+,hydrated_metal_ions,default,metal_complex,Au,3,3,AuH8O4,Au(H2O)4,Au:1;H:8;O:4,wat:4,4,1;3,,square planar,,,hydrolysis_or_ligand_loss_risk;highly_charged_isolated_model
+au3_1_cl_3_wat,[AuCl1(H2O)3]2+,metal_chloride_water_complexes,default,metal_complex,Au,3,2,AuClH6O3,AuCl1(H2O)3,Au:1;Cl:1;H:6;O:3,cl:1;wat:3,4,1;3,,square planar,,,hydrolysis_or_ligand_loss_risk
+au3_2_cl_2_wat,[AuCl2(H2O)2]+,metal_chloride_water_complexes,default,metal_complex,Au,3,1,AuCl2H4O2,AuCl2(H2O)2,Au:1;Cl:2;H:4;O:2,cl:2;wat:2,4,1;3,,cis/trans square planar,,,hydrolysis_or_ligand_loss_risk
+au3_3_cl_1_wat,[AuCl3(H2O)1],metal_chloride_water_complexes,default,metal_complex,Au,3,0,AuCl3H2O,AuCl3(H2O)1,Au:1;Cl:3;H:2;O:1,cl:3;wat:1,4,1;3,,square planar,,,hydrolysis_or_ligand_loss_risk
+ni2_2_cl,[NiCl2],metal_chloride_complexes,default,metal_complex,Ni,2,0,Cl2Ni,NiCl2,Cl:2;Ni:1,cl:2,2,3,,bent/linear,,,
+ni2_3_cl,[NiCl3]-,metal_chloride_complexes,default,metal_complex,Ni,2,-1,Cl3Ni,NiCl3,Cl:3;Ni:1,cl:3,3,3,,trigonal,,,
+ni2_4_cl,[NiCl4]2-,metal_chloride_complexes,default,metal_complex,Ni,2,-2,Cl4Ni,NiCl4,Cl:4;Ni:1,cl:4,4,3;1,,tetrahedral / square planar,,,
+ni2_6_wat,[Ni(H2O)6]2+,hydrated_metal_ions,default,metal_complex,Ni,2,2,H12NiO6,Ni(H2O)6,H:12;Ni:1;O:6,wat:6,6,3,,octahedral,,,
+ni2_1_cl_5_wat,[NiCl1(H2O)5]+,metal_chloride_water_complexes,default,metal_complex,Ni,2,1,ClH10NiO5,NiCl1(H2O)5,Cl:1;H:10;Ni:1;O:5,cl:1;wat:5,6,3,,octahedral,,,
+ni2_2_cl_4_wat,[NiCl2(H2O)4],metal_chloride_water_complexes,default,metal_complex,Ni,2,0,Cl2H8NiO4,NiCl2(H2O)4,Cl:2;H:8;Ni:1;O:4,cl:2;wat:4,6,3,,cis/trans octahedral,,,
+ni2_3_cl_3_wat,[NiCl3(H2O)3]-,metal_chloride_water_complexes,default,metal_complex,Ni,2,-1,Cl3H6NiO3,NiCl3(H2O)3,Cl:3;H:6;Ni:1;O:3,cl:3;wat:3,6,3,,fac/mer octahedral,,,
+fe2_2_cl,[FeCl2],metal_chloride_complexes,default,metal_complex,Fe,2,0,Cl2Fe,FeCl2,Cl:2;Fe:1,cl:2,2,5;3;1,,bent/linear,,,
+fe2_3_cl,[FeCl3]-,metal_chloride_complexes,default,metal_complex,Fe,2,-1,Cl3Fe,FeCl3,Cl:3;Fe:1,cl:3,3,5;3;1,,trigonal,,,
+fe2_4_cl,[FeCl4]2-,metal_chloride_complexes,default,metal_complex,Fe,2,-2,Cl4Fe,FeCl4,Cl:4;Fe:1,cl:4,4,5;3;1,,tetrahedral,,,
+fe2_6_wat,[Fe(H2O)6]2+,hydrated_metal_ions,default,metal_complex,Fe,2,2,FeH12O6,Fe(H2O)6,Fe:1;H:12;O:6,wat:6,6,5;3;1,,octahedral,,,
+fe2_1_cl_5_wat,[FeCl1(H2O)5]+,metal_chloride_water_complexes,default,metal_complex,Fe,2,1,ClFeH10O5,FeCl1(H2O)5,Cl:1;Fe:1;H:10;O:5,cl:1;wat:5,6,5;3;1,,octahedral,,,
+fe2_2_cl_4_wat,[FeCl2(H2O)4],metal_chloride_water_complexes,default,metal_complex,Fe,2,0,Cl2FeH8O4,FeCl2(H2O)4,Cl:2;Fe:1;H:8;O:4,cl:2;wat:4,6,5;3;1,,cis/trans octahedral,,,
+fe2_3_cl_3_wat,[FeCl3(H2O)3]-,metal_chloride_water_complexes,default,metal_complex,Fe,2,-1,Cl3FeH6O3,FeCl3(H2O)3,Cl:3;Fe:1;H:6;O:3,cl:3;wat:3,6,5;3;1,,fac/mer octahedral,,,
+fe3_2_cl,[FeCl2]+,metal_chloride_complexes,default,metal_complex,Fe,3,1,Cl2Fe,FeCl2,Cl:2;Fe:1,cl:2,2,6;4;2,,bent/linear,,,
+fe3_3_cl,[FeCl3],metal_chloride_complexes,default,metal_complex,Fe,3,0,Cl3Fe,FeCl3,Cl:3;Fe:1,cl:3,3,6;4;2,,trigonal,,,
+fe3_4_cl,[FeCl4]-,metal_chloride_complexes,default,metal_complex,Fe,3,-1,Cl4Fe,FeCl4,Cl:4;Fe:1,cl:4,4,6;4;2,,tetrahedral,,,
+fe3_6_wat,[Fe(H2O)6]3+,hydrated_metal_ions,default,metal_complex,Fe,3,3,FeH12O6,Fe(H2O)6,Fe:1;H:12;O:6,wat:6,6,6;4;2,,octahedral,,,highly_charged_isolated_model
+fe3_1_cl_5_wat,[FeCl1(H2O)5]2+,metal_chloride_water_complexes,default,metal_complex,Fe,3,2,ClFeH10O5,FeCl1(H2O)5,Cl:1;Fe:1;H:10;O:5,cl:1;wat:5,6,6;4;2,,octahedral,,,
+fe3_2_cl_4_wat,[FeCl2(H2O)4]+,metal_chloride_water_complexes,default,metal_complex,Fe,3,1,Cl2FeH8O4,FeCl2(H2O)4,Cl:2;Fe:1;H:8;O:4,cl:2;wat:4,6,6;4;2,,cis/trans octahedral,,,
+fe3_3_cl_3_wat,[FeCl3(H2O)3],metal_chloride_water_complexes,default,metal_complex,Fe,3,0,Cl3FeH6O3,FeCl3(H2O)3,Cl:3;Fe:1;H:6;O:3,cl:3;wat:3,6,6;4;2,,fac/mer octahedral,,,
+sn2_2_cl,[SnCl2],metal_chloride_complexes,default,metal_complex,Sn,2,0,Cl2Sn,SnCl2,Cl:2;Sn:1,cl:2,2,1,,bent,,,
+sn2_3_cl,[SnCl3]-,metal_chloride_complexes,default,metal_complex,Sn,2,-1,Cl3Sn,SnCl3,Cl:3;Sn:1,cl:3,3,1,,trigonal pyramidal,,,
+sn2_4_cl,[SnCl4]2-,metal_chloride_complexes,default,metal_complex,Sn,2,-2,Cl4Sn,SnCl4,Cl:4;Sn:1,cl:4,4,1,,seesaw/distorted,,,
+sn2_3_wat,[Sn(H2O)3]2+,hydrated_metal_ions,default,metal_complex,Sn,2,2,H6O3Sn,Sn(H2O)3,H:6;O:3;Sn:1,wat:3,3,1,,trigonal pyramidal,,,
+sn2_4_wat,[Sn(H2O)4]2+,hydrated_metal_ions,default,metal_complex,Sn,2,2,H8O4Sn,Sn(H2O)4,H:8;O:4;Sn:1,wat:4,4,1,,hemidirected,,,
+sn2_1_cl_2_wat,[SnCl1(H2O)2]+,metal_chloride_water_complexes,default,metal_complex,Sn,2,1,ClH4O2Sn,SnCl1(H2O)2,Cl:1;H:4;O:2;Sn:1,cl:1;wat:2,3,1,,trigonal pyramidal,,,
+sn2_2_cl_2_wat,[SnCl2(H2O)2],metal_chloride_water_complexes,default,metal_complex,Sn,2,0,Cl2H4O2Sn,SnCl2(H2O)2,Cl:2;H:4;O:2;Sn:1,cl:2;wat:2,4,1,,hemidirected,,,
+sn4_4_cl,[SnCl4],metal_chloride_complexes,default,metal_complex,Sn,4,0,Cl4Sn,SnCl4,Cl:4;Sn:1,cl:4,4,1,,tetrahedral,,,
+sn4_5_cl,[SnCl5]-,metal_chloride_complexes,default,metal_complex,Sn,4,-1,Cl5Sn,SnCl5,Cl:5;Sn:1,cl:5,5,1,,trigonal bipyramidal / square pyramidal,,,
+sn4_6_cl,[SnCl6]2-,metal_chloride_complexes,default,metal_complex,Sn,4,-2,Cl6Sn,SnCl6,Cl:6;Sn:1,cl:6,6,1,,octahedral,,,
+sn4_6_wat,[Sn(H2O)6]4+,hydrated_metal_ions,default,metal_complex,Sn,4,4,H12O6Sn,Sn(H2O)6,H:12;O:6;Sn:1,wat:6,6,1,,octahedral,,,hydrolysis_or_ligand_loss_risk;highly_charged_isolated_model
+sn4_2_cl_4_wat,[SnCl2(H2O)4]2+,metal_chloride_water_complexes,default,metal_complex,Sn,4,2,Cl2H8O4Sn,SnCl2(H2O)4,Cl:2;H:8;O:4;Sn:1,cl:2;wat:4,6,1,,cis/trans octahedral,,,hydrolysis_or_ligand_loss_risk
+sn4_4_cl_2_wat,[SnCl4(H2O)2],metal_chloride_water_complexes,default,metal_complex,Sn,4,0,Cl4H4O2Sn,SnCl4(H2O)2,Cl:4;H:4;O:2;Sn:1,cl:4;wat:2,6,1,,cis/trans octahedral,,,
+sn4_5_cl_1_wat,[SnCl5(H2O)1]-,metal_chloride_water_complexes,default,metal_complex,Sn,4,-1,Cl5H2OSn,SnCl5(H2O)1,Cl:5;H:2;O:1;Sn:1,cl:5;wat:1,6,1,,octahedral,,,
+al3_3_cl,[AlCl3],metal_chloride_complexes,default,metal_complex,Al,3,0,AlCl3,AlCl3,Al:1;Cl:3,cl:3,3,1,,trigonal planar,,,
+al3_4_cl,[AlCl4]-,metal_chloride_complexes,default,metal_complex,Al,3,-1,AlCl4,AlCl4,Al:1;Cl:4,cl:4,4,1,,tetrahedral,,,
+al3_6_wat,[Al(H2O)6]3+,hydrated_metal_ions,default,metal_complex,Al,3,3,AlH12O6,Al(H2O)6,Al:1;H:12;O:6,wat:6,6,1,,octahedral,,,hydrolysis_or_ligand_loss_risk;highly_charged_isolated_model
+al3_1_cl_5_wat,[AlCl1(H2O)5]2+,metal_chloride_water_complexes,default,metal_complex,Al,3,2,AlClH10O5,AlCl1(H2O)5,Al:1;Cl:1;H:10;O:5,cl:1;wat:5,6,1,,octahedral,,,hydrolysis_or_ligand_loss_risk
+al3_2_cl_4_wat,[AlCl2(H2O)4]+,metal_chloride_water_complexes,default,metal_complex,Al,3,1,AlCl2H8O4,AlCl2(H2O)4,Al:1;Cl:2;H:8;O:4,cl:2;wat:4,6,1,,cis/trans octahedral,,,
+al3_3_cl_3_wat,[AlCl3(H2O)3],metal_chloride_water_complexes,default,metal_complex,Al,3,0,AlCl3H6O3,AlCl3(H2O)3,Al:1;Cl:3;H:6;O:3,cl:3;wat:3,6,1,,fac/mer octahedral,,,
+pb2_2_cl,[PbCl2],metal_chloride_complexes,default,metal_complex,Pb,2,0,Cl2Pb,PbCl2,Cl:2;Pb:1,cl:2,2,1,,bent,,,
+pb2_3_cl,[PbCl3]-,metal_chloride_complexes,default,metal_complex,Pb,2,-1,Cl3Pb,PbCl3,Cl:3;Pb:1,cl:3,3,1,,trigonal pyramidal,,,
+pb2_4_cl,[PbCl4]2-,metal_chloride_complexes,default,metal_complex,Pb,2,-2,Cl4Pb,PbCl4,Cl:4;Pb:1,cl:4,4,1,,hemidirected / distorted tetrahedral,,,
+pb2_4_wat,[Pb(H2O)4]2+,hydrated_metal_ions,default,metal_complex,Pb,2,2,H8O4Pb,Pb(H2O)4,H:8;O:4;Pb:1,wat:4,4,1,,hemidirected,,,
+pb2_6_wat,[Pb(H2O)6]2+,hydrated_metal_ions,default,metal_complex,Pb,2,2,H12O6Pb,Pb(H2O)6,H:12;O:6;Pb:1,wat:6,6,1,,hemidirected / octahedral,,,
+pb2_1_cl_3_wat,[PbCl1(H2O)3]+,metal_chloride_water_complexes,default,metal_complex,Pb,2,1,ClH6O3Pb,PbCl1(H2O)3,Cl:1;H:6;O:3;Pb:1,cl:1;wat:3,4,1,,hemidirected,,,
+pb2_2_cl_4_wat,[PbCl2(H2O)4],metal_chloride_water_complexes,default,metal_complex,Pb,2,0,Cl2H8O4Pb,PbCl2(H2O)4,Cl:2;H:8;O:4;Pb:1,cl:2;wat:4,6,1,,distorted octahedral,,,
+cu2_1_ox_2_wat,[Cu(ox)1(H2O)2],metal_hbd_complexes,optional,metal_complex,Cu,2,0,C2H4CuO6,Cu(ox)1(H2O)2,C:2;Cu:1;H:4;O:6,ox:1;wat:2,4,2,,square planar / distorted tetrahedral,,,jahn_teller_alternatives
+cu2_2_ox,[Cu(ox)2]2-,metal_hbd_complexes,optional,metal_complex,Cu,2,-2,C4CuO8,Cu(ox)2,C:4;Cu:1;O:8,ox:2,4,2,,square planar,,,jahn_teller_alternatives
+ni2_1_ox_4_wat,[Ni(ox)1(H2O)4],metal_hbd_complexes,optional,metal_complex,Ni,2,0,C2H8NiO8,Ni(ox)1(H2O)4,C:2;H:8;Ni:1;O:8,ox:1;wat:4,6,3,,octahedral,,,
+fe2_1_ox_4_wat,[Fe(ox)1(H2O)4],metal_hbd_complexes,optional,metal_complex,Fe,2,0,C2H8FeO8,Fe(ox)1(H2O)4,C:2;Fe:1;H:8;O:8,ox:1;wat:4,6,5;3;1,,octahedral,,,
+fe3_2_ox_2_wat,[Fe(ox)2(H2O)2]-,metal_hbd_complexes,optional,metal_complex,Fe,3,-1,C4H4FeO10,Fe(ox)2(H2O)2,C:4;Fe:1;H:4;O:10,ox:2;wat:2,6,6;4;2,,octahedral,,,
+al3_2_ox_2_wat,[Al(ox)2(H2O)2]-,metal_hbd_complexes,optional,metal_complex,Al,3,-1,C4H4AlO10,Al(ox)2(H2O)2,Al:1;C:4;H:4;O:10,ox:2;wat:2,6,1,,octahedral,,,
+pb2_1_ox_2_wat,[Pb(ox)1(H2O)2],metal_hbd_complexes,optional,metal_complex,Pb,2,0,C2H4O6Pb,Pb(ox)1(H2O)2,C:2;H:4;O:6;Pb:1,ox:1;wat:2,4,1,,hemidirected,,,
+sn4_2_ox_2_wat,[Sn(ox)2(H2O)2],metal_hbd_complexes,optional,metal_complex,Sn,4,0,C4H4O10Sn,Sn(ox)2(H2O)2,C:4;H:4;O:10;Sn:1,ox:2;wat:2,6,1,,octahedral,,,
+cu2_1_mal2_2_wat,[Cu(mal2)1(H2O)2],metal_hbd_complexes,optional,metal_complex,Cu,2,0,C3H6CuO6,Cu(mal2)1(H2O)2,C:3;Cu:1;H:6;O:6,mal2:1;wat:2,4,2,,square planar / distorted tetrahedral,,,jahn_teller_alternatives
+ni2_1_mal2_4_wat,[Ni(mal2)1(H2O)4],metal_hbd_complexes,optional,metal_complex,Ni,2,0,C3H10NiO8,Ni(mal2)1(H2O)4,C:3;H:10;Ni:1;O:8,mal2:1;wat:4,6,3,,octahedral,,,
+fe3_1_mal2_4_wat,[Fe(mal2)1(H2O)4]+,metal_hbd_complexes,optional,metal_complex,Fe,3,1,C3H10FeO8,Fe(mal2)1(H2O)4,C:3;Fe:1;H:10;O:8,mal2:1;wat:4,6,6;4;2,,octahedral,,,
+pb2_1_mal2_2_wat,[Pb(mal2)1(H2O)2],metal_hbd_complexes,optional,metal_complex,Pb,2,0,C3H6O6Pb,Pb(mal2)1(H2O)2,C:3;H:6;O:6;Pb:1,mal2:1;wat:2,4,1,,hemidirected,,,
+cu2_1_glym_2_wat,[Cu(glym)1(H2O)2]+,metal_hbd_complexes,optional,metal_complex,Cu,2,1,C2H8CuNO4,Cu(glym)1(H2O)2,C:2;Cu:1;H:8;N:1;O:4,glym:1;wat:2,4,2,,square planar,,,jahn_teller_alternatives
+cu2_2_glym,[Cu(glym)2],metal_hbd_complexes,optional,metal_complex,Cu,2,0,C4H8CuN2O4,Cu(glym)2,C:4;Cu:1;H:8;N:2;O:4,glym:2,4,2,,square planar,,,jahn_teller_alternatives
+ni2_1_glym_4_wat,[Ni(glym)1(H2O)4]+,metal_hbd_complexes,optional,metal_complex,Ni,2,1,C2H12NNiO6,Ni(glym)1(H2O)4,C:2;H:12;N:1;Ni:1;O:6,glym:1;wat:4,6,3,,octahedral,,,
+ag1_1_form_1_wat,[Ag(form)1(H2O)1],metal_hbd_complexes,optional,metal_complex,Ag,1,0,CH3AgO3,Ag(form)1(H2O)1,Ag:1;C:1;H:3;O:3,form:1;wat:1,2,1,,linear monodentate,,,
+cu2_2_form_2_wat,[Cu(form)2(H2O)2],metal_hbd_complexes,optional,metal_complex,Cu,2,0,C2H6CuO6,Cu(form)2(H2O)2,C:2;Cu:1;H:6;O:6,form:2;wat:2,4,2,,square planar monodentate,,,jahn_teller_alternatives
+ni2_2_form_4_wat,[Ni(form)2(H2O)4],metal_hbd_complexes,optional,metal_complex,Ni,2,0,C2H10NiO8,Ni(form)2(H2O)4,C:2;H:10;Ni:1;O:8,form:2;wat:4,6,3,,octahedral monodentate,,,
+cu2_1_cl_1_glym_1_wat,[CuCl1(glym)1(H2O)1],metal_chloride_hbd_complexes,optional,metal_complex,Cu,2,0,C2H6ClCuNO3,CuCl1(glym)1(H2O)1,C:2;Cl:1;Cu:1;H:6;N:1;O:3,cl:1;glym:1;wat:1,4,2,,square planar,,,jahn_teller_alternatives
+ni2_2_cl_1_mal2_2_wat,[NiCl2(mal2)1(H2O)2]2-,metal_chloride_hbd_complexes,optional,metal_complex,Ni,2,-2,C3H6Cl2NiO6,NiCl2(mal2)1(H2O)2,C:3;Cl:2;H:6;Ni:1;O:6,cl:2;mal2:1;wat:2,6,3,,octahedral,,,
+fe3_2_cl_1_ox_2_wat,[FeCl2(ox)1(H2O)2]-,metal_chloride_hbd_complexes,optional,metal_complex,Fe,3,-1,C2H4Cl2FeO6,FeCl2(ox)1(H2O)2,C:2;Cl:2;Fe:1;H:4;O:6,cl:2;ox:1;wat:2,6,6;4;2,,octahedral,,,

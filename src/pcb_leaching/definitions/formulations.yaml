@@ -1,0 +1,97 @@
+# Built-in solvent formulations (spec v1.0, Section 6).
+# Reported values are preparation descriptors retained literally. They are NOT calculated
+# equilibrium concentrations. The wt% denominator and whether H2O2 carrier water is already
+# included are NOT established; see `mass_bases`.
+schema_version: 1
+
+mass_bases:
+  provisional_total_mass_100g:
+    status: provisional
+    requires_explicit_opt_in: true
+    description: >-
+      100 g final nominal mixture. Listed wt% values are taken as pure H2O2, explicitly listed
+      added water and listed additives on that total; the remainder is the dry/hydrate HBA+HBD
+      reagent mass at the stated molar ratio. No separate H2O2 carrier water is added.
+      This is a modeling assumption, not a known preparation procedure.
+
+# Recipe formula units and the individual species they contribute.
+# ChCl and NaOH are recipe formula units, not standalone COSMO species.
+reagents:
+  chcl: {name: choline chloride, species: {ch: 1, cl: 1}}
+  oxalic_acid_dihydrate: {name: oxalic acid dihydrate, species: {oxa: 1, wat: 2}}
+  malonic_acid: {name: malonic acid, species: {mal: 1}}
+  formic_acid: {name: formic acid, species: {for: 1}}
+  water: {name: water, species: {wat: 1}}
+  hydrogen_peroxide: {name: hydrogen peroxide (pure basis), species: {h2o2: 1}}
+  naoh: {name: sodium hydroxide, species: {na: 1, oh: 1}}
+  # Glycine representation is chosen per scenario (gly or glyzw); never both at full loading.
+  glycine: {name: glycine, species_by_representation: {neutral: {gly: 1}, zwitterion: {glyzw: 1}}}
+
+formulations:
+  s01_oxa:
+    description: ChCl:oxalic acid dihydrate = 1:1
+    hba_hbd_molar_ratio: {chcl: 1, oxalic_acid_dihydrate: 1}
+    reported:
+      water_wt_percent: 31.46
+      water_wt_percent_basis: excluding hydrate water
+      water_wt_percent_including_hydrate: 40.58
+      h2o2_wt_percent: 1.83
+      additives_wt_percent: {}
+      temperature_k: 353.15
+      duration_h: 5
+    notes:
+      - Dihydrate is split into oxa + 2 wat; it is not a separate molecular solute.
+      - >-
+        Reported total water (40.58 wt%) differs from the value implied by the provisional
+        basis (~40.51 wt%). Both are preserved; the recipe is not adjusted.
+  s02_mal:
+    description: ChCl:malonic acid = 1:1
+    hba_hbd_molar_ratio: {chcl: 1, malonic_acid: 1}
+    reported:
+      water_wt_percent: 38.67
+      h2o2_wt_percent: 2.67
+      additives_wt_percent: {}
+      temperature_k: 353.15
+      duration_h: 5
+  s03_mal_gly_naoh:
+    description: ChCl:malonic acid = 1:1 with glycine and NaOH
+    hba_hbd_molar_ratio: {chcl: 1, malonic_acid: 1}
+    reported:
+      water_wt_percent: 42.00
+      h2o2_wt_percent: 2.60
+      additives_wt_percent: {glycine: 5.79, naoh: 2.91}
+      temperature_k: 353.15
+      duration_h: 5
+    # No default: S03 is blocked until a composition hypothesis is explicitly selected.
+    default_scenario: null
+    scenarios:
+      formal_reagents:
+        status: blocked
+        glycine_representation: zwitterion
+        neutralization: null
+        reason: >-
+          Unreacted hydroxide in a carboxylic acid solution is not a credible equilibrium
+          representation; kept only as formal reagent bookkeeping.
+      neutralization_zwitterion:
+        status: provisional
+        glycine_representation: zwitterion
+        neutralization: {base: oh, acid: mal, conjugate_base: hmal, water: wat}
+        reason: >-
+          b = n(NaOH) hydroxide consumes b malonic acid -> b hydrogen malonate + b water.
+          Glycine as zwitterion (candidate baseline). Hypothesis, not measured speciation.
+      neutralization_neutral_glycine:
+        status: provisional
+        glycine_representation: neutral
+        neutralization: {base: oh, acid: mal, conjugate_base: hmal, water: wat}
+        reason: Sensitivity alternative to neutralization_zwitterion with neutral glycine.
+  s04_for:
+    description: ChCl:formic acid = 1:2
+    hba_hbd_molar_ratio: {chcl: 1, formic_acid: 2}
+    reported:
+      water_wt_percent: 40.61
+      h2o2_wt_percent: 2.41
+      additives_wt_percent: {}
+      temperature_k: 333.15
+      duration_h: 5
+    notes:
+      - Specified at 333.15 K; not an isothermal comparison with S01-S03 at 353.15 K.

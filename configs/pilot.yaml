@@ -1,0 +1,44 @@
+# Pilot for Milestones 1-2: small, representative species set at BP_TZVP first.
+# Species classes: small neutral molecule, flexible HBD, DES ions, bare ion, chloride complexes
+# (anionic and neutral), hydrated ion, mixed chloride-water complex, Sn(IV) troubleshooting case.
+name: pilot
+description: Implementation-validation pilot; not a production screening.
+levels: [BP_TZVP]
+solvents:
+  source: builtin
+  formulations: [s02_mal]
+  include_generated_variants: true
+species:
+  ids:
+    - wat
+    - h2o2
+    - mal
+    - ch
+    - cl
+    - cu2
+    - cu2_2_cl
+    - cu2_4_cl
+    - cu2_6_wat
+    - cu2_2_cl_4_wat
+    - ag1_2_cl
+    - sn4_4_cl
+    - sn4_6_cl
+modes:
+  affinity: true
+  idac: true
+  salt: true
+  transfer: true
+  activity: true
+  sigma_profile: true
+  sigma_potential: true
+references:
+  - water
+composition_study:
+  dry: true
+  hydrated: true
+  hydrogen_peroxide: true
+allow_provisional_compositions: true  # pilot only; results labelled provisional
+execution:
+  workers: 2
+reports:
+  csv: true

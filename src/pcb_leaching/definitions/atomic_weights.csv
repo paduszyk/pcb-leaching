@@ -1,0 +1,15 @@
+symbol,atomic_number,atomic_weight_g_mol,source
+H,1,1.008,CIAAW 2021 abridged/conventional
+C,6,12.011,CIAAW 2021 abridged/conventional
+N,7,14.007,CIAAW 2021 abridged/conventional
+O,8,15.999,CIAAW 2021 abridged/conventional
+Na,11,22.990,CIAAW 2021 abridged
+Al,13,26.982,CIAAW 2021 abridged
+Cl,17,35.45,CIAAW 2021 abridged/conventional
+Fe,26,55.845,CIAAW 2021 abridged
+Ni,28,58.693,CIAAW 2021 abridged
+Cu,29,63.546,CIAAW 2021 abridged
+Ag,47,107.87,CIAAW 2021 abridged
+Sn,50,118.71,CIAAW 2021 abridged
+Au,79,196.97,CIAAW 2021 abridged
+Pb,82,207.2,CIAAW 2021 abridged

@@ -1,0 +1,7 @@
+id,species_id,name,formula,charge,denticity,donor_atoms,binding_note
+cl,cl,chloride,Cl,-1,1,Cl,
+ox,ox,oxalate,C2O4,-2,2,"O,O",bidentate seed
+mal2,mal2,malonate,C3H2O4,-2,2,"O,O",bidentate seed
+glym,glym,glycinate,C2H4NO2,-1,2,"N,O","bidentate N,O seed"
+form,form,formate,CHO2,-1,1,O,monodentate in initial library
+wat,wat,water,H2O,0,1,O,O toward metal

@@ -1,0 +1,34 @@
+# Project/machine configuration example. Copy to `config.yaml` (git-ignored) and edit.
+# Relative paths resolve against the directory containing this file.
+# Precedence: CLI override > run config > this file > environment variable > OS candidate default.
+# The software paths below are the *candidate* reference macOS installation (spec Section 3.1);
+# they are unverified until `pcb-leaching doctor` and native smoke tests confirm them.
+project:
+  library: library
+  data: data
+  runs: runs
+software:
+  turbomole:
+    root: /Applications/BIOVIA/TmoleX2026/TURBOMOLE
+    calculate: /Applications/BIOVIA/TmoleX2026/TURBOMOLE/calculate_3.1_darwin/calculate
+  cosmotherm:
+    executable: /Applications/BIOVIA/COSMOtherm2026/COSMOtherm/BIN-LINUX/cosmotherm
+    parameter_directory: /Applications/BIOVIA/COSMOtherm2026/COSMOtherm/CTDATA-FILES
+    license_directory: /Applications/BIOVIA/COSMOtherm2026/licensefiles
+# Windows: only the TmoleX root (C:\Program Files\BIOVIA\TmoleX2026) is a candidate; set every
+# path explicitly after locating the installation.
+levels:
+  BP_SVP_AM1:
+    parameterization: BP_SVP_AM1_26.ctd
+    protocol: BP_SVP_AM1
+  BP_TZVP:
+    parameterization: BP_TZVP_26.ctd
+    protocol: BP_TZVP
+  BP_TZVPD_FINE:
+    parameterization: BP_TZVPD_FINE_26.ctd
+    protocol: BP_TZVPD_FINE
+execution:
+  workers: 4          # example only; not an assumption about license capacity or CPUs
+  cpus_per_job: 1
+  progress: true
+  resume: true
