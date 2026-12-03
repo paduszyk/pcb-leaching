@@ -175,9 +175,20 @@ def test_failures_are_categorized(project, monkeypatch):
     assert rows["wat__seed1_m1__BP_TZVPD_FINE.fine_sp"][0] == "blocked"
 
     monkeypatch.setenv("FAKE_TM_MODE", "scf_fail")
-    invoke(project, "turbomole", "run", RUN, "--species", "cu2", "--no-progress", ok=False)
+    invoke(
+        project,
+        "turbomole",
+        "run",
+        RUN,
+        "--species",
+        "cu2",
+        "--no-auto-retry",
+        "--no-progress",
+        ok=False,
+    )
     status, reason = manifest_rows(project)["cu2__atom_m2__BP_TZVP.tzvp_cosmo"]
-    assert status == "failed" and "process_failed" in reason
+    # A nonzero exit caused by a non-converged SCF is an SCF failure (rescue applies).
+    assert status == "invalid_output" and reason.startswith("scf_failed")
 
     # Failed jobs are retried only on request, and --force never skips validation.
     monkeypatch.setenv("FAKE_TM_MODE", "ok")
@@ -308,6 +319,7 @@ def test_scf_rescue_applied_only_on_retry(project, monkeypatch):
         "cu2",
         "--level",
         "BP_TZVP",
+        "--no-auto-retry",
         "--no-progress",
         ok=False,
     )
@@ -356,3 +368,171 @@ def test_reharvest_does_not_invalidate_completed_jobs(project, tmp_path):
         project, "turbomole", "run", RUN, "--species", "cu2", "--level", "BP_TZVP", "--no-progress"
     )
     assert "nothing to run" in res.output
+
+
+# --- retries, restarts and library withdrawal ---------------------------------------------
+
+
+def _jobdir(project, jid):
+    return project / "runs" / RUN / "turbomole" / "jobs" / jid
+
+
+def _result(project, jid):
+    db = sqlite3.connect(project / "runs" / RUN / "manifest.sqlite")
+    (res,) = db.execute("SELECT result FROM jobs WHERE job_id=?", (jid,)).fetchone()
+    db.close()
+    return json.loads(res)
+
+
+def test_jobex_scf_failure_is_an_scf_failure(project, monkeypatch):
+    setup_evidence(project)
+    invoke(project, "turbomole", "prepare", RUN, "--species", "wat", "--level", "BP_TZVP")
+    monkeypatch.setenv("FAKE_TM_MODE", "scf_fail")
+    invoke(
+        project, "turbomole", "run", RUN, "--species", "wat", "--no-auto-retry",
+        "--no-progress", ok=False,
+    )  # fmt: skip
+    status, reason = manifest_rows(project)["wat__seed1_m1__BP_TZVP.tzvp_cosmo"]
+    assert status == "invalid_output" and reason.startswith("scf_failed")
+
+
+def test_auto_retry_rescues_scf_and_dependents_wait(project, monkeypatch):
+    """SCF failures are retried in the same run with the rescue ladder; the dependent FINE
+    job waits for the retried TZVP job instead of being blocked."""
+    setup_evidence(project)
+    invoke(project, "turbomole", "prepare", RUN, "--species", "wat")
+    monkeypatch.setenv("FAKE_TM_MODE", "scf_fail_unless_rescued")
+    invoke(project, "turbomole", "run", RUN, "--species", "wat", "--no-progress")
+    rows = manifest_rows(project)
+    tz, fine = "wat__seed1_m1__BP_TZVP.tzvp_cosmo", "wat__seed1_m1__BP_TZVPD_FINE.fine_sp"
+    assert rows[tz][0] == "completed" and rows[fine][0] == "completed"
+    assert sorted(p.name for p in (_jobdir(project, tz) / "attempts").iterdir()) == [
+        "0001",
+        "0002",
+    ]
+    assert _result(project, tz)["scf_rescue"]["scforbitalshift"] == "automatic=.3"
+
+
+def test_runtime_blocked_dependents_run_after_retry_failed(project, monkeypatch):
+    setup_evidence(project)
+    invoke(project, "turbomole", "prepare", RUN, "--species", "wat")
+    monkeypatch.setenv("FAKE_TM_MODE", "scf_fail_unless_rescued")
+    tz, fine = "wat__seed1_m1__BP_TZVP.tzvp_cosmo", "wat__seed1_m1__BP_TZVPD_FINE.fine_sp"
+    invoke(
+        project, "turbomole", "run", RUN, "--species", "wat", "--no-auto-retry",
+        "--no-progress", ok=False,
+    )  # fmt: skip
+    rows = manifest_rows(project)
+    assert rows[tz][0] == "invalid_output" and rows[fine][0] == "blocked"
+    # No re-prepare needed: the FINE job is reconsidered once its dependency completes.
+    invoke(project, "turbomole", "run", RUN, "--species", "wat", "--retry-failed", "--no-progress")
+    rows = manifest_rows(project)
+    assert rows[tz][0] == "completed" and rows[fine][0] == "completed"
+
+
+def test_geometry_retry_continues_from_last_geometry(project, monkeypatch):
+    setup_evidence(project)
+    invoke(project, "turbomole", "prepare", RUN, "--species", "wat", "--level", "BP_TZVP")
+    monkeypatch.setenv("FAKE_TM_MODE", "geo_fail")
+    jid = "wat__seed1_m1__BP_TZVP.tzvp_cosmo"
+    invoke(project, "turbomole", "run", RUN, "--species", "wat", "--no-progress", ok=False)
+    attempts = _jobdir(project, jid) / "attempts"
+    assert sorted(p.name for p in attempts.iterdir()) == ["0001", "0002", "0003"]  # bounded
+    from pcb_leaching.provenance import sha256_file
+
+    res = _result(project, jid)
+    assert res["restart_from"]["attempt_dir"].endswith("attempts/0002")
+    # The fake jobex displaces the geometry like an optimizer step, so the restart is
+    # distinguishable from the seed; the restarted attempt started from attempt 2's output.
+    first = (attempts / "0001" / "coord").read_text()
+    assert first != (_jobdir(project, jid) / "input" / "coord").read_text()
+    assert res["restart_from"]["coord_sha256"] == sha256_file(attempts / "0002" / "coord")
+    status, reason = manifest_rows(project)[jid]
+    assert status == "invalid_output" and reason.startswith("geometry_not_converged")
+    # A restart changes only the starting geometry: the settings are the prepared ones (no
+    # SCF rescue after a geometry failure), and ridft only appends its results.
+    prepared = (_jobdir(project, jid) / "input" / "control").read_text().replace("$end\n", "")
+    assert (attempts / "0003" / "control").read_text().startswith(prepared)
+    assert res["scf_rescue"] is None
+
+
+def test_interrupted_attempts_do_not_use_up_the_budget():
+    from pcb_leaching.turbomole.pipeline import counted_attempts
+
+    attempts = [
+        {"status": "interrupted", "reason": "interrupted by user"},
+        {"status": "invalid_output", "reason": "geometry_not_converged: x"},
+        {"status": "interrupted", "reason": "coordinator stopped"},
+    ]
+    assert counted_attempts(attempts) == 1
+
+
+def test_restart_coord_rules(tmp_path):
+    from pcb_leaching.turbomole.pipeline import restart_coord
+
+    run_dir = tmp_path
+    inp = run_dir / "j" / "input"
+    inp.mkdir(parents=True)
+    (inp / "coord").write_text("$coord\n 0 0 0 o\n 1 0 0 h\n$end\n")
+    a1 = run_dir / "j" / "attempts" / "0001"
+    a1.mkdir(parents=True)
+    (a1 / "coord").write_text("$coord\n 0 0 0.1 o\n 1 0 0 h\n$end\n")
+    geo = [{"attempt": 1, "status": "invalid_output", "reason": "geometry_not_converged: x"}]
+    assert restart_coord(run_dir, "j", geo, inp / "coord") == a1 / "coord"
+    scf = [{"attempt": 1, "status": "invalid_output", "reason": "scf_failed: x"}]
+    assert restart_coord(run_dir, "j", scf, inp / "coord") is None
+    stopped = [{"attempt": 1, "status": "interrupted", "reason": "interrupted by user"}]
+    assert restart_coord(run_dir, "j", stopped, inp / "coord") == a1 / "coord"
+    (a1 / "coord").write_text("$coord\n 0 0 0.1 o\n")  # cut off mid-write
+    assert restart_coord(run_dir, "j", geo, inp / "coord") is None
+    (a1 / "coord").write_text("$coord\n 0 0 0.1 o\n 1 0 0 cl\n$end\n")  # different system
+    assert restart_coord(run_dir, "j", geo, inp / "coord") is None
+
+
+def test_collect_withdraws_entries_no_longer_backed(project, monkeypatch):
+    setup_evidence(project)
+    invoke(project, "turbomole", "prepare", RUN, "--species", "cu2", "--species", "wat")
+    invoke(project, "turbomole", "run", RUN, "--species", "cu2", "--species", "wat",
+           "--no-progress")  # fmt: skip
+    invoke(project, "turbomole", "collect", RUN, "--species", "cu2", "--species", "wat")
+    lib = project / "library" / "cosmo" / "BP_TZVP"
+    assert (lib / "cu2.cosmo").is_file()
+    # Mark wat as published by another run: collect must leave it alone.
+    man = json.loads((lib / "manifest.json").read_text())
+    man["entries"]["wat"]["source"]["run"] = "other-run"
+    (lib / "manifest.json").write_text(json.dumps(man))
+
+    # Rerun both: cu2 and wat now fail, so this run no longer backs either entry.
+    monkeypatch.setenv("FAKE_TM_MODE", "crash")
+    invoke(project, "turbomole", "run", RUN, "--species", "cu2", "--species", "wat",
+           "--force", "--no-progress", ok=False)  # fmt: skip
+    res = invoke(project, "turbomole", "collect", RUN, "--species", "cu2", "--species", "wat",
+                 "--level", "BP_TZVP", "--dry-run", "--json")  # fmt: skip
+    sel = {(s["species_id"], s["status"]) for s in json.loads(res.stdout)}
+    assert ("cu2", "withdrawn") in sel and ("wat", "withdrawn") not in sel
+    assert (lib / "cu2.cosmo").is_file()  # dry run changes nothing
+
+    invoke(project, "turbomole", "collect", RUN, "--species", "cu2", "--species", "wat")
+    man = json.loads((lib / "manifest.json").read_text())
+    assert "cu2" not in man["entries"] and "wat" in man["entries"]
+    assert not (lib / "cu2.cosmo").exists()
+    w = man["withdrawn"][-1]
+    assert w["species_id"] == "cu2" and "no valid job" in w["withdrawn_reason"]
+    assert all((lib / f).is_file() for f in w["withdrawn_files"])
+    from pcb_leaching.turbomole.pipeline import library_readiness
+
+    assert "cu2" not in library_readiness(project / "library").get("BP_TZVP", {})
+
+
+def test_collect_refreshes_provenance_for_identical_bytes(project):
+    setup_evidence(project)
+    invoke(project, "turbomole", "prepare", RUN, "--species", "cu2", "--level", "BP_TZVP")
+    invoke(project, "turbomole", "run", RUN, "--species", "cu2", "--no-progress")
+    invoke(project, "turbomole", "collect", RUN, "--species", "cu2", "--level", "BP_TZVP")
+    invoke(project, "turbomole", "run", RUN, "--species", "cu2", "--force", "--no-progress")
+    res = invoke(project, "turbomole", "collect", RUN, "--species", "cu2", "--level", "BP_TZVP",
+                 "--json")  # fmt: skip
+    (sel,) = [s for s in json.loads(res.stdout) if s["species_id"] == "cu2"]
+    assert sel["status"] == "published"  # same bytes, new source attempt
+    man = json.loads((project / "library" / "cosmo" / "BP_TZVP" / "manifest.json").read_text())
+    assert man["entries"]["cu2"]["source"]["attempt_dir"].endswith("attempts/0002")

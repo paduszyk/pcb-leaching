@@ -40,7 +40,18 @@ from pcb_leaching.turbomole.validate import validate_stage
 BACKEND = "turbomole"
 JOB_SCHEMA = 1
 LIBRARY_SCHEMA = 1
-MAX_ATTEMPTS_DEFAULT = 2
+# One plain attempt plus one per SCF rescue step of the registry (two steps).
+MAX_ATTEMPTS_DEFAULT = 3
+# Failure categories retried automatically within a run (up to max_attempts). Other failures
+# (process, missing output, identity, charge, COSMO file) are not transient and need a look.
+RETRYABLE_CATEGORIES = (
+    "scf_failed",
+    "scf_not_converged",
+    "electronic_state_changed",
+    "geometry_not_converged",
+)
+# Categories after which an optimization continues from the last geometry of the attempt.
+RESTARTABLE_CATEGORIES = ("geometry_not_converged", "process_interrupted", "interrupted")
 # Job-spec keys recorded for provenance but excluded from the job fingerprint, so adding
 # unrelated reference jobs or re-harvesting does not invalidate completed calculations.
 PROVENANCE_ONLY = {"evidence_store_fingerprint", "block_sources"}
@@ -324,6 +335,7 @@ class RunOptions:
     workers: int = 1
     timeout_s: float | None = None
     retry_failed: bool = False
+    auto_retry: bool = True  # retry RETRYABLE_CATEGORIES within this run
     force: bool = False
     max_attempts: int = MAX_ATTEMPTS_DEFAULT
     only: set[str] | None = None  # restrict to these job ids
@@ -336,6 +348,74 @@ def _runnable_status(status: str, opts: RunOptions) -> bool:
     if status in ("failed", "invalid_output") and opts.retry_failed:
         return True
     return status == "completed" and opts.force
+
+
+RUNTIME_BLOCK_REASONS = ("dependency did not complete validly", "dependency not completed")
+
+
+def is_run_candidate(job, opts: RunOptions) -> bool:
+    """Whether ``run`` considers the job. Jobs blocked at run time because a dependency had
+    not completed are reconsidered (their dependency may have completed since); jobs blocked
+    by the plan are not."""
+    if job.status == "blocked":
+        return job.reason in RUNTIME_BLOCK_REASONS
+    return _runnable_status(job.status, opts)
+
+
+def counted_attempts(attempts: list[dict]) -> int:
+    """Attempts that count toward ``max_attempts``: interrupted ones (user stop, coordinator
+    loss) are not a verdict on the calculation and do not use up the budget."""
+    return sum(1 for a in attempts if a.get("status") not in ("interrupted", "running"))
+
+
+def _category(reason: str) -> str:
+    return reason.split(":", 1)[0].strip() if reason else ""
+
+
+def _is_optimization(run_dir: Path, job) -> bool:
+    if job.depends_on:
+        return False
+    try:
+        spec = json.loads((run_dir / job.workdir / "input" / "job.json").read_text("utf-8"))
+    except (OSError, ValueError):
+        return False
+    return spec.get("mode") == "optimize"
+
+
+def restart_coord(
+    run_dir: Path, workdir: str, attempts: list[dict], input_coord: Path
+) -> Path | None:
+    """Final ``coord`` of the latest attempt if the optimization can continue from it.
+
+    Only for attempts that stopped before geometry convergence (cycle limit or interruption).
+    The coordinates must parse and keep the atom order and elements of the prepared input, so
+    a restart changes only the starting point, never the system or the protocol (convergence
+    criteria and cycle limit come from the unchanged control file and jobex arguments).
+    """
+    from pcb_leaching.turbomole.native import NativeFormatError, parse_coord
+
+    if not attempts or not input_coord.is_file():
+        return None
+    last = attempts[-1]
+    if (
+        _category(str(last.get("reason", ""))) not in RESTARTABLE_CATEGORIES
+        and last.get("status") != "interrupted"
+    ):
+        return None
+    coord = run_dir / workdir / "attempts" / f"{int(last['attempt']):04d}" / "coord"
+    if not coord.is_file():
+        return None
+    try:
+        text = coord.read_text(encoding="utf-8")
+        if "$end" not in text:  # partially written when the attempt was stopped
+            return None
+        new = parse_coord(text)
+        ref = parse_coord(input_coord.read_text(encoding="utf-8"))
+    except (NativeFormatError, OSError, UnicodeDecodeError):
+        return None
+    if [a.element for a in new] != [a.element for a in ref]:
+        return None
+    return coord
 
 
 def apply_scf_rescue(control: Path, rescue: dict) -> None:
@@ -364,8 +444,13 @@ def _execute(
     timeout_s: float | None,
     dependency_coord: Path | None,
     scf_rescue: dict | None = None,
+    restart_from: Path | None = None,
 ) -> tuple[str, str, float, list[int | None], dict]:
-    """Worker: run one attempt and validate it. Touches only its own attempt directory."""
+    """Worker: run one attempt and validate it. Touches only its own attempt directory.
+
+    ``restart_from`` is the final ``coord`` of an earlier attempt of the same optimization
+    that stopped before convergence; the attempt continues from it.
+    """
     start = time.monotonic()
     workdir = run_dir / "turbomole" / "jobs" / job_id
     attempt_dir = workdir / "attempts" / f"{attempt:04d}"
@@ -377,6 +462,13 @@ def _execute(
             shutil.copy2(src, attempt_dir / name)
     if dependency_coord is not None:
         shutil.copy2(dependency_coord, attempt_dir / "coord")
+    restart_info = None
+    if restart_from is not None and dependency_coord is None:
+        restart_info = {
+            "attempt_dir": str(restart_from.parent.relative_to(run_dir)),
+            "coord_sha256": sha256_file(restart_from),
+        }
+        shutil.copy2(restart_from, attempt_dir / "coord")
     if scf_rescue:
         apply_scf_rescue(attempt_dir / "control", scf_rescue)
     codes: list[int | None] = []
@@ -402,6 +494,7 @@ def _execute(
         "input_fingerprint": job["fingerprint"],
         "dependency_coord_sha256": sha256_file(dependency_coord) if dependency_coord else None,
         "scf_rescue": scf_rescue,
+        "restart_from": restart_info,
     }
     if any(c is None for c in codes):
         status = "interrupted" if v.category == "process_interrupted" else "failed"
@@ -429,12 +522,16 @@ def run_jobs(
         progress("recovered", f"{len(stale)} job(s) left running by a previous coordinator")
     reset_stop_flag()
     rows = {j.job_id: j for j in manifest.jobs(BACKEND)}
+
+    def budget_left(jid: str) -> bool:
+        return counted_attempts(manifest.attempts(jid)) < opts.max_attempts
+
     todo = {
         jid
         for jid, j in rows.items()
         if (opts.only is None or jid in opts.only)
-        and _runnable_status(j.status, opts)
-        and (j.attempts < opts.max_attempts or opts.force or j.status in ("ready", "planned"))
+        and is_run_candidate(j, opts)
+        and (budget_left(jid) or opts.force or j.status in ("ready", "planned", "blocked"))
     }
     finished: dict[str, str] = {}
     futures: dict[Future, tuple[str, int]] = {}
@@ -443,6 +540,8 @@ def run_jobs(
         deps = rows[jid].depends_on
         if not deps:
             return "ok", None
+        if deps[0] in todo or any(deps[0] == r for r, _ in futures.values()):
+            return "wait", None  # dependency still queued, running or being retried
         dep = manifest.get(deps[0])
         if dep is None or dep.status in ("blocked", "failed", "invalid_output", "outdated"):
             return "dead", None
@@ -473,8 +572,17 @@ def run_jobs(
                         if progress:
                             progress(jid, "blocked")
                         continue
-                    level = rescue_level(manifest.attempts(jid), len(opts.scf_rescue))
+                    previous = manifest.attempts(jid)
+                    level = rescue_level(previous, len(opts.scf_rescue))
                     rescue = opts.scf_rescue[level - 1] if level else None
+                    restart = None
+                    if coord is None and not opts.force and _is_optimization(run_dir, rows[jid]):
+                        restart = restart_coord(
+                            run_dir,
+                            rows[jid].workdir,
+                            previous,
+                            run_dir / rows[jid].workdir / "input" / "coord",
+                        )
                     n = manifest.start_attempt(jid)
                     fut = pool.submit(
                         _execute,
@@ -486,6 +594,7 @@ def run_jobs(
                         opts.timeout_s,
                         coord,
                         rescue,
+                        restart,
                     )
                     futures[fut] = (jid, n)
                     launched = True
@@ -524,6 +633,15 @@ def run_jobs(
                     finished[jid] = status
                     if progress:
                         progress(jid, status)
+                    if (
+                        opts.auto_retry
+                        and status in ("failed", "invalid_output")
+                        and _category(reason) in RETRYABLE_CATEGORIES
+                        and budget_left(jid)
+                    ):
+                        todo.add(jid)
+                        if progress:
+                            progress(jid, "retrying")
         except KeyboardInterrupt:
             terminate_all()
             for fut, (jid, n) in list(futures.items()):
@@ -634,7 +752,76 @@ def collect(
                 rejected=invalid,
             )
         results.append(sel)
+    backed = {(s.species_id, s.level) for s in results if s.status in ("published", "unchanged")}
+    selected_species = {sid for sid, _ in plan.targets} | {sid for sid, _ in plan.blocked_species}
+    for level in sorted({lv for _, lv in plan.targets} | {lv for _, lv in plan.blocked_species}):
+        results.extend(
+            _withdraw_unbacked(
+                library_dir=library_dir,
+                level=level,
+                run_name=run_name,
+                species=selected_species,
+                backed=backed,
+                dry_run=dry_run,
+            )
+        )
     return results
+
+
+def _withdraw_unbacked(
+    *,
+    library_dir: Path,
+    level: str,
+    run_name: str,
+    species: set[str],
+    backed: set[tuple[str, str]],
+    dry_run: bool,
+) -> list[Selection]:
+    """Withdraw library entries published from this run that the run no longer backs.
+
+    An entry stays in the library only while a valid, completed job of its run supports it.
+    If the job failed on a rerun, became outdated, or its run directory was rebuilt, the entry
+    is moved out of the library (fail-closed, spec 5.5) into ``withdrawn/`` with the reason.
+    Entries published from other runs are left alone; species outside the current selection
+    are not touched.
+    """
+    level_dir = library_dir / "cosmo" / level
+    manifest_path = level_dir / "manifest.json"
+    if not manifest_path.is_file():
+        return []
+    data = json.loads(manifest_path.read_text(encoding="utf-8"))
+    out: list[Selection] = []
+    changed = False
+    for sid in sorted(data.get("entries", {})):
+        entry = data["entries"][sid]
+        if sid not in species or (sid, level) in backed:
+            continue
+        if entry.get("source", {}).get("run") != run_name:
+            continue
+        reason = f"no valid job in run {run_name!r} supports this entry any more"
+        out.append(Selection(sid, level, "withdrawn", reason, entry.get("candidate_id")))
+        if dry_run:
+            continue
+        stamp = now().replace(":", "").replace("-", "").replace("+0000", "Z")
+        wdir = level_dir / "withdrawn"
+        wdir.mkdir(exist_ok=True)
+        moved = []
+        for name in (entry.get("cosmo_file"), entry.get("coord_file")):
+            if not name or not (level_dir / name).is_file():
+                continue
+            dest = wdir / f"{Path(name).stem}__{stamp}{Path(name).suffix}"
+            os.replace(level_dir / name, dest)
+            moved.append(str(dest.relative_to(level_dir)))
+        data.setdefault("withdrawn", []).append(
+            {**entry, "withdrawn": now(), "withdrawn_reason": reason, "withdrawn_files": moved}
+        )
+        del data["entries"][sid]
+        changed = True
+    if changed:
+        tmpm = manifest_path.with_suffix(".json.tmp")
+        tmpm.write_text(json.dumps(data, indent=1) + "\n", encoding="utf-8")
+        os.replace(tmpm, manifest_path)
+    return out
 
 
 def _publish(
@@ -725,7 +912,13 @@ def _publish(
         "published": now(),
     }
     old = data["entries"].get(sp.id)
-    if old and old.get("cosmo_sha256") == entry["cosmo_sha256"] and target.is_file():
+    if (
+        old
+        and old.get("cosmo_sha256") == entry["cosmo_sha256"]
+        and old.get("source") == entry["source"]
+        and target.is_file()
+        and sha256_file(target) == entry["cosmo_sha256"]
+    ):
         return "unchanged"
     tmp = target.with_name(target.name + ".tmp")
     shutil.copyfile(src, tmp)  # byte copy; COSMO contents are never rewritten

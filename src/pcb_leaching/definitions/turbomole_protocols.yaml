@@ -51,7 +51,8 @@ common:
   # epsilon=infinity; the validator requires it.
   epsilon: infinity
   operating_system: unix    # as written by TmoleX on macOS; Windows behavior unverified
-  # SCF rescue ladder, used only when a job is retried (--retry-failed) after an SCF failure.
+  # SCF rescue ladder, used when a job is retried after an SCF failure: automatically within a
+  # run (step n on retry n), or with --retry-failed in a later run.
   # It changes damping, the virtual-orbital shift and the iteration limit, i.e. the path to
   # the SCF solution, not the functional, basis, cavity or target occupation; the same
   # validation applies. Keyword forms are those TmoleX writes. Observed need: bare Cu2+ (d9)

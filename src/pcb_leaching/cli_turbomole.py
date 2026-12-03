@@ -585,8 +585,25 @@ def turbomole_prepare(app: AppContext, run, level, species, collection, as_json)
     help="Only 1 is supported: the reference build is not OMP-parallel.",
 )
 @click.option("--timeout-minutes", type=click.FloatRange(min=0, min_open=True))
-@click.option("--retry-failed", is_flag=True, help="Also rerun failed/invalid jobs (bounded).")
-@click.option("--max-attempts", type=click.IntRange(min=1), default=2, show_default=True)
+@click.option(
+    "--retry-failed",
+    is_flag=True,
+    help="Also rerun jobs that failed in an earlier run (bounded by --max-attempts).",
+)
+@click.option(
+    "--auto-retry/--no-auto-retry",
+    default=True,
+    show_default=True,
+    help="Retry SCF and geometry-convergence failures within this run (SCF rescue ladder; "
+    "optimizations continue from their last geometry).",
+)
+@click.option(
+    "--max-attempts",
+    type=click.IntRange(min=1),
+    default=3,
+    show_default=True,
+    help="Attempts per job; interrupted attempts do not count.",
+)
 @click.option("--force", is_flag=True, help="Rerun completed jobs too (never bypasses checks).")
 @click.option("--job", "job_ids", multiple=True, help="Only these job IDs.")
 @click.option("--sysname", help="TURBOMOLE binary subdirectory (default: config or sysname).")
@@ -604,6 +621,7 @@ def turbomole_run(
     cpus_per_job,
     timeout_minutes,
     retry_failed,
+    auto_retry,
     max_attempts,
     force,
     job_ids,
@@ -616,7 +634,7 @@ def turbomole_run(
     Starts licensed TURBOMOLE programs. Run 'turbomole prepare RUN' first.
     """
     from pcb_leaching.turbomole.environment import resolve_environment
-    from pcb_leaching.turbomole.pipeline import RunOptions, _runnable_status, run_jobs
+    from pcb_leaching.turbomole.pipeline import RunOptions, is_run_candidate, run_jobs
 
     cfg, _lib, reg, plan = _build_plan(app, run, level, species, collection)
     pc = app.project.config
@@ -640,6 +658,7 @@ def turbomole_run(
         * (timeout_minutes or cfg.execution.timeout_minutes or pc.execution.timeout_minutes or 0)
         or None,
         retry_failed=retry_failed,
+        auto_retry=auto_retry,
         force=force,
         max_attempts=max_attempts,
         only=selected,
@@ -657,9 +676,7 @@ def turbomole_run(
                 f"(e.g. {stale_fp[0]}); run 'turbomole prepare {run}' again."
             )
         candidates = [
-            j
-            for j in m.jobs("turbomole")
-            if j.job_id in selected and _runnable_status(j.status, opts)
+            j for j in m.jobs("turbomole") if j.job_id in selected and is_run_candidate(j, opts)
         ]
         if dry_run:
             for j in candidates:
@@ -695,6 +712,13 @@ def turbomole_run(
 
         def report(jid: str, status: str) -> None:
             if status in ("running", "recovered"):
+                return
+            if status == "retrying":
+                if bar is not None:
+                    bar.total += 1
+                    bar.refresh()
+                else:
+                    click.echo(f"{status:15s} {jid}")
                 return
             if bar is not None:
                 bar.update(1)
@@ -759,9 +783,12 @@ def turbomole_collect(app: AppContext, run, level, species, collection, dry_run,
         _emit_json([asdict(s) for s in sel])
         return
     for s in sel:
-        color = {"published": "green", "unchanged": "green", "invalid": "red"}.get(
-            s.status, "yellow"
-        )
+        color = {
+            "published": "green",
+            "unchanged": "green",
+            "invalid": "red",
+            "withdrawn": "red",
+        }.get(s.status, "yellow")
         line = f"{s.level:14s} {s.species_id:18s} " + click.style(f"{s.status:15s}", fg=color)
         if s.selected:
             line += f" {s.selected}"
@@ -778,7 +805,7 @@ def turbomole_collect(app: AppContext, run, level, species, collection, dry_run,
             line += f" {s.reason[:110]}"
         click.echo(line)
     if dry_run:
-        click.echo("dry run: nothing published")
+        click.echo("dry run: nothing published or withdrawn")
     click.echo("Published files are 'unverified' until COSMOtherm qualification (Milestone 2).")
 
 

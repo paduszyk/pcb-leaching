@@ -9,14 +9,15 @@
 | Species metadata, collections | **done** (M0) | 126 species, static validation 0 errors |
 | Starting structures | **done** | `library build`: 105 species, 135 seed geometries, 186 candidates (geometry × multiplicity). The 21 optional organic chelates are blocked (no chelate seed generator yet). All 17 molecular seeds reproduce their composition and bond graph |
 | TURBOMOLE protocol | **reproduced from native evidence** | Vendor TmoleX 2026 templates plus 126 native job directories harvested from the reference TmoleX project. The generated `control` matches **57/57** comparable native reference controls (`turbomole verify-inputs`) |
-| Native input preparation, execution, validation | **implemented, tested with a fake TURBOMOLE** | plan → prepare → run (attempts, manifest, timeouts, retries, dependencies) → validate → collect/publish. 52 new unit tests |
+| Native input preparation, execution, validation | **implemented; first native pilot run** | plan → prepare → run (attempts, manifest, timeouts, in-run retries with SCF rescue and geometry restart, dependencies) → validate → collect/publish/withdraw. 147 unit tests (fake TURBOMOLE) |
 | COSMO library publication | **implemented** | `library/cosmo/<LEVEL>/<species>.cosmo` plus manifest with full provenance; readiness `unverified` |
-| Native pilot run | **pending (user's Mac)** | This build environment cannot run macOS TURBOMOLE. Commands below |
-| Evidence for H, C, N, O, Cl, Na | **missing** | The reference jobs contain only metal ions. One TmoleX template job with these elements is needed (see below) |
+| Native pilot run | **rerun pending (user's Mac)** | First run 2026-12-03: 25/36 jobs valid, archived in `runs/_archive/2026-12-03_pilot-first-run/` after the fixes below. A clean rerun with the fixed pipeline closes the gate |
+| Evidence for H, C, N, O, Cl, Na | **available** | From the verified installed basis library (`turbomole verify-library`); water, H₂O₂, choline, malonic acid and Cl⁻ ran natively |
 | BP_SVP_AM1 | **blocked** | reasons in `calculation-protocols.md` |
 
-M1 is therefore complete on the software side. The gate ("representative valid files per
-tested species class") needs the native pilot on the reference Mac.
+The gate ("representative valid files per tested species class") needs the clean pilot rerun
+on the reference Mac. COSMOtherm (x86_64 Mach-O, runs under Rosetta, installed 2026-12-03) has
+not been started yet; that belongs to Milestone 2.
 
 ### Findings from the native evidence
 
@@ -58,6 +59,46 @@ tested species class") needs the native pilot on the reference Mac.
   between −1640.1529 and −1640.1561 Eh, and the HOMO–LUMO gap was 5·10⁻⁴ Eh (d⁹ hole switching
   between orbitals). The validator rejected it (`scf_failed`). An SCF rescue ladder on retry
   was added (see `calculation-protocols.md`).
+
+### First native pilot (2026-12-03, 21:13–22:07 CET) and fixes
+
+Valid at BP_TZVP and BP_TZVPD_FINE: wat, h2o2, ch, mal, cl, ag1_2_cl, cu2_2_cl (bent),
+cu2_4_cl (dtd, sqpl), cu2_6_wat, sn4_4_cl, sn4_6_cl; cu2 at FINE. Not valid:
+
+* `cu2` TZVP, `cu2_2_cl` linear, `cu2_2_cl_4_wat` trans-2ax: SCF not converged, no retry run.
+* `cu2_2_cl_4_wat` cis-0ax, cis-1ax, trans-0ax: jobex stopped at its 200-cycle limit while the
+  gradient oscillated around the 1e-3 threshold (0.93–1.15e-3); energy changes ~1e-5 Eh. The
+  water ligands make the surface flat; the structures are close to converged.
+
+Bugs found and fixed:
+
+1. **jobex SCF failures were labelled `process_failed`.** jobex exits 1 when it quits on a
+   non-converged SCF, and the exit status was checked first, so the SCF rescue ladder never
+   applied. The validator now reports `scf_failed` first (also reading `GEO_OPT_FAILED`).
+   Checked against the native `cu2_2_cl` linear attempt.
+2. **No retry within a run.** Retries needed `--retry-failed` in a second run. `run` now
+   retries SCF, electronic-state and geometry-convergence failures automatically
+   (`--auto-retry`, default on); `--max-attempts` defaults to 3 (one plain attempt plus the
+   two rescue steps).
+3. **Geometry retries restarted from the seed.** A retry after `geometry_not_converged` or an
+   interruption now continues from the attempt's last `coord` if it is complete (`$end`) and has
+   the same atoms in the same order. Control file, convergence criteria and cycle limit are
+   unchanged; the restart point is recorded (`restart_from`, with hash). Checked against the
+   native mixed-complex attempt.
+4. **Interrupted attempts used up the attempt budget.** They no longer count.
+5. **Dependents were blocked while their dependency was being retried,** and jobs blocked at run
+   time stayed blocked until the next `prepare`. Dependents now wait, and runtime-blocked jobs
+   are reconsidered on the next `run`.
+6. **`collect` kept entries the run no longer backs** (fail-closed violation). After the run
+   directory had been rebuilt, `BP_TZVP/cu2` stayed published from a deleted attempt although
+   the current job was `invalid_output`. `collect` now withdraws entries published from the
+   same run that no valid job supports: files move to `library/cosmo/<LEVEL>/withdrawn/` and
+   the entry to the manifest's `withdrawn` list with the reason. Entries from other runs and
+   species outside the selection are not touched. An entry counts as `unchanged` only if its
+   bytes and its source attempt both match.
+
+The registry comment on the rescue ladder changed, so the registry hash and every job
+fingerprint changed; the archived run is not reused.
 
 ### Installed TURBOMOLE library (read access granted 2026-12-03)
 
@@ -110,20 +151,19 @@ uv run pcb-leaching turbomole verify-library         # expect: all families veri
 uv run pcb-leaching turbomole protocols              # shows which elements still lack evidence
 ```
 
-**One-off TmoleX step (needed for H, C, N, O, Cl, Na):** in TmoleX, run the vendor template
-`COSMO-BP-TZVPD-FINE` on a few small molecules in the same project, for example water,
-chloride, choline and Na⁺ (and malonic acid if convenient). Then harvest again and rerun
-`verify-inputs`. These jobs also serve as the native reference controls for organic species
-(spec 5.5.2).
+Optional: running the vendor template `COSMO-BP-TZVPD-FINE` in TmoleX on water, chloride,
+choline and Na⁺ gives native reference controls for organic species (spec 5.5.2); it is no
+longer needed for basis evidence.
 
-Then run the pilot (this starts TURBOMOLE):
+Then run the pilot (this starts TURBOMOLE). Do not delete a run directory that has published
+library entries; `collect` withdraws entries it no longer backs.
 
 ```bash
-uv run pcb-leaching turbomole plan pilot
 uv run pcb-leaching turbomole prepare pilot
 uv run pcb-leaching turbomole run pilot --species cu2 --level BP_TZVP --workers 1   # smoke test
-uv run pcb-leaching status pilot
 uv run pcb-leaching turbomole run pilot --workers 2 --timeout-minutes 240
+uv run pcb-leaching status pilot
+uv run pcb-leaching turbomole run pilot --retry-failed   # only if jobs remain failed/interrupted
 uv run pcb-leaching turbomole collect pilot
 uv run pcb-leaching library readiness
 ```

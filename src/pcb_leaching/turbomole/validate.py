@@ -78,14 +78,30 @@ def validate_stage(
         v.valid = False
         v.problems.append(message)
 
-    if any(rc is None for rc in return_codes):
+    interrupted = any(rc is None for rc in return_codes)
+    if interrupted:
         fail("process_interrupted", "a program was stopped (timeout or interruption)")
-    elif any(rc != 0 for rc in return_codes):
-        fail("process_failed", f"nonzero exit status {return_codes}")
 
     optimize = job["mode"] == "optimize"
     out_name = job["stdout"]
     out_text = _read(workdir / out_name) or ""
+    if optimize:
+        last = _read(workdir / "job.last") or ""
+        # jobex copies the failing ridft message into GEO_OPT_FAILED when it quits on an SCF
+        # failure, so read both.
+        po = summarize_ridft_output(last + "\n" + (_read(workdir / "GEO_OPT_FAILED") or ""))
+        version_text = last
+    else:
+        po = summarize_ridft_output(out_text)
+        version_text = out_text
+    v.turbomole_version = turbomole_version(version_text)
+    # An SCF failure is reported before the generic exit status: jobex exits nonzero when it
+    # quits on a non-converged SCF, and the category decides whether the SCF rescue ladder
+    # applies on retry.
+    if po.errors:
+        fail("scf_failed", "; ".join(po.errors))
+    if not interrupted and any(rc != 0 for rc in return_codes):
+        fail("process_failed", f"nonzero exit status {return_codes}")
     if optimize:
         conv_text = None
         for name in ("converged", "not.converged"):
@@ -95,15 +111,6 @@ def validate_stage(
             fail("geometry_not_converged", "jobex did not report '$convergence reached'")
         if (workdir / "GEO_OPT_FAILED").exists():
             fail("geometry_not_converged", "GEO_OPT_FAILED written by jobex")
-        last = _read(workdir / "job.last") or ""
-        po = summarize_ridft_output(last)
-        version_text = last
-    else:
-        po = summarize_ridft_output(out_text)
-        version_text = out_text
-    v.turbomole_version = turbomole_version(version_text)
-    if po.errors:
-        fail("scf_failed", "; ".join(po.errors))
     if not po.scf_converged:
         fail("scf_not_converged", "no 'convergence criteria satisfied' in the final SCF output")
     if not optimize and not po.finished:

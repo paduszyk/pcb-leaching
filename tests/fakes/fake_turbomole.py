@@ -146,8 +146,18 @@ def jobex(mode: str) -> int:
         finally:
             sys.stdout = old
     if rc != 0 or mode == "geo_fail":
+        if mode == "geo_fail":
+            # Like an optimizer that stopped at its cycle limit: the geometry moved.
+            atoms = coord_atoms(read("coord"))
+            atoms[0][2] += 0.01
+            write_coord(atoms)
         Path("not.converged").write_text("$convcrit\n$convergence not reached\n$end\n")
-        Path("GEO_OPT_FAILED").write_text("failed\n")
+        msg = (
+            "failed\n"
+            if mode == "geo_fail"
+            else ("ERROR: your energy calculation did not converge !!\n")
+        )
+        Path("GEO_OPT_FAILED").write_text(msg)
         return 0 if mode == "geo_fail" else rc
     Path("converged").write_text("$convcrit\n$convergence reached\n$end\n")
     Path("GEO_OPT_CONVERGED").write_text("converged\n")

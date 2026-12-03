@@ -116,8 +116,8 @@ registry keeps the TmoleX values.
 5. **Monatomic species** run as one `ridft` single point with the same settings. TmoleX instead
    "optimizes" one atom with `jobex`. For Cu²⁺ that path ended in `GEO_OPT_FAILED` from an SCF
    failure while the template still went on to the FINE step.
-6. **SCF rescue on retry.** A job retried with `--retry-failed` after an SCF failure gets
-   the next level of the registry's `scf_rescue` ladder: stronger `$scfdamp`, a larger
+6. **SCF rescue on retry.** A job retried after an SCF failure (automatically within a run,
+   or with `--retry-failed` in a later run) gets the next level of the registry's `scf_rescue` ladder: stronger `$scfdamp`, a larger
    `$scforbitalshift` and a higher `$scfiterlimit`. Level 1 is damping start 1.5 with shift
    0.3 and 400 iterations; level 2 is start 5.0 with shift 0.5 and 600 iterations. These change only
    how the SCF reaches its solution, so the functional, basis, cavity, occupation and validation
@@ -125,7 +125,13 @@ registry keeps the TmoleX values.
    manifest record the level used. Reason: bare Cu²⁺ (d⁹) oscillates for 200 iterations with a
    HOMO–LUMO gap of 5·10⁻⁴ Eh under the template settings, both in our first native run and in
    the vendor `COSMO-BP-TZVPD-FINE_17/cu2` job.
-7. **Resource settings** (`$maxcor`, `$ricore`) are kept as TmoleX wrote them. One CPU per job
+7. **Geometry restart on retry.** An optimization that stopped at jobex's cycle limit
+   (`geometry_not_converged`) or was interrupted continues on retry from the attempt's last
+   complete `coord` with the same atoms. Control file, convergence criteria and cycle limit
+   are unchanged; only the starting point differs, and it is recorded (`restart_from`).
+   Reason: the hydrated Cu(II) chloride complex reached 200 cycles with the gradient
+   oscillating around the 1e-3 threshold in the first native pilot.
+8. **Resource settings** (`$maxcor`, `$ricore`) are kept as TmoleX wrote them. One CPU per job
    is enforced because the build reports no OMP parallelization.
 
 `pcb-leaching turbomole verify-inputs` rebuilds the `control` for every harvested reference
