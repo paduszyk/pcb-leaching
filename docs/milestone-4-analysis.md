@@ -169,7 +169,7 @@ Not reportable, for two reasons.
 Any apparent difference between these metals comes from complex geometry, not from
 element-specific solvation.
 
-## 5. Open point: formic acid benchmark
+## 5. Formic acid benchmark (accepted, documented)
 
 `for` matches the COSMObase geometry (6.6e-4 Å, comparable to water) but fails the agreed
 tolerances: ΔMu is 0.020 kJ/mol against a limit of 0.01, and the σ-profile L1 is 2.9 % against
@@ -187,6 +187,11 @@ a limit of 1 %. The area and volume agree to 0.02 %.
     would separate geometry from protocol.
 
   Tolerances are not changed after seeing the data.
+
+**Decided 2026-12-04 (user): (a), accepted and documented.** The `for` verdict stays
+`fail: mu,sigma_profile` in `benchmarks.csv`, with no change to tolerances, to the policy or to
+the validation of `for`. Option (b) is kept for when BIOVIA answers the FINE questions, which
+also concern the TURBOMOLE version behind COSMObase.
 
 ## 6. Robust and contradictory trends (summary)
 
