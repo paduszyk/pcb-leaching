@@ -181,3 +181,69 @@ no `.energy` companion exists. Whether a property mode needs one is a Milestone 
 * `$coord_rad` coordinates are read as bohr. That is consistent for bare ions but not yet
   checked on a polyatomic native file; a mismatch fails closed (`coordinates` check).
 * Windows execution of TURBOMOLE (no Windows evidence).
+
+## COSMOtherm 2026 native protocols (Milestone 2)
+
+Source: the installed *BIOVIA COSMOtherm 2026 Reference Manual* (390 pages) and the vendor
+example inputs under `COSMOtherm/EXAMPLES`. The machine-readable registry is
+`src/pcb_leaching/definitions/cosmotherm_protocols.yaml`. Every entry carries the manual page
+and the status `manual`. None is `native_verified` yet, because COSMOtherm has not been run.
+
+### What the manual settles
+
+| Question (spec 8.2) | Manual answer | Page(s) |
+|---|---|---|
+| Which chemical potential is printed? | Ben-Naim's **pseudo-chemical potential** μ − RT ln x. It is finite at infinite dilution. The liquid free energy is E_COSMO + dE + Mu. The .out file always prints the uncorrected Mu; binary tables add a separate mu + RT ln x column. | 9, 247, 270–271 |
+| Units | kcal/mol by default. `UNIT=SI` gives kJ/mol, kPa, e/nm² and kJ/(mol nm²) in .out/.tab/.prf/.pot. The builder always writes `UNIT=SI`, and the runner rejects any other unit. | 23, 271 |
+| IDAC reference state | The pure compound for neutral species. For **ions**, infinite dilution in the solvent, so an ionic IDAC is 1 by construction. IDACs are therefore reported for neutral solutes only. | 105–106 |
+| Native salt screening | `solub` with `nsalt={…} salt_n={…}`: log10 x = [(μ_AC(0) − μ_AC(s)) − max(0, ΔG_fus)]/ν_tot/(RT ln 10). μ_AC(0) is the stoichiometric ion mix (the pure liquid salt) and μ_AC(s) is infinite dilution in the solvent. ΔG_fus defaults to 0, which treats the salt as an ionic liquid. The output uses the "one substance" frame unless `pr_ILtern` is set. If a salt component is also a solvent component, COSMOtherm solves the equilibrium and notes this in the table. | 137–140 |
+| Mole-fraction basis for ions | "Sum of ions": each ion is its own compound. This is the project's individual-constituent basis. | 339–342 |
+| Level check | COSMOtherm compares the QM level in each file's `$info` line with the CTD and stops with error 35 on a mismatch. `awps` would override this; the builder never writes it. | 27, 272 |
+| Charge neutrality | Error 71 stops a non-neutral mixture. `IGNORE_CHARGE` would override this; the builder never writes it. | 274 |
+| Unknown keywords | They are silently ignored. The builder therefore refuses any keyword that is not in the registry. | 15 |
+| Gas-phase `.energy` files | Needed only for gas-phase properties (vapour pressure, Henry, ΔG_solv). The planned modes do not need them. For FINE, only the XYZ format is accepted. | 58–59 |
+| Metal parameters | van der Waals parameters are optimized for H, C, N, O, F, S, Cl, Br and I only. Other elements use "reasonable guesses". This bears on Cu, Ag, Sn and the other metals and must be judged from native warnings. | 7 |
+
+### Job design
+
+| Kind | Content | Purpose |
+|---|---|---|
+| `probe` | One species at infinite dilution in project water at 298.15 K, with `sprf` | Per-species native probe (spec 5.5.4). The same species is left out of downstream jobs if its probe fails for file-specific reasons. Licence, setup, launch and timeout failures do not exclude it. |
+| `benchmark` | A project file and the licensed COSMObase file of the same species, both in project water at 298.15 K, with `sprf` | Protocol comparison against a trusted reference. The examples name `h2o_c0`, `cl_anion_c0`, `na_cation_c0`, `formicacid_c0` and `glycine_c0`. Tolerances are not yet set. |
+| `affinity` | One medium, with every usable solute at x = 0, `ctab` (+ `spot`) | Mu of solutes (infinite dilution) and of the constituents (finite x). Also the σ-potential of the medium. |
+| `gamma` | `gamma xg={medium}` | Activity coefficients: neutral solutes at infinite dilution and constituents at finite composition. |
+| `salt` | `solub xs={medium} nsalt={…} salt_n={…}`, one line per salt | Native salt screening with ΔG_fus = 0. Shared counterions (Cl⁻, Ch⁺ in the DES) are flagged. |
+
+The media are the reported formulation (provisional basis), its A (dry) and B (hydrated)
+variants, and pure water at each formulation temperature. C is identical to the reported
+composition and is not run twice. A medium job depends on the probes of all its compounds.
+
+### Execution and validation
+
+The runner starts `[cosmotherm, job.inp]` in a fresh attempt directory with a minimal
+environment. It does not set `COSMOTHERM_HOME`, because `cdir` and `ldir` are given in the
+input. Before each start it re-checks the compatibility gate and the SHA-256 of every COSMO
+file. An attempt is `completed` only when:
+
+* the exit status is 0, and no error code appears on the console or in the .out file;
+* every planned mixture has a result at the planned temperature (±0.01 K), with Mu for every
+  compound in kJ/mol;
+* the requested .tab (`ctab`, `gamma`, `solub`), .prf (`sprf`) and .pot (`spot`) files exist.
+
+Error codes are classified from manual Section 4.1 as `persistent`, `setup`, `license` or
+`unknown_error`. A launch failure with "Bad CPU type" (EBADARCH) is reported as
+`rosetta_required`, with the instruction to install Rosetta 2. Nothing is installed
+automatically. Warnings are stored with the attempt for the qualification review.
+
+### Still unverified (needs the first native run)
+
+* The .out line formats (taken from manual Example 4-2) and the .tab/.prf/.pot layouts. The
+  table reader is generic, and Mu is cross-checked between .out and .tab. The adapters for
+  activity coefficients, salt tables, σ-profiles and σ-potentials wait for a native fixture.
+* Whether a mixture with infinitely dilute ionic solutes passes the error-71 neutrality check.
+* Whether the shared-chloride salt case triggers COSMOtherm's equilibrium branch, and what
+  that means for the salt descriptor (spec 9.3).
+* Which warnings COSMOtherm prints for Cu, Ag and Sn (guessed vdW parameters, radii), and
+  whether they are acceptable.
+* The COSMObase file names for choline, malonic acid and H₂O₂ (none is named in the examples).
+* The exact text that marks normal termination of the .out file.

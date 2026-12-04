@@ -1,0 +1,410 @@
+"""COSMOtherm input builder, parsers, planner gate and runner (synthetic test double only).
+
+None of these tests shows that the parsers handle native COSMOtherm 2026 files; that needs
+an archived native fixture (see docs/development-notes.md, Milestone 2).
+"""
+
+import json
+import shutil
+from pathlib import Path
+
+import pytest
+from conftest import install_fake_cosmotherm
+
+from pcb_leaching.config import RunConfig
+from pcb_leaching.cosmotherm.extract import extract
+from pcb_leaching.cosmotherm.inputs import (
+    CompoundLine,
+    InputDeck,
+    MixtureLine,
+    Option,
+    quote_path,
+    simple_mixture,
+)
+from pcb_leaching.cosmotherm.outfile import parse_out
+from pcb_leaching.cosmotherm.planner import CosmoFile, Software, plan_native
+from pcb_leaching.cosmotherm.registry import load_cosmotherm_registry
+from pcb_leaching.cosmotherm.runner import RunOptions, prepare, run_jobs
+from pcb_leaching.cosmotherm.tabfile import parse_cell, parse_tab
+from pcb_leaching.errors import ConfigError
+from pcb_leaching.execution.manifest import Manifest
+from pcb_leaching.provenance import sha256_file
+
+REG = load_cosmotherm_registry()
+
+
+def _deck(tmp_path, names=("wat", "cu2")):
+    return InputDeck(
+        ctd="BP_TZVP_26.ctd",
+        parameter_directory=tmp_path / "CTDATA FILES",
+        license_directory=tmp_path / "lic",
+        title="test # not a comment",
+        compounds=[CompoundLine(n, tmp_path / "lib dir" / f"{n}.cosmo") for n in names],
+        mixtures=[],
+    )
+
+
+# --- registry and builder ----------------------------------------------------------------------
+
+
+def test_registry_loads_and_classifies_error_codes():
+    assert REG.error_category(35) == "persistent"
+    assert REG.error_category(90) == "license"
+    assert REG.error_category(4) == "setup"
+    assert REG.error_category(999) == "unknown_error"
+    assert "awps" not in REG.allowed("global")
+    assert "ignore_charge" not in REG.allowed("mixture")
+
+
+def test_deck_renders_quoted_paths_and_zero_solutes(tmp_path):
+    deck = _deck(tmp_path)
+    deck.mixtures.append(simple_mixture(deck, 353.15, {"wat": 1.0}, "water"))
+    text = deck.render(REG)
+    lines = text.splitlines()
+    assert lines[0].startswith("ctd=BP_TZVP_26.ctd cdir=")
+    assert f'cdir="{(tmp_path / "CTDATA FILES").as_posix()}"' in lines[0]
+    assert lines[1] == "unit=SI wtln notempty"
+    assert lines[2] == "!! test   not a comment"  # '#' would start a comment
+    assert 'f="wat.cosmo"' in lines[3] and "comp=wat" in lines[3]
+    assert lines[5] == "tk=353.15 x={1.0 0.0} ctab  # water"
+
+
+def test_unknown_keywords_are_refused(tmp_path):
+    deck = _deck(tmp_path)
+    deck.mixtures.append(MixtureLine((Option("tk", "298.15"), Option("IGNORE_CHARGE"))))
+    with pytest.raises(ConfigError, match="not in the protocol registry"):
+        deck.render(REG)
+    deck = _deck(tmp_path)
+    deck.global_flags.append("awps")
+    with pytest.raises(ConfigError, match="awps"):
+        deck.render(REG)
+
+
+def test_paths_with_input_syntax_characters_are_refused(tmp_path):
+    with pytest.raises(ConfigError):
+        quote_path(tmp_path / "a#b")
+    with pytest.raises(ConfigError):
+        quote_path('a"b')
+    assert quote_path(tmp_path / "ä b") == f'"{(tmp_path / "ä b").as_posix()}"'
+
+
+def test_duplicate_and_noncanonical_compound_names(tmp_path):
+    with pytest.raises(ConfigError, match="duplicate"):
+        _deck(tmp_path, ("wat", "wat")).render(REG)
+    with pytest.raises(ConfigError, match="canonical"):
+        _deck(tmp_path, ("Water",)).render(REG)
+
+
+def test_mixture_vector_rejects_unknown_compounds(tmp_path):
+    deck = _deck(tmp_path)
+    with pytest.raises(ConfigError, match="not in the input"):
+        simple_mixture(deck, 298.15, {"mal": 1.0})
+
+
+# --- parsers ----------------------------------------------------------------------------------
+
+
+def test_parse_out_layout_from_manual_example(tmp_path):
+    p = tmp_path / "x.out"
+    p.write_text(
+        " Results for mixture  1\n"
+        " Temperature                                    :    273.000 K\n"
+        " Compound:  1  (propanone)\n"
+        " Chemical potential of the compound in the mixture :     -0.89620 kcal/mol\n"
+        " Free energy of molecule in mix (E_COSMO+dE+Mu)  : -121263.72041 kcal/mol\n"
+        " Compound:  2  (ch2cl2)\n"
+        " Chemical potential of the compound in the mixture :     -1.5D+00 kcal/mol\n"
+        " WARNING: something to review\n"
+    )
+    out = parse_out(p)
+    assert not out.has_error
+    (m,) = out.mixtures
+    assert m.temperature_k == 273.0
+    assert m.mu == {"propanone": (-0.8962, "kcal/mol"), "ch2cl2": (-1.5, "kcal/mol")}
+    assert out.warnings == ["WARNING: something to review"]
+
+
+def test_parse_out_errors(tmp_path):
+    p = tmp_path / "x.out"
+    p.write_text("error= 35 :  ERROR: QM computation level differs !\n")
+    out = parse_out(p)
+    assert out.has_error and out.error_codes == [35]
+
+
+def test_tab_cells():
+    assert parse_cell("NA").value is None
+    assert parse_cell("-1.5D+02").value == -150.0
+    c = parse_cell("[1.25]")
+    assert c.value == 1.25 and c.flagged
+    assert parse_cell("nan").value is None
+
+
+def test_tab_blocks_and_missing_values(tmp_path):
+    p = tmp_path / "x.tab"
+    p.write_text(
+        "Some title line - energies are in kJ/mol\n"
+        "x1 x2 G^E ln(gamma1)\n"
+        "0.0 1.0 0.0 -1.48\n"
+        "0.5 0.5 -0.2 NA\n"
+        "\n"
+        "Another table\n"
+        "Nr Compound Mu\n"
+        "1 water -12.5\n"
+        "2 cu2_4_cl [3.0]\n"
+    )
+    tab = parse_tab(p)
+    assert len(tab.blocks) == 2
+    b0, b1 = tab.blocks
+    assert b0.title == ["Some title line - energies are in kJ/mol"]
+    assert b0.rows[1][3].value is None
+    recs = b1.records()
+    assert recs[1]["Compound"].text == "cu2_4_cl" and recs[1]["Mu"].flagged
+    assert not tab.unparsed
+
+
+# --- planner gate -------------------------------------------------------------------------------
+
+
+def _files(tmp_path, readiness="unverified", species=("wat", "ch", "cl", "mal", "h2o2", "cu2")):
+    out = {}
+    d = tmp_path / "lib" / "BP_TZVP"
+    d.mkdir(parents=True, exist_ok=True)
+    for sid in species:
+        p = d / f"{sid}.cosmo"
+        p.write_text(f"synthetic {sid}\n")
+        out[sid] = CosmoFile(sid, "BP_TZVP", p, sha256_file(p), readiness, "project")
+    return {"BP_TZVP": out}
+
+
+def _software(tmp_path, exe=None):
+    return Software(
+        executable=exe or tmp_path / "cosmotherm",
+        executable_sha256="x",
+        parameter_directory=tmp_path / "CTDATA-FILES",
+        license_directory=tmp_path / "licensefiles",
+        cosmobase_directory=None,
+        ctd={"BP_TZVP": "BP_TZVP_26.ctd"},
+        ctd_sha256={"BP_TZVP": "y"},
+    )
+
+
+def _run_cfg(purpose="qualification", **kw):
+    return RunConfig(
+        name="t",
+        levels=["BP_TZVP"],
+        solvents={"formulations": ["s02_mal"], "include_generated_variants": True},
+        species={"ids": ["wat", "ch", "cl", "mal", "h2o2", "cu2"]},
+        modes={"affinity": True, "transfer": True, "sigma_potential": True},
+        references=["water"],
+        composition_study={"dry": True, "hydrated": True, "hydrogen_peroxide": True},
+        allow_provisional_compositions=True,
+        purpose=purpose,
+        **kw,
+    )
+
+
+def _plan(tmp_path, lib, resolver, purpose="qualification", readiness="unverified", **kw):
+    return plan_native(
+        run_cfg=_run_cfg(purpose),
+        lib=lib,
+        resolver=resolver,
+        registry=REG,
+        software=kw.pop("software", None) or _software(tmp_path),
+        files=_files(tmp_path, readiness),
+        species_ids=["wat", "ch", "cl", "mal", "h2o2", "cu2"],
+        levels=["BP_TZVP"],
+        **kw,
+    )
+
+
+def test_production_run_blocks_unverified_files(tmp_path, lib, resolver):
+    plan = _plan(tmp_path, lib, resolver, purpose="production")
+    assert plan.jobs and all(j.status == "blocked" for j in plan.jobs)
+    assert all("readiness 'unverified'" in r for r in plan.excluded["BP_TZVP"].values())
+    plan = _plan(tmp_path, lib, resolver, purpose="production", readiness="validated")
+    assert any(j.status == "ready" for j in plan.jobs)
+
+
+def test_qualification_plan_media_and_dependencies(tmp_path, lib, resolver):
+    plan = _plan(tmp_path, lib, resolver)
+    ids = {j.job_id: j for j in plan.jobs}
+    media = {m.medium_id for m in plan.media}
+    assert media == {"s02_mal.reported", "s02_mal.A_dry", "s02_mal.B_water", "ref_water@353.15K"}
+    aff = ids["BP_TZVP.affinity.ref_water_353-15K"]
+    assert aff.status == "ready"
+    assert set(aff.depends_on) == {
+        f"BP_TZVP.probe.{s}" for s in ("wat", "ch", "cl", "mal", "h2o2", "cu2")
+    }
+    assert "spot" in aff.inp_text.splitlines()[1]
+    assert ids["BP_TZVP.probe.cu2"].expect["probe_sha256"]
+    # A missing parameter file blocks every job at that level.
+    sw = _software(tmp_path)
+    sw = Software(**{**sw.__dict__, "ctd_sha256": {}})
+    plan = _plan(tmp_path, lib, resolver, software=sw)
+    assert all(j.status == "blocked" and "not found" in j.reason for j in plan.jobs)
+
+
+def test_failed_probe_excludes_species_but_license_failure_does_not(tmp_path, lib, resolver):
+    files = _files(tmp_path)
+    sha = files["BP_TZVP"]["cu2"].sha256
+    bad = {
+        "BP_TZVP.probe.cu2": {
+            "kind": "probe",
+            "status": "failed",
+            "level": "BP_TZVP",
+            "reason": "persistent: COSMOtherm error 44",
+            "probe_sha256": sha,
+        }
+    }
+    plan = _plan(tmp_path, lib, resolver, previous=bad)
+    assert "native probe failed" in plan.excluded["BP_TZVP"]["cu2"]
+    bad["BP_TZVP.probe.cu2"]["reason"] = "license: COSMOtherm error 90"
+    plan = _plan(tmp_path, lib, resolver, previous=bad)
+    assert "cu2" not in plan.excluded["BP_TZVP"]
+
+
+# --- runner end to end with the synthetic executable --------------------------------------------
+
+
+def _run(tmp_path, lib, resolver, mode="ok"):
+    exe = install_fake_cosmotherm(tmp_path / "ct", mode)
+    plan = _plan(tmp_path, lib, resolver, software=_software(tmp_path, exe))
+    run_dir = tmp_path / "run"
+    with Manifest(run_dir / "manifest.sqlite") as m:
+        prepare(plan, run_dir, m)
+        counts = run_jobs(
+            run_dir=run_dir,
+            manifest=m,
+            executable=exe,
+            registry=REG,
+            opts=RunOptions(workers=2, purpose="qualification"),
+            readiness_now=lambda lv, sid: "unverified",
+        )
+        report = extract(run_dir, m, lib, "t")
+        rows = {j.job_id: j for j in m.jobs("cosmotherm")}
+    return counts, report, rows, run_dir
+
+
+def test_end_to_end_with_synthetic_executable(tmp_path, lib, resolver):
+    counts, report, rows, run_dir = _run(tmp_path, lib, resolver)
+    ready = [j for j in rows.values() if j.kind != "benchmark"]  # no COSMObase configured
+    assert counts == {"completed": len(ready)}
+    assert all(j.status == "blocked" for j in rows.values() if j.kind == "benchmark")
+    probe = rows["BP_TZVP.probe.cu2"]
+    assert probe.result["warnings"] == ["WARNING: synthetic warning for test purposes"]
+    assert report["tab_crosscheck"]["disagree"] == 0
+    assert report["tab_crosscheck"]["agree"] == report["chemical_potentials"]
+    assert report["scope"] == ["diagnostic"]
+    assert report["transfer"] > 0 and report["composition_effects"] > 0
+    effects = (run_dir / "cosmo-rs/extracted/composition_effects.csv").read_text()
+    assert "water_effect" in effects and "peroxide_effect" in effects
+    assert (run_dir / probe.result["attempt_dir"] / "job.prf").is_file()
+
+
+@pytest.mark.parametrize(
+    ("mode", "status", "reason"),
+    [
+        ("error35", "failed", "persistent: COSMOtherm error 35"),
+        ("kcal", "invalid_output", "energy units"),
+        ("missing_tab", "invalid_output", "missing or empty job.tab"),
+        ("nonzero", "failed", "process_failed"),
+    ],
+)
+def test_failures_are_classified_and_dependents_blocked(
+    tmp_path, lib, resolver, mode, status, reason
+):
+    _counts, _report, rows, _ = _run(tmp_path, lib, resolver, mode)
+    aff = rows["BP_TZVP.affinity.ref_water_353-15K"]
+    if mode == "missing_tab":
+        assert rows["BP_TZVP.probe.cu2"].status == "completed"  # probes have no .tab requirement
+        assert aff.status == status and reason in aff.reason
+    else:
+        probe = rows["BP_TZVP.probe.cu2"]
+        assert probe.status == status and reason in probe.reason
+        assert aff.status == "blocked" and aff.reason.startswith("dependency")
+
+
+def test_tab_disagreement_is_reported(tmp_path, lib, resolver):
+    _c, report, _rows, _ = _run(tmp_path, lib, resolver, "tab_disagree")
+    assert report["tab_crosscheck"]["disagree"] > 0
+
+
+def test_gate_rechecked_before_execution(tmp_path, lib, resolver):
+    exe = install_fake_cosmotherm(tmp_path / "ct")
+    plan = _plan(tmp_path, lib, resolver, software=_software(tmp_path, exe))
+    run_dir = tmp_path / "run"
+    with Manifest(run_dir / "manifest.sqlite") as m:
+        prepare(plan, run_dir, m)
+        (tmp_path / "lib" / "BP_TZVP" / "cu2.cosmo").write_text("changed\n")
+        run_jobs(
+            run_dir=run_dir,
+            manifest=m,
+            executable=exe,
+            registry=REG,
+            opts=RunOptions(purpose="qualification"),
+            readiness_now=lambda lv, sid: "unverified",
+        )
+        assert "changed since planning" in m.get("BP_TZVP.probe.cu2").reason
+        assert m.get("BP_TZVP.probe.cu2").status == "blocked"
+        meta = json.loads(
+            (run_dir / m.get("BP_TZVP.probe.wat").workdir / "metadata.json").read_text()
+        )
+        assert meta["purpose"] == "qualification"
+    # Production purpose with unverified files is refused at execution time too.
+    shutil.rmtree(run_dir)
+    (tmp_path / "lib").rename(tmp_path / "lib_old")
+    plan = _plan(tmp_path, lib, resolver, software=_software(tmp_path, exe))
+    with Manifest(run_dir / "manifest.sqlite") as m:
+        prepare(plan, run_dir, m)
+        run_jobs(
+            run_dir=run_dir,
+            manifest=m,
+            executable=exe,
+            registry=REG,
+            opts=RunOptions(purpose="production"),
+            readiness_now=lambda lv, sid: "unverified",
+        )
+        assert all(j.status == "blocked" for j in m.jobs("cosmotherm"))
+    assert Path(tmp_path / "lib_old").is_dir()
+
+
+# --- CLI -----------------------------------------------------------------------------------------
+
+
+def test_cli_plan_prepare_without_library_blocks_everything(tmp_path):
+    from click.testing import CliRunner
+
+    from pcb_leaching.cli import cli
+
+    root = tmp_path / "proj"
+    (root / "configs").mkdir(parents=True)
+    shutil.copy(Path(__file__).parents[2] / "configs" / "pilot.yaml", root / "configs")
+    exe = install_fake_cosmotherm(tmp_path / "ct")
+    (root / "config.yaml").write_text(
+        "software:\n  cosmotherm:\n"
+        f"    executable: {exe}\n"
+        f"    parameter_directory: {tmp_path / 'ct' / 'CTDATA-FILES'}\n"
+        f"    license_directory: {tmp_path / 'ct' / 'licensefiles'}\n"
+    )
+    r = CliRunner().invoke(
+        cli, ["--project-root", str(root), "cosmo-rs", "plan", "pilot", "--json"]
+    )
+    assert r.exit_code == 0, r.output
+    data = json.loads(r.output)
+    assert data["purpose"] == "qualification"
+    assert data["native_jobs"] == 0 and data["blocked_jobs"] > 0
+    r = CliRunner().invoke(cli, ["--project-root", str(root), "cosmo-rs", "prepare", "pilot"])
+    assert r.exit_code == 0, r.output
+    r = CliRunner().invoke(
+        cli, ["--project-root", str(root), "cosmo-rs", "run", "pilot", "--dry-run"]
+    )
+    assert r.exit_code == 0 and "nothing started" in r.output
+
+
+def test_crosscheck_tolerance_follows_printed_precision():
+    from pcb_leaching.cosmotherm.extract import _half_ulp
+
+    assert _half_ulp("-12.34") == pytest.approx(0.005)
+    assert _half_ulp("[1.25]") == pytest.approx(0.005)
+    assert _half_ulp("-0.4800000000000000E+01") == pytest.approx(0.5e-16 * 10)
+    assert _half_ulp("3") == 0.5

@@ -1,5 +1,102 @@
 # Development notes
 
+## Milestone 2: solvent compositions and COSMOtherm pilot (started 2026-12-03)
+
+### Gate summary
+
+| Gate item | Status | Evidence |
+|---|---|---|
+| Milestone 1 gate | **open** | The 4-coordinate mixed complexes (`cu2_3_cl_1_wat`, `cu2_1_cl_3_wat`, commit `64ef08f`) have not been run yet. `runs/pilot` still holds the 36-job run with 26 valid jobs |
+| Recipe materialization, reference media, A/B/C variants | **done** | `compositions/variants.py`. A = dry (crystal water excluded); B = wet recipe without H₂O₂, per mole ChCl, crystal water included; C = the reported composition. S03: A blocked, B/C keep the chosen scenario. Pure water at each formulation temperature |
+| Native protocol registry | **from the manual, untested** | `definitions/cosmotherm_protocols.yaml`, with page references (see `calculation-protocols.md`) |
+| Input builder, planner, runner, .out/.tab readers, extraction | **implemented; synthetic stand-in only** | 175 unit tests (28 new). Nothing has been checked against native COSMOtherm output |
+| Native reference benchmarks and species probes (spec 5.5.4) | **not run** | Probe and COSMObase benchmark jobs are planned; they need the Mac |
+| Gate (complete input → run → TAB → table → report path) | **open** | Needs a native run, then adapters for the gamma/salt/σ tables, tolerances and the `library qualify` decision |
+
+### Sources read for this milestone
+
+* `COSMOtherm2026/documentation/COSMOtherm_Manual.pdf` (390 pages, dated 2025-10-10): Sections
+  1.2, 2.1–2.3.4, 2.3.18, 3.2–3.3, 4, 4.1, 5.1–5.2 and 5.9.
+* The vendor example inputs (184 `.inp` files in `EXAMPLES-GUI` and `EXAMPLES-COMMANDLINE`).
+  No example ships with output files, so there is no native .out/.tab reference yet.
+* Not accessible in this session: `COSMOtherm/DATABASE-COSMO`, `CTDATA-FILES` (contents) and
+  `~/COSMOthermProject`. The planner looks for COSMObase files at run time on the Mac.
+
+### Findings
+
+1. **Mu is a pseudo-chemical potential** (μ − RT ln x). It is finite at infinite dilution,
+   which settles the spec 8.2 affinity question. For one species, level and temperature,
+   Mu(DES) − Mu(water) is the mole-fraction transfer quantity, and E_COSMO cancels.
+2. **An ionic IDAC is 1 by construction**, because its reference is infinite dilution in the
+   solvent. IDAC is meaningful for neutral solutes only.
+3. **Native salt screening uses the pure liquid salt as reference and ΔG_fus = 0 by default.**
+   The native number is then a per-ion transfer from the molten stoichiometric salt, not a
+   solubility. For a counterion that is also a solvent component (Cl⁻, Ch⁺ in the DES),
+   COSMOtherm switches to an equilibrium treatment. This is exactly the spec 9.3
+   shared-counterion question and must be examined in the first native output.
+4. **COSMOtherm checks the QM level of each file against the CTD (error 35)** and would only
+   skip the check with `awps`. This is a native first line of the compatibility gate; the
+   builder never emits `awps` or `IGNORE_CHARGE`.
+5. **Unknown keywords are silently ignored.** The builder therefore refuses every keyword that
+   is not in the registry.
+6. **Metal parameters:** van der Waals parameters are optimized only for H, C, N, O, F, S, Cl,
+   Br and I. Metals use "reasonable guesses". Together with the "some guess" COSMO radii of
+   Cu, Ag and Sn (Milestone 1), this makes the native warnings for the metal probes the key
+   qualification evidence.
+7. **Gas-phase `.energy` files are not needed** for affinity, activity, salt or σ modes. They
+   are needed only for vapour-pressure and solvation-energy properties, which are not planned.
+
+### Design decisions and deviations
+
+* **`purpose` in the run config** (`production` | `qualification`). The pilot is a
+  qualification run. Unverified files are allowed there, but every row of every dataset has
+  `scope=diagnostic`. A production run admits only `validated` files. The gate is checked at
+  planning and again immediately before each start, including the file hashes.
+* **One job per (level, medium, kind)** plus one probe per species. This balances overhead
+  against failure isolation: a species whose probe fails for a file-specific reason is left
+  out of the medium jobs at the next `prepare`, instead of failing all of them.
+* **Chemical potentials are read from .out and cross-checked against .tab.** Until a native
+  .tab has been seen, the .out lines (manual Example 4-2) are the primary source. A
+  disagreement fails `cosmo-rs extract`.
+* **Reconstructed salt descriptors are not computed yet.** In the DES every salt shares an ion
+  with the solvent, and the convention is unresolved (finding 3). Neutral complexes are
+  covered by the single-species transfer.
+* **`cosmobase_directory`** was added to the software config. By default it is the
+  `DATABASE-COSMO` directory next to `BIN-LINUX`.
+* **No `library qualify`/`library compatibility` command yet.** Their pass/fail criteria
+  (tolerances, the warning policy) must be set against the first native numbers, not invented
+  in advance. Commands are added only when they work.
+
+### Commands to run on the reference Mac
+
+First close the Milestone 1 gate (TURBOMOLE; this starts licensed programs):
+
+```bash
+cd "$HOME/Projects/pcb-leaching"
+uv sync --locked
+uv run pcb-leaching turbomole prepare pilot
+uv run pcb-leaching turbomole run pilot --workers 4 --timeout-minutes 240
+uv run pcb-leaching turbomole collect pilot
+uv run pcb-leaching library readiness
+```
+
+Then the first native COSMOtherm jobs. Start with water alone, to see whether the executable
+starts under Rosetta and the license is accepted:
+
+```bash
+uv run pcb-leaching cosmo-rs check pilot          # static: executable format, CTDs, COSMObase
+uv run pcb-leaching cosmo-rs prepare pilot
+uv run pcb-leaching cosmo-rs run pilot --job BP_TZVP.probe.wat
+# If it reports rosetta_required: softwareupdate --install-rosetta  (your decision)
+uv run pcb-leaching cosmo-rs run pilot --level BP_TZVP --workers 2
+uv run pcb-leaching cosmo-rs extract pilot
+uv run pcb-leaching status pilot
+```
+
+Keep `runs/pilot/cosmo-rs/jobs/*/attempts/*` (job.inp, job.out, job.tab, job.prf, job.pot). They
+become the native fixtures (license lines redacted) for the parsers and the qualification
+criteria.
+
 ## Milestone 1: library and TURBOMOLE pilot (2026-12-03)
 
 ### Gate summary

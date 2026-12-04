@@ -41,6 +41,9 @@ composition_study:
   hydrated: true
   hydrogen_peroxide: true
 allow_provisional_compositions: true  # pilot only; results labelled provisional
+# Native COSMOtherm qualification (Milestone 2): unverified library files may be used, and every
+# result is diagnostic, never production.
+purpose: qualification
 execution:
   workers: 2
 reports:

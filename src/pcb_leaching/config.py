@@ -82,6 +82,9 @@ class CosmothermConfig(_Strict):
     executable: Path | None = None
     parameter_directory: Path | None = None
     license_directory: Path | None = None
+    # Licensed COSMObase reference files (trusted benchmarks, spec 5.5.4). If unset, the
+    # DATABASE-COSMO directory next to BIN-LINUX/CTDATA-FILES is used when it exists.
+    cosmobase_directory: Path | None = None
 
 
 class SoftwareConfig(_Strict):
@@ -177,6 +180,10 @@ class RunConfig(_Strict):
     references: list[str] = Field(default_factory=list)
     composition_study: CompositionStudy = Field(default_factory=CompositionStudy)
     allow_provisional_compositions: bool = False
+    # "qualification": native COSMOtherm jobs may use unverified library files; all results are
+    # diagnostic and kept out of production datasets (spec 5.5.5). "production": every file
+    # must be validated for the exact CTD and property mode.
+    purpose: Literal["production", "qualification"] = "production"
     software: SoftwareConfig | None = None
     execution: RunExecution = Field(default_factory=RunExecution)
     reports: ReportOptions = Field(default_factory=ReportOptions)
@@ -242,6 +249,7 @@ def _anchor_software(sw: SoftwareConfig, base: Path) -> SoftwareConfig:
             executable=_resolve_relative(base, c.executable),
             parameter_directory=_resolve_relative(base, c.parameter_directory),
             license_directory=_resolve_relative(base, c.license_directory),
+            cosmobase_directory=_resolve_relative(base, c.cosmobase_directory),
         ),
     )
 

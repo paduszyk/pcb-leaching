@@ -89,3 +89,33 @@ def install_fake_turbomole(root):
         )
         p.chmod(p.stat().st_mode | stat.S_IEXEC | stat.S_IXGRP | stat.S_IXOTH)
     return os.fspath(root)
+
+
+# --- COSMOtherm test helpers -----------------------------------------------------------------
+
+FAKE_COSMOTHERM = __import__("pathlib").Path(__file__).parent / "fakes" / "fake_cosmotherm.py"
+
+
+def install_fake_cosmotherm(root, mode="ok"):
+    """A fake COSMOtherm tree: BIN-LINUX/cosmotherm, CTDATA-FILES/*.ctd, licensefiles/.
+
+    The CTD files are placeholders, not parameter sets. ``mode`` is written next to the
+    executable because the runner starts it with a minimal environment.
+    """
+    import stat
+    import sys
+
+    (root / "BIN-LINUX").mkdir(parents=True)
+    (root / "CTDATA-FILES").mkdir()
+    (root / "licensefiles").mkdir()
+    for name in ("BP_TZVP_26.ctd", "BP_TZVPD_FINE_26.ctd", "BP_SVP_AM1_26.ctd"):
+        (root / "CTDATA-FILES" / name).write_text(f"synthetic placeholder {name}\n")
+    exe = root / "BIN-LINUX" / "cosmotherm"
+    exe.write_text(
+        f"#!{sys.executable}\nimport runpy\n"
+        f"runpy.run_path({str(FAKE_COSMOTHERM)!r}, run_name='__main__',"
+        f" init_globals={{'MODE_FILE': {str(exe.parent / 'mode')!r}}})\n"
+    )
+    exe.chmod(exe.stat().st_mode | stat.S_IEXEC | stat.S_IXGRP | stat.S_IXOTH)
+    (root / "BIN-LINUX" / "mode").write_text(mode)
+    return exe

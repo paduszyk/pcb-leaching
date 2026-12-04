@@ -466,7 +466,10 @@ def compositions_validate(
 
 
 # TURBOMOLE, structure and status commands register themselves on the groups above.
-from pcb_leaching import cli_turbomole  # noqa: E402,F401
+from pcb_leaching import (  # noqa: E402
+    cli_cosmors,  # noqa: F401
+    cli_turbomole,  # noqa: F401
+)
 
 
 def main() -> None:  # pragma: no cover - console entry point helper
