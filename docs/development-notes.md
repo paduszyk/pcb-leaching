@@ -98,6 +98,38 @@ for all 176 rows, and salt `mu(solv)` agrees with the reconstruction for all 56 
 * "Crystal solvent correction could not be applied" (one salt line in the dry medium at
   BP_TZVP) affects only log10(x_solub).
 
+### FINE benchmark mismatch: file comparison (2026-12-04)
+
+The COSMObase files for water and chloride (BP-TZVP-COSMO and BP-TZVPD-FINE) were copied to
+`runs/cosmobase-ref/`, which is git-ignored because the files are licensed. They were compared
+section by section with the project files:
+
+* **Headers and energies are identical in practice.** `$info`, `$cosmo` and `$cosmo_data` have
+  the same settings (FINE: `cav. vers.:fine 1.0`, dx 0.300, 2118 base-grid points, 162
+  segments for Cl). The total energies agree to 4e-7 a.u.
+* **The COSMObase files carry extra sections.** Each has a `$BASE …` signature line. The FINE
+  water file and the TZVP files also have a `$gas_phase` single-point energy, and TZVP
+  chloride has a `$cosmo_info` block. The project files have none of these, by design.
+* **Segments at BP_TZVP:** chloride is identical to the reference (positions within 3e-7 a.u.,
+  σ within 5e-4). Water is the same surface in a different orientation. Mu agrees to 5e-5
+  kJ/mol.
+* **Segments at FINE:** the chloride segment positions differ by up to 0.1 bohr and the
+  segment σ by up to 4.5e-4 e/Å², although the atom sits at the origin in both files. The
+  fine-grid cavity was therefore discretized differently. The binned σ-profiles still agree
+  (L1 0.02% of the area), but FINE Mu is evidently sensitive to segment-level detail:
+  +0.216 kJ/mol for Cl⁻. For water, the different gas-phase energy treatment adds to this
+  (H_glt differs; Δ −0.012 kJ/mol).
+* **Probable cause:** COSMObase FINE was generated with a different TURBOMOLE build of the
+  fine cavity than TmoleX 2026. Two alternatives can't be ruled out without vendor
+  information or modifying vendor files, which is not done: COSMOtherm may treat
+  `$BASE`-signed files differently, or the gas-phase information may matter more at FINE.
+
+**Status: BP_TZVP is protocol-equivalent to COSMObase within the agreed tolerances. FINE is
+not, so BP_TZVPD_FINE stays unqualified** and remains diagnostic and opt-in (spec 3.4, 5.5.1).
+Questions for BIOVIA support: which TURBOMOLE version generated COSMObase 2026 BP-TZVPD-FINE;
+whether `$BASE`-signed files are treated differently; whether FINE needs XYZ `.energy` files
+for ions to reproduce COSMObase.
+
 ### Open decisions (need the user)
 
 1. **Metal qualification.** COSMOtherm itself marks every metal species as having low-quality
