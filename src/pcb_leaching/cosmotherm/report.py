@@ -52,6 +52,35 @@ def _validity(compat: dict | None) -> dict[tuple[str, str], str]:
     return out
 
 
+def _composition_line(transfer_rows: list[dict]) -> str:
+    """Composition status of the media actually used, from the extracted rows."""
+    by: dict[str, set[str]] = {}
+    for r in transfer_rows:
+        by.setdefault(r.get("medium_status") or "unknown", set()).add(r["medium_id"])
+    if not by:
+        return "* Compositions: no formulation media in this run."
+    parts = [f"{st}: {', '.join(sorted(m))}" for st, m in sorted(by.items())]
+    return (
+        "* Composition status of the media (100 g total-mass basis; S03 acid/base scenarios "
+        "are hypotheses, hence provisional): " + "; ".join(parts) + "."
+    )
+
+
+def _levels_line(compat: dict | None) -> str:
+    """Which calculation levels the results may be read at (qualification state)."""
+    if compat is None:
+        return "* Calculation levels: no compatibility matrix; every level unverified"
+    ok = sorted(lv for lv, v in compat["levels"].items() if v["qualified"])
+    bad = sorted(
+        f"{lv} unqualified ({v['reason']})"
+        for lv, v in compat["levels"].items()
+        if not v["qualified"]
+    )
+    return f"* Calculation levels: **{' and '.join(ok) or 'none'} only**" + (
+        f"; {'; '.join(bad)}" if bad else ""
+    )
+
+
 def write_report(
     run_dir: Path, manifest: Manifest, run_name: str, purpose: str, library_dir: Path
 ) -> Path:
@@ -80,6 +109,7 @@ def write_report(
         if program
         else "* COSMOtherm: not recorded",
         "* Parameter files read: " + ", ".join(f"{lv}: {c}" for lv, c in ctds),
+        _levels_line(compat),
         f"* Scope of rows: {', '.join(rep.get('scope', []))}",
         "",
         "## Jobs",
@@ -137,7 +167,7 @@ def write_report(
         "",
         "Δ = Mu(medium) − Mu(pure water), pseudo-chemical potentials, kJ/mol. Values of "
         "different species are not comparable with each other; single-ion values are "
-        "convention dependent. Media are provisional compositions.",
+        "convention dependent.",
         "",
     ]
     validity = _validity(compat)
@@ -175,6 +205,59 @@ def write_report(
     L += _table(
         ["Level", "Salt", *smedia],
         [[lv, s, *[_f(v.get(m), 2) for m in smedia]] for (lv, s), v in sorted(sby.items())],
+    )
+    L += [
+        "",
+        "## Solvent rankings across species forms of one metal (spec 13.2)",
+        "",
+        "Media ranked by transfer from water (lower = more favourable), per level, descriptor "
+        "and temperature; forms of one metal compared on their common media. *Robust* means "
+        "the solvent order does not depend on the assumed species form; it does not establish "
+        "the dissolved speciation. A *not robust* metal has no metal-level solvent ranking.",
+        "",
+    ]
+    rv = _csv(ex / "ranking_verdicts.csv")
+    if rv:
+        L.append(f"Policy: {rv[0]['policy']}.")
+        L.append("")
+    L += _table(
+        [
+            "Level",
+            "Descriptor",
+            "T / K",
+            "Metal",
+            "Forms",
+            "Media",
+            "min ρ",
+            "min τ_b",
+            "Same best",
+            "Verdict",
+            "Notes",
+        ],
+        [
+            [
+                v["level"],
+                v["descriptor"],
+                v["temperature_k"],
+                v["metal"],
+                v["forms"],
+                v["media"],
+                _f(v["min_spearman_rho"], 2),
+                _f(v["min_kendall_tau_b"], 2),
+                v["same_best_medium"],
+                f"**{v['verdict']}**",
+                ", ".join(
+                    n
+                    for n, on in (
+                        ("small sample", v.get("small_sample") == "True"),
+                        ("provisional media", v["provisional_media"] == "True"),
+                        ("diagnostic", v["scope"] == "diagnostic"),
+                    )
+                    if on
+                ),
+            ]
+            for v in rv
+        ],
     )
     L += ["", "## Water and H₂O₂ effects (matched compositions)", ""]
     ce = _csv(ex / "composition_effects.csv")
@@ -224,7 +307,7 @@ def write_report(
         "yields (spec 1.1).",
         "* Metal species validated at most for same-species comparisons across media; "
         "COSMOtherm marks their element parameters as low quality.",
-        "* Compositions use the provisional 100 g mass basis.",
+        _composition_line(_csv(ex / "transfer_gibbs_energies.csv")),
         "",
     ]
     out = run_dir / "reports" / "summary.md"

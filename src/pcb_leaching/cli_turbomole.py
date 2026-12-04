@@ -499,12 +499,13 @@ def turbomole_verify_library(app: AppContext, as_json) -> None:
         sys.exit(EXIT_FAILED)
 
 
-def _print_plan(plan, as_json: bool) -> None:
+def _print_plan(plan, as_json: bool, extra: dict | None = None) -> None:
     s = plan.summary()
     if as_json:
         _emit_json(
             {
                 **s,
+                **(extra or {}),
                 "jobs_detail": [
                     {
                         "job_id": j.job_id,
@@ -532,7 +533,87 @@ def _print_plan(plan, as_json: bool) -> None:
             click.echo(f"  {n:4d}  {reason}")
     for k, v in s["blocked_species_levels"].items():
         click.secho(f"  unsupported {k}: {v}", fg="yellow")
-    click.echo("No timing estimate: there is no pilot timing data yet.")
+
+
+def _missing_medium_components(cfg, lib: Library, selected: set[str]) -> tuple[dict, list]:
+    """Medium constituents of the run that the species selection does not calculate."""
+    from pcb_leaching.compositions.resolver import CompositionResolver, load_catalog
+    from pcb_leaching.cosmotherm.planner import medium_components
+
+    needed, notes = medium_components(cfg, CompositionResolver(load_catalog(), lib))
+    return {s: m for s, m in needed.items() if s not in selected}, notes
+
+
+def _plan_estimate(app: AppContext, lib: Library, plan, source: str):
+    from pcb_leaching.turbomole.estimate import estimate
+
+    manifest = _run_dir(app, source) / "manifest.sqlite"
+    by_stage: dict[str, list[tuple[str, str]]] = {}
+    for j in plan.jobs.values():
+        by_stage.setdefault(j.stage.key, []).append((j.species_id, j.candidate_id))
+    return [estimate(lib, pairs, stage, manifest) for stage, pairs in sorted(by_stage.items())]
+
+
+def _print_estimates(estimates, workers: int) -> None:
+    from pcb_leaching.turbomole.estimate import format_duration as fd
+
+    for e in estimates:
+        t = e.totals()
+        click.echo(f"\ncost estimate {e.stage} from measured attempts in {e.source}:")
+        if not any(c.observations for c in e.classes.values()):
+            click.echo("  no measured attempts for this stage; no estimate")
+            continue
+        click.echo(
+            f"  {'class':24s} {'plan':>5s} {'pilot ok/fail':>13s} "
+            f"{'min':>8s} {'median':>8s} {'max':>8s}  note"
+        )
+        for c in sorted(e.classes.values(), key=lambda c: (-c.planned, c.cost_class)):
+            if not c.planned:
+                continue
+            st = c.stats()
+            note = ""
+            if c.failed:
+                spent = fd(sum(o.total_s for o in c.failed))
+                note = f"{len(c.failed)} pilot job(s) never completed ({spent})"
+            cols = (
+                f"{fd(st['min_s']):>8s} {fd(st['median_s']):>8s} {fd(st['max_s']):>8s}"
+                if st
+                else f"{'-':>8s} {'-':>8s} {'-':>8s}"
+            )
+            if not st and not note:
+                note = f"no pilot data; proxy {c.proxy}" if c.proxy else "no pilot data"
+            click.echo(
+                f"  {c.cost_class:24s} {c.planned:5d} "
+                f"{len(c.completed):>6d}/{len(c.failed):<6d} {cols}  {note}"
+            )
+        click.echo(
+            f"  measured classes, {t['estimated_candidates']}/{t['planned_candidates']} "
+            "candidates: "
+            f"median {fd(t['median_s'])}, upper {fd(t['max_s'])} (one job at a time); "
+            f"with retries as in the pilot {fd(t['all_attempts_s'])}"
+        )
+        if workers > 1:
+            click.echo(
+                f"  with {workers} workers: about {fd(t['median_s'] / workers)} to "
+                f"{fd(t['max_s'] / workers)} wall time if jobs do not compete for cores"
+            )
+        if t["proxy_candidates"]:
+            click.echo(
+                f"  {t['proxy_candidates']} candidate(s) without pilot data, by proxy class "
+                f"(nearest atom count): median {fd(t['proxy_median_s'])}, "
+                f"upper {fd(t['proxy_max_s'])}"
+            )
+        if t["no_estimate_candidates"]:
+            click.secho(
+                f"  {t['no_estimate_candidates']} candidate(s) not estimated (pilot jobs of the "
+                "class never completed): " + ", ".join(t["no_estimate_classes"]),
+                fg="yellow",
+            )
+        if e.already_completed:
+            click.echo(
+                f"  {len(e.already_completed)} candidate(s) already completed in the source run "
+                "(not reused across runs; they are recalculated)"
+            )
 
 
 @turbomole.command("plan")
@@ -540,13 +621,55 @@ def _print_plan(plan, as_json: bool) -> None:
 @filters
 @click.option("--json", "as_json", is_flag=True)
 @click.option("--strict", is_flag=True, help="Exit nonzero if any job is blocked.")
+@click.option(
+    "--estimate-from",
+    default="pilot",
+    show_default=True,
+    help="Run whose measured attempts give the cost estimate ('' to skip).",
+)
 @click.pass_obj
 @_run_safely
-def turbomole_plan(app: AppContext, run, level, species, collection, as_json, strict) -> None:
-    """Plan candidate x stage jobs for RUN (dry; writes nothing, runs nothing)."""
-    _cfg, _lib, _reg, plan = _build_plan(app, run, level, species, collection)
-    _print_plan(plan, as_json)
-    if strict and (plan.blocked_species or any(j.status == "blocked" for j in plan.jobs.values())):
+def turbomole_plan(
+    app: AppContext, run, level, species, collection, as_json, strict, estimate_from
+) -> None:
+    """Plan candidate x stage jobs for RUN (dry; writes nothing, runs nothing).
+
+    Also checks that every constituent of the run's media is in the species selection, and
+    estimates the cost from the measured attempts of an earlier run (default: pilot).
+    """
+    cfg, lib, _reg, plan = _build_plan(app, run, level, species, collection)
+    selected = {j.species_id for j in plan.jobs.values()} | {s for s, _ in plan.blocked_species}
+    missing, notes = ({}, [])
+    if not (species or collection):
+        missing, notes = _missing_medium_components(cfg, lib, selected)
+    estimates = _plan_estimate(app, lib, plan, estimate_from) if estimate_from else []
+    if as_json:
+        _print_plan(
+            plan,
+            True,
+            extra={
+                "missing_medium_components": missing,
+                "unresolved_media": notes,
+                "cost_estimates": [e.to_dict() for e in estimates],
+            },
+        )
+    else:
+        _print_plan(plan, False)
+        if missing:
+            click.secho(
+                "medium constituents not in the run's species selection (their media will be "
+                "blocked):",
+                fg="red",
+            )
+            for sid, media in missing.items():
+                click.echo(f"  {sid:8s} needed by {', '.join(media)}")
+        for n in notes:
+            click.secho(f"  unresolved medium: {n}", fg="yellow")
+        workers = cfg.execution.workers or 1
+        _print_estimates(estimates, workers)
+    if strict and (
+        missing or plan.blocked_species or any(j.status == "blocked" for j in plan.jobs.values())
+    ):
         sys.exit(EXIT_FAILED)
 
 

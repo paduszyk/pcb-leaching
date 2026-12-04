@@ -47,7 +47,8 @@ def test_compositions_validate(runner):
     res = runner.invoke(cli, ["compositions", "validate", "--json"])
     assert res.exit_code == 0
     statuses = {(r["formulation_id"], r["basis"]): r["status"] for r in json.loads(res.output)}
-    assert statuses[("s03_mal_gly_naoh", "provisional_total_mass_100g")] == "blocked"
+    assert statuses[("s03_mal_gly_naoh", "total_mass_100g")] == "blocked"
+    assert statuses[("s02_mal", "total_mass_100g")] == "confirmed"
     res = runner.invoke(
         cli,
         [

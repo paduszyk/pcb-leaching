@@ -185,6 +185,46 @@ def plan_media(run_cfg: RunConfig, resolver: CompositionResolver) -> list[Medium
     return media
 
 
+def medium_components(
+    run_cfg: RunConfig, resolver: CompositionResolver
+) -> tuple[dict[str, list[str]], list[str]]:
+    """Constituents every selected medium needs, independent of the provisional-basis gate.
+
+    Returns ``(species_id -> medium IDs, unresolved notes)``. A provisional composition still
+    names its constituents, so they are listed even when ``allow_provisional_compositions`` is
+    false; a formulation without a selected scenario cannot be resolved and is reported as a
+    note. The TURBOMOLE plan uses this to warn when a medium constituent is not in the run's
+    species selection (spec 5.5.5: missing mandatory solvent components block production).
+    """
+    sel = run_cfg.solvents
+    needed: dict[str, set[str]] = {}
+    notes: list[str] = []
+
+    def take(medium_id: str, fractions: dict[str, float]) -> None:
+        for sid, x in fractions.items():
+            if x > 0:
+                needed.setdefault(sid, set()).add(medium_id)
+
+    temps: set[float] = set()
+    for fid in sel.formulations or sorted(resolver.catalog.formulations):
+        scenario = sel.scenarios.get(fid)
+        res = resolver.resolve(fid, scenario=scenario)
+        temps.add(res.temperature_k)
+        if not res.mole_fractions:
+            notes.append(f"{fid}: {res.blocked_reason or 'not resolved'}")
+            continue
+        take(f"{fid}.reported", res.mole_fractions)
+        if sel.include_generated_variants:
+            for m in matched_variants(resolver, fid, scenario=scenario).values():
+                if m.mole_fractions:
+                    take(m.medium_id, m.mole_fractions)
+    if "water" in run_cfg.references:
+        for t in sorted(temps):
+            ref = water_reference(t)
+            take(ref.medium_id, ref.mole_fractions)
+    return {s: sorted(v) for s, v in sorted(needed.items())}, notes
+
+
 # --- files and gate ------------------------------------------------------------------------------
 
 

@@ -47,7 +47,10 @@ def M(f):
 @pytest.mark.parametrize(("key", "expected"), list(FIXTURES.items()), ids=lambda v: str(v))
 def test_spec_mole_fraction_fixtures(resolver, key, expected):
     res = resolver.resolve(key[0], scenario=key[1])
-    assert res.status == "provisional"
+    # Confirmed mass basis (2026-12-04); an S03 acid/base scenario stays a hypothesis.
+    assert res.status == ("provisional" if key[1] else "confirmed")
+    old = resolver.resolve(key[0], scenario=key[1], basis="provisional_total_mass_100g")
+    assert old.status == "provisional" and old.mole_fractions == res.mole_fractions
     assert set(res.mole_fractions) == set(expected)
     for sid, x in expected.items():
         assert res.mole_fractions[sid] == pytest.approx(x, abs=1e-5), sid

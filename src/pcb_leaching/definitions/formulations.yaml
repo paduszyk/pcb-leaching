@@ -1,10 +1,20 @@
 # Built-in solvent formulations (spec v1.0, Section 6).
 # Reported values are preparation descriptors retained literally. They are NOT calculated
-# equilibrium concentrations. The wt% denominator and whether H2O2 carrier water is already
-# included are NOT established; see `mass_bases`.
+# equilibrium concentrations. The wt% basis (100 g total mixture, pure H2O2, no separate
+# carrier water) was confirmed by the user on 2026-12-04; see `mass_bases`.
 schema_version: 1
 
 mass_bases:
+  total_mass_100g:
+    status: confirmed
+    requires_explicit_opt_in: false
+    description: >-
+      100 g final mixture. Listed wt% values are pure H2O2, explicitly listed added water and
+      listed additives on that total; the remainder is the dry/hydrate HBA+HBD reagent mass at
+      the stated molar ratio. No separate H2O2 carrier water is added. Basis confirmed by the
+      user on 2026-12-04 (spec 6.1); compositions are preparation amounts, not equilibrium
+      speciation.
+  # The same arithmetic before the user's confirmation; kept for the Milestone 1-2 pilot record.
   provisional_total_mass_100g:
     status: provisional
     requires_explicit_opt_in: true
@@ -42,7 +52,7 @@ formulations:
     notes:
       - Dihydrate is split into oxa + 2 wat; it is not a separate molecular solute.
       - >-
-        Reported total water (40.58 wt%) differs from the value implied by the provisional
+        Reported total water (40.58 wt%) differs from the value implied by the 100 g total-mass
         basis (~40.51 wt%). Both are preserved; the recipe is not adjusted.
   s02_mal:
     description: ChCl:malonic acid = 1:1

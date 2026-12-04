@@ -42,7 +42,7 @@ def test_c_equals_resolved_wet_formulation(resolver):
     wet = resolver.resolve("s02_mal")
     for s, x in wet.mole_fractions.items():
         assert math.isclose(v["C_water_h2o2"].mole_fractions[s], x, rel_tol=1e-12)
-    assert v["C_water_h2o2"].status == "provisional"
+    assert v["C_water_h2o2"].status == "confirmed"
 
 
 def test_s03_without_scenario_is_blocked_and_has_no_dry_counterpart(resolver):

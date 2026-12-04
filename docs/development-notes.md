@@ -40,6 +40,63 @@ level with transparent coverage and block the others". Consequences:
    from the pilot manifest rather than guessed. COSMOtherm cost is negligible (56 jobs in
    about 2 min).
 
+### Planning work (2026-12-04)
+
+Plan and recommendations: `docs/production-plan.md`.
+
+* **Item 1 resolved:** `solvent_components` added to `initial-screening.yaml` (97 species, 178
+  candidates). `turbomole plan` now resolves every selected medium (ignoring the provisional
+  gate, which does not change the constituents) and lists constituents that are not in the
+  species selection, with the media they would block; `--strict` fails on them. S03 without a
+  scenario is reported as unresolved. The neutralization scenarios need `hmal`, which is in the
+  optional `acid_base_components` collection; the config comment says to add it by ID.
+* **Qualification run:** the production gate admits only validated files, so a production run
+  cannot probe its own unverified files. `configs/initial-screening-qualification.yaml` is the
+  same selection with `purpose: qualification`; a unit test keeps species and media identical.
+* **Cost estimate from the pilot** (`turbomole/estimate.py`, printed by `turbomole plan`,
+  `--estimate-from RUN`, default `pilot`): candidates are grouped by a definition-based class
+  (monatomic; molecule by atom count; metal complex by coordination number and ligand set) and
+  take the measured times of completed pilot jobs of the class (last attempt; also the sum of
+  all attempts). An unmeasured class borrows the measured class of the same family with the
+  nearest mean atom count, reported separately as a proxy. A class whose pilot jobs never
+  completed gets no estimate. Result for initial-screening: measured classes (91 candidates)
+  2.1 h median, 2.8 h upper; proxies (34) 45–66 min; **the 53 CN6 Cl+H₂O candidates are not
+  estimable** (0 of 4 Cu pilot jobs completed, 2.6 h spent).
+* **Ranking robustness (spec 13.2)** (`thermodynamics/rankings.py`, run by `cosmo-rs
+  extract`): per level, descriptor (species transfer, salt transfer) and temperature, media are
+  ranked for each species form of a metal; forms are compared pairwise on common media with
+  Spearman's rho, Kendall's tau-b, top-1 Jaccard overlap and the largest rank shift. Ties are
+  values within 0.01 kJ/mol (average ranks). Coefficients need ≥ 3 common media; < 5 is
+  flagged as a small sample. A metal is *robust* if every pair has rho ≥ 0.8 and all forms
+  share the best medium. Outputs: `solvent_rankings.csv`, `ranking_robustness.csv`,
+  `ranking_verdicts.csv`, and a report section. This stays within the relative
+  same-species validity of metal files: each form is only ranked against itself across media.
+* **Pilot re-extracted (diagnostic, 3 s02 media, small samples):** Cu is *not robust* at either
+  level (species transfer min rho −0.5 at BP_TZVP; salt transfer −1.0); the Sn(IV) pair is
+  robust at BP_TZVP and not at FINE. With three media of one formulation this mostly tests the
+  water and peroxide response, not a solvent ranking, but it already shows that Cu conclusions
+  will depend on the species form.
+* **Report header** names the qualified levels from the compatibility matrix
+  ("BP_TZVP only; BP_TZVPD_FINE unqualified (...)").
+* **Gaps found:** Al, Au, Fe, Ni and Pb have never been through COSMOtherm, so their native
+  messages are not yet covered by the qualification policy; no six-coordinate mixed complex
+  has completed for any metal. A short second pilot is recommended (production plan).
+
+### Decisions and second pilot set-up (2026-12-04)
+
+* **Composition basis confirmed** by the user: 100 g total mixture, wt% of pure H₂O₂, added
+  water and additives on that total, no separate carrier water. New mass basis
+  `total_mass_100g` (status `confirmed`) is the default; `provisional_total_mass_100g` stays
+  as the record of the Milestone 1–2 pilot (identical arithmetic). The resolver now takes the
+  worse of basis and scenario status, so a selected S03 acid/base hypothesis remains
+  `provisional` on a confirmed basis. The report's composition line is now derived from the
+  medium statuses of the extracted rows instead of a fixed "provisional" sentence.
+* **S03: `neutralization_zwitterion`** selected; `hmal` added by ID to `initial-screening` and
+  its qualification twin (98 species, 179 candidates). `allow_provisional_compositions: true`
+  in production now admits only the S03 media, which stay labelled provisional.
+* **Second pilot approved:** `configs/pilot2.yaml` (16 species, 29 candidates; see
+  `docs/production-plan.md`). Not started: TURBOMOLE and COSMOtherm run only on the Mac.
+
 ## Milestone 2: solvent compositions and COSMOtherm pilot (2026-12-03 to 2026-12-04) — closed
 
 Closed on 2026-12-04: `feature/milestone-2-cosmotherm` was fast-forwarded into `main` at `ffbf847`.

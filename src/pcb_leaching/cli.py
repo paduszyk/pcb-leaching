@@ -19,8 +19,8 @@ import click
 from pcb_leaching import __version__
 from pcb_leaching.chemistry import electron_count, molar_mass, multiplicity_parity_ok
 from pcb_leaching.compositions.resolver import (
+    DEFAULT_BASIS,
     DRY_BASIS,
-    PROVISIONAL_BASIS,
     CompositionResolver,
     load_catalog,
 )
@@ -424,7 +424,7 @@ def compositions() -> None:
 def compositions_validate(
     formulations: tuple[str, ...], scenarios: tuple[str, ...], as_json: bool
 ) -> None:
-    """Resolve the built-in recipes under the provisional mass basis and report assumptions."""
+    """Resolve the built-in recipes under the confirmed mass basis and report assumptions."""
     lib = load_library()
     catalog = load_catalog()
     resolver = CompositionResolver(catalog, lib)
@@ -439,7 +439,7 @@ def compositions_validate(
     ids = list(formulations) or list(catalog.formulations)
     results = []
     for fid in ids:
-        results.append(resolver.resolve(fid, scenario=chosen.get(fid), basis=PROVISIONAL_BASIS))
+        results.append(resolver.resolve(fid, scenario=chosen.get(fid), basis=DEFAULT_BASIS))
         results.append(resolver.resolve(fid, basis=DRY_BASIS))
     if as_json:
         _emit_json([r.model_dump(mode="json") for r in results])
@@ -452,7 +452,7 @@ def compositions_validate(
             click.echo(f"  blocked: {r.blocked_reason}")
         for sid, x in r.mole_fractions.items():
             click.echo(f"  x({sid:6s}) = {x:.6f}   n = {r.amounts_mol[sid]:.6f} mol")
-        if r.total_mass_g is not None and r.basis == PROVISIONAL_BASIS:
+        if r.total_mass_g is not None and r.basis == DEFAULT_BASIS:
             click.echo(
                 f"  mass balance {r.total_mass_g:.9f} g; net charge {r.net_charge_mol:+.2e} mol; "
                 f"implied total water {r.implied_total_water_wt_percent:.3f} wt%"
@@ -460,8 +460,8 @@ def compositions_validate(
         for w in r.warnings:
             click.secho(f"  warning: {w}", fg="yellow")
     click.echo(
-        "\nAll compositions are hypotheses on a provisional basis, not measured or "
-        "equilibrium speciation."
+        "\nCompositions are preparation amounts on the confirmed 100 g total-mass basis "
+        "(S03 acid/base scenarios remain hypotheses), not measured or equilibrium speciation."
     )
 
 

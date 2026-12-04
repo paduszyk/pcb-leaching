@@ -20,7 +20,10 @@ from pcb_leaching.errors import CompositionError, DefinitionError
 from pcb_leaching.library.loader import Library
 
 ResolutionStatus = Literal["reported", "provisional", "confirmed", "blocked"]
-PROVISIONAL_BASIS = "provisional_total_mass_100g"
+PROVISIONAL_BASIS = "provisional_total_mass_100g"  # pre-confirmation record (Milestones 1-2)
+DEFAULT_BASIS = "total_mass_100g"  # user-confirmed wt% basis (2026-12-04)
+# Worst status wins when a basis and a scenario hypothesis are combined.
+_STATUS_ORDER = {"reported": 0, "confirmed": 1, "provisional": 2, "blocked": 3}
 DRY_BASIS = "dry_reagents_per_mol_chcl"
 WATER, PEROXIDE, CHCL = "wat", "h2o2", "chcl"
 _MASS_TOL = 1e-9
@@ -183,7 +186,7 @@ class CompositionResolver:
 
     # -- public API ------------------------------------------------------------------------
     def resolve(
-        self, formulation_id: str, *, scenario: str | None = None, basis: str = PROVISIONAL_BASIS
+        self, formulation_id: str, *, scenario: str | None = None, basis: str = DEFAULT_BASIS
     ) -> ResolvedComposition:
         try:
             f = self.catalog.formulations[formulation_id]
@@ -219,6 +222,10 @@ class CompositionResolver:
             sc = f.scenarios[name]
             res.scenario = name
             res.assumptions.append(sc.reason.strip())
+            # A selected acid/base hypothesis is still a hypothesis: a confirmed mass basis
+            # does not make it confirmed.
+            if _STATUS_ORDER[sc.status] > _STATUS_ORDER[res.status]:
+                res.status = sc.status
         elif scenario is not None:
             raise CompositionError(f"{formulation_id} defines no scenarios")
 

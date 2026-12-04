@@ -7,9 +7,10 @@ For one formulation, on a common basis of one mole ChCl and the formulation's ow
   crystal water included, same sodium/glycine/protonation scenario).
 * ``C`` hydrated + H2O2: the resolved wet formulation itself.
 
-B and C inherit the resolved formulation's status (``provisional`` on the provisional mass
-basis). Where the dry counterpart would not preserve the scenario chemistry (S03), A is blocked
-and only B/C are compared. Variants are hypothetical compositions, not experimental conditions.
+B and C inherit the resolved formulation's status (``confirmed`` on the confirmed mass basis,
+``provisional`` for an S03 acid/base hypothesis or on the old provisional basis). Where the
+dry counterpart would not preserve the scenario chemistry (S03), A is blocked and only B/C
+are compared. Variants are hypothetical compositions, not experimental conditions.
 """
 
 from __future__ import annotations
@@ -18,9 +19,9 @@ from dataclasses import dataclass
 
 from pcb_leaching.compositions.resolver import (
     CHCL,
+    DEFAULT_BASIS,
     DRY_BASIS,
     PEROXIDE,
-    PROVISIONAL_BASIS,
     WATER,
     CompositionResolver,
     ResolvedComposition,
@@ -77,7 +78,7 @@ def matched_variants(
     formulation_id: str,
     *,
     scenario: str | None = None,
-    basis: str = PROVISIONAL_BASIS,
+    basis: str = DEFAULT_BASIS,
 ) -> dict[str, Medium]:
     """The A/B/C media of one formulation (keys from ``VARIANTS``)."""
     cation = _chcl_cation(resolver)

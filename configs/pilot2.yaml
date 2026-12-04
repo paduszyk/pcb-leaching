@@ -1,0 +1,55 @@
+# Second pilot (Milestone 3), BP_TZVP only, before the initial-screening production run.
+# Purpose: (1) measure the six-coordinate mixed chloride-water class, which never completed in
+# the first pilot (Cu only); (2) put Al, Au, Fe, Ni and Pb through COSMOtherm for the first
+# time, so new native messages reach the qualification policy while they are cheap to handle;
+# (3) try the S03 constituents of the selected neutralization_zwitterion scenario.
+# Results are diagnostic (qualification); see docs/production-plan.md.
+name: pilot2
+description: Qualification pilot for new metals, CN6 mixed complexes and S03 constituents.
+levels: [BP_TZVP]
+solvents:
+  source: builtin
+  formulations: [s02_mal, s03_mal_gly_naoh]
+  include_generated_variants: true
+  scenarios: {s03_mal_gly_naoh: neutralization_zwitterion}
+species:
+  ids:
+    # Medium constituents (s02, S03 neutralization + zwitterion) and the probe solvent.
+    - wat
+    - h2o2
+    - mal
+    - ch
+    - cl
+    - hmal
+    - glyzw
+    - na
+    # One chloride complex per metal not yet run through COSMOtherm (anionic and neutral).
+    - al3_4_cl
+    - au3_4_cl
+    - fe3_4_cl
+    - ni2_4_cl
+    - pb2_2_cl
+    # Six-coordinate mixed chloride-water complexes of metals other than Cu.
+    - ni2_2_cl_4_wat
+    - fe3_3_cl_3_wat
+    - al3_2_cl_4_wat
+modes:
+  affinity: true
+  idac: true
+  salt: true
+  transfer: true
+  activity: true
+  sigma_profile: true
+  sigma_potential: true
+references:
+  - water
+composition_study:
+  dry: true
+  hydrated: true
+  hydrogen_peroxide: true
+allow_provisional_compositions: true  # S03 scenario is a hypothesis; diagnostic run anyway
+purpose: qualification
+execution:
+  workers: 4
+reports:
+  csv: true

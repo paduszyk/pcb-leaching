@@ -7,7 +7,9 @@ pairs with the same species, level and temperature:
 
 * ``transfer_gibbs_energies.csv``: Mu(medium) - Mu(pure water reference) (spec 9.4);
 * ``composition_effects.csv``: Mu(B) - Mu(A) (water) and Mu(C) - Mu(B) (peroxide) (spec 9.5);
-* ``benchmarks.csv``: Mu(project file) - Mu(COSMObase file) in water (spec 5.5.4).
+* ``benchmarks.csv``: Mu(project file) - Mu(COSMObase file) in water (spec 5.5.4);
+* ``solvent_rankings.csv``, ``ranking_robustness.csv``, ``ranking_verdicts.csv``: solvent
+  rankings per metal species form and their agreement across forms (spec 13.2).
 
 Further datasets: activity coefficients (neutral species only usable), native salt screening
 with a check that mu(solv) equals sum(nu_i * Mu_i) from the affinity job, salt transfer
@@ -32,6 +34,7 @@ from pcb_leaching.cosmotherm.registry import CosmothermRegistry, classify_messag
 from pcb_leaching.cosmotherm.tabfile import parse_tab
 from pcb_leaching.execution.manifest import Manifest
 from pcb_leaching.library.loader import Library
+from pcb_leaching.thermodynamics.rankings import analyse, forms_from_rows
 
 MU_PROPERTY = "Chemical potential of the compound in the mixture"
 REFERENCE_STATE = "pseudo-chemical potential (mu - RT ln x), mole-fraction scale"
@@ -353,6 +356,10 @@ def extract(
     _write(out_dir / "salt_transfer_gibbs_energies.csv", salt_transfer)
     _write(out_dir / "sigma_potentials.csv", pot_rows)
     _write(out_dir / "native_messages.csv", messages)
+    rankings, rank_pairs, rank_verdicts = analyse(forms_from_rows(transfer, salt_transfer, lib))
+    _write(out_dir / "solvent_rankings.csv", rankings)
+    _write(out_dir / "ranking_robustness.csv", rank_pairs)
+    _write(out_dir / "ranking_verdicts.csv", rank_verdicts)
     disagree = [r for r in mu_rows if r["tab_crosscheck"].startswith("DISAGREE")]
     report = {
         "chemical_potentials": len(mu_rows),
@@ -376,6 +383,10 @@ def extract(
             "not_checked": sum(r["reconstruction_check"].startswith("not") for r in salt_rows),
         },
         "sigma_potentials": len({r["job_id"] for r in pot_rows}),
+        "ranking_verdicts": {
+            f"{v['level']}/{v['descriptor']}/{v['temperature_k']}/{v['metal']}": v["verdict"]
+            for v in rank_verdicts
+        },
         "adapter_problems": adapter_problems,
         "messages": _count_messages(messages),
         "scope": sorted({r["scope"] for r in mu_rows}),
