@@ -70,6 +70,16 @@ class Cosmobase(_Strict):
     references: dict[str, str]
 
 
+class NativeFixture(_Strict):
+    id: str
+    path: str
+    date: str
+    program: str
+    level: str
+    confirms: list[str]
+    observations: list[str] = Field(default_factory=list)
+
+
 class RegistryFile(_Strict):
     schema_version: Literal[1]
     manual: Manual
@@ -79,6 +89,7 @@ class RegistryFile(_Strict):
     modes: dict[str, Mode]
     error_codes: ErrorCodes
     cosmobase: Cosmobase
+    native_fixtures: list[NativeFixture] = Field(default_factory=list)
 
 
 @dataclass(frozen=True)

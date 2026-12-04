@@ -1,9 +1,10 @@
 """Read COSMOtherm .out files: completion, errors, warnings and per-mixture chemical potentials.
 
-The line formats are taken from manual Section 4 (Examples 4-1 and 4-2, pp. 269-270) and the
-error list in Section 4.1. They have not yet been compared with a native 2026 .out file; the
-parser is strict about what it recognizes and reports anything it cannot place instead of
-guessing. Values are returned in the units printed next to them.
+The line formats come from manual Section 4 (Examples 4-1 and 4-2, pp. 269-270) and match the
+first native 2026 output (``tests/fixtures/cosmotherm/2026/probe_wat_bp_tzvp``); the error
+lines follow Section 4.1 and have not been seen natively yet. The parser is strict about what
+it recognizes and reports anything it cannot place instead of guessing. Values are returned in
+the units printed next to them.
 """
 
 from __future__ import annotations
@@ -27,6 +28,12 @@ _FREE = re.compile(
 )
 
 
+_PROGRAM = re.compile(r"BIOVIA COSMOtherm\s+(\d+)\s*\(build:\s*([^)]*?)\s*\)")
+_CTD_READ = re.compile(r"Reading COSMOtherm parameter file\s+(\S+)\s+from directory\s+(.*?)\s*$")
+_CTD_INFO = re.compile(r"^\s*Info:\s*(.*?)\s*$")
+_NOTE = re.compile(r"^\s*(Note:.*|No gas phase energy .*)$")
+
+
 def to_float(text: str) -> float:
     return float(text.replace("D", "E").replace("d", "e"))
 
@@ -48,6 +55,11 @@ class OutFile:
     warnings: list[str]
     mixtures: list[MixtureResult]
     unplaced: list[str]  # recognized value lines outside a mixture/compound context
+    program: str | None = None  # e.g. "2026"
+    build: str | None = None  # e.g. "26.0.0 [b3127fd7c5]"
+    ctd_read: str | None = None  # parameter file COSMOtherm says it read
+    ctd_info: str | None = None  # the parameter file's own "Info:" header line
+    notes: list[str] = field(default_factory=list)
 
     @property
     def has_error(self) -> bool:
@@ -63,8 +75,20 @@ def parse_out(path: Path) -> OutFile:
     unplaced: list[str] = []
     current: MixtureResult | None = None
     compound: str | None = None
+    prov: dict[str, str | None] = {"program": None, "build": None, "ctd": None, "info": None}
+    notes: list[str] = []
     for raw in text.splitlines():
         line = raw.rstrip()
+        if prov["program"] is None and (m := _PROGRAM.search(line)):
+            prov["program"], prov["build"] = m.group(1), m.group(2)
+        if prov["ctd"] is None and (m := _CTD_READ.search(line)):
+            prov["ctd"] = m.group(1)
+            continue
+        if prov["ctd"] is not None and prov["info"] is None and (m := _CTD_INFO.match(line)):
+            prov["info"] = m.group(1)
+            continue
+        if m := _NOTE.match(line):
+            notes.append(m.group(1).strip())
         if _ERROR_LINE.search(line):
             errors.append(line.strip())
             m = _ERROR_CODE.search(line)
@@ -98,7 +122,19 @@ def parse_out(path: Path) -> OutFile:
                 else:
                     target[compound] = (to_float(m.group(1)), m.group(2))
                 break
-    return OutFile(path, codes, errors, warnings, mixtures, unplaced)
+    return OutFile(
+        path,
+        codes,
+        errors,
+        warnings,
+        mixtures,
+        unplaced,
+        program=prov["program"],
+        build=prov["build"],
+        ctd_read=prov["ctd"],
+        ctd_info=prov["info"],
+        notes=notes,
+    )
 
 
 def parse_error_codes(text: str) -> list[int]:

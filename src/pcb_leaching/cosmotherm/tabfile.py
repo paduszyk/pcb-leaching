@@ -1,19 +1,23 @@
 """Generic reader for COSMOtherm .tab table files (spec Section 11.1).
 
-The only documented sample is the binary-mixture table in manual Example 4-3 (p. 271): a
-title line, one header line of whitespace-free column labels, then numeric rows. This reader
-splits a file into such blocks without assuming fixed line numbers or column positions:
+Layout, as documented in manual Example 4-3 (p. 271) and seen in the first native 2026 output
+(``tests/fixtures/cosmotherm/2026/probe_wat_bp_tzvp``): preamble lines such as
+``Property  job 1 : Mixture - compound properties ;``, ``Settings  job 1 : T= 298.15 K ;`` and
+``Units  job 1 : Energies in kJ/mol ; ...``, a blank line, one header line of whitespace-free
+column labels, then rows. This reader splits a file into such blocks without assuming fixed
+line numbers or column positions:
 
 * a *header* is a line whose next line is a data row with the same number of fields;
-* the non-blank lines before a header (back to the previous block) are its title;
+* the non-blank lines before a header (back to the previous block) are its title, and
+  ``key [job N] : value ;`` title lines are available as ``meta``;
 * data rows continue while the field count matches the header.
 
 Cells are kept as text plus a parsed value. ``NA`` (written with ``notempty``) and blanks are
 missing, never zero. Values in square brackets are numbers COSMOtherm flags for review (manual
 p. 24, ``nwna``); they are parsed and marked ``flagged``. Fortran ``D`` exponents are
 accepted. Lines that fit no block are returned as ``unparsed`` so callers can fail loudly when
-required data is missing. This reader has not been checked against a native 2026 .tab file
-yet; property adapters must treat its output as unverified until a native fixture exists.
+required data is missing. Only the compound-property (``ctab``) and sigma-profile tables have
+been seen natively so far; other tables stay unverified until a native fixture exists.
 """
 
 from __future__ import annotations
@@ -52,6 +56,9 @@ def parse_cell(text: str) -> Cell:
     return Cell(t, None, flagged)
 
 
+_META = re.compile(r"^\s*([A-Za-z][A-Za-z ]*?)\s+(?:job\s+(\d+)\s*)?:\s*(.*?)\s*;?\s*$")
+
+
 @dataclass
 class TabBlock:
     title: list[str]
@@ -59,6 +66,25 @@ class TabBlock:
     rows: list[list[Cell]]
     first_line: int  # 1-based line number of the header
     last_line: int
+
+    @property
+    def meta(self) -> dict[str, str]:
+        """Native preamble lines ("Property  job 1 : ... ;") as {key: text}; key lower case."""
+        out: dict[str, str] = {}
+        for t in self.title:
+            m = _META.match(t)
+            if m:
+                out[m.group(1).strip().lower()] = m.group(3).strip()
+        return out
+
+    @property
+    def job_index(self) -> int | None:
+        """The mixture/job number in "Property  job N : ..." (native ctab tables)."""
+        for t in self.title:
+            m = _META.match(t)
+            if m and m.group(2):
+                return int(m.group(2))
+        return None
 
     def column(self, label: str) -> int:
         matches = [i for i, h in enumerate(self.header) if h == label]
@@ -95,9 +121,8 @@ def parse_tab(path: Path) -> TabFile:
         line = lines[i]
         fields = line.split()
         if not fields:
-            if pending_title:
-                out.unparsed.extend(pending_title)
-                pending_title = []
+            # Native ctab tables put a blank line between the preamble and the header
+            # (fixture probe_wat_bp_tzvp), so a blank line does not end a pending title.
             i += 1
             continue
         nxt = lines[i + 1].split() if i + 1 < n else []

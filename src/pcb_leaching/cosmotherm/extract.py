@@ -19,6 +19,7 @@ from __future__ import annotations
 
 import csv
 import json
+import re
 from pathlib import Path
 
 from pcb_leaching.cosmotherm.planner import BACKEND
@@ -32,7 +33,6 @@ OUT_HALF_ULP = 0.5e-5  # .out prints five decimals (manual Example 4-2)
 PENDING = {
     "gamma": "activity-coefficient table layout not yet confirmed by a native .tab fixture",
     "salt": "salt-solubility table layout not yet confirmed by a native .tab fixture",
-    "sigma_profile": ".prf layout not yet confirmed by a native fixture",
     "sigma_potential": ".pot layout not yet confirmed by a native fixture",
 }
 
@@ -45,21 +45,122 @@ def _half_ulp(text: str) -> float:
     return 0.5 * 10 ** (-decimals) * 10 ** (int(exp) if exp else 0)
 
 
-def _tab_mu(tab_path: Path) -> tuple[dict[str, tuple[float, float]] | None, str]:
+def _tab_mu(tab_path: Path, n_mixtures: int) -> tuple[list[dict] | None, str]:
+    """Mu per mixture from the native ctab tables ("Property  job N : Mixture - compound
+    properties", column ``mu``; fixture probe_wat_bp_tzvp). Tables are matched by job number,
+    never by position."""
     if not tab_path.is_file():
         return None, "no .tab file"
     tab = parse_tab(tab_path)
-    hits = [b for b in tab.blocks if "Compound" in b.header and "Mu" in b.header]
-    if len(hits) != 1:
-        return None, f"{len(hits)} table(s) with Compound and Mu columns"
-    b = hits[0]
-    ci, mi = b.column("Compound"), b.column("Mu")
-    out: dict[str, tuple[float, float]] = {}
-    for row in b.rows:
-        if row[mi].value is None:
-            return None, f"non-numeric Mu for {row[ci].text}"
-        out[row[ci].text] = (row[mi].value, _half_ulp(row[mi].text))
+    by_job: dict[int, object] = {}
+    for b in tab.blocks:
+        if "compound properties" not in b.meta.get("property", "").lower():
+            continue
+        if b.job_index is None or b.job_index in by_job:
+            return None, "compound-property table without a unique job number"
+        by_job[b.job_index] = b
+    out: list[dict] = []
+    for n in range(1, n_mixtures + 1):
+        b = by_job.get(n)
+        if b is None:
+            return None, f"no compound-property table for job {n}"
+        mu_cols = [i for i, h in enumerate(b.header) if h.lower() == "mu"]
+        if len(mu_cols) != 1 or "Compound" not in b.header:
+            return None, f"job {n}: expected one 'mu' and one 'Compound' column"
+        ci, mi = b.column("Compound"), mu_cols[0]
+        vals: dict[str, tuple[float, float]] = {}
+        for row in b.rows:
+            if row[mi].value is None:
+                return None, f"non-numeric mu for {row[ci].text}"
+            vals[row[ci].text] = (row[mi].value, _half_ulp(row[mi].text))
+        out.append(vals)
     return out, "ok"
+
+
+def read_prf(path: Path) -> dict[str, list[tuple[float, float]]]:
+    """Sections of a native .prf file: ``# Sigma profile (s [e/nm^2], p(s)) for <cosmo path>``
+    followed by two numeric columns (fixture probe_wat_bp_tzvp). Keyed by the COSMO path."""
+    sections: dict[str, list[tuple[float, float]]] = {}
+    current: list[tuple[float, float]] | None = None
+    for line in path.read_text(encoding="utf-8", errors="replace").splitlines():
+        if line.startswith("#"):
+            m = re.match(r"#\s*Sigma profile \(s \[e/nm\^2\], p\(s\)\) for (.+?)\s*$", line)
+            if not m:
+                raise ValueError(f"unexpected .prf header: {line!r}")
+            current = sections.setdefault(m.group(1), [])
+            continue
+        f = line.split()
+        if not f:
+            continue
+        if current is None or len(f) != 2:
+            raise ValueError(f"unexpected .prf line: {line!r}")
+        current.append((float(f[0]), float(f[1])))
+    return sections
+
+
+def _tab_area_nm2(tab_path: Path) -> dict[str, float]:
+    out: dict[str, float] = {}
+    if not tab_path.is_file():
+        return out
+    for b in parse_tab(tab_path).blocks:
+        if "compound properties" in b.meta.get("property", "").lower() and "Area" in b.header:
+            ci, ai = b.column("Compound"), b.column("Area")
+            for row in b.rows:
+                if row[ai].value is not None:
+                    out[row[ci].text] = row[ai].value
+    return out
+
+
+def scope_of(meta: dict) -> str:
+    unverified = any(f["readiness_at_plan"] != "validated" for f in meta["files"])
+    return "diagnostic" if meta["purpose"] != "production" or unverified else "production"
+
+
+PRF_AREA_REL_TOL = 0.005  # p(s) is printed with three decimals on a 61-point grid
+
+
+def _profiles(adir: Path, meta: dict, job_id: str, scope: str) -> tuple[list[dict], str | None]:
+    """Sigma profiles from the native .prf, checked against the compound areas in .tab.
+
+    Natively (fixture probe_wat_bp_tzvp, UNIT=SI): s in e/nm^2 on a 0.1 grid from -3 to 3, and
+    sum p(s) equals the molecular area in Angstrom^2 (43.068 vs Area 0.43070 nm^2), so p(s) is
+    the surface area (Angstrom^2) in each 0.1 e/nm^2 bin.
+    """
+    prf = adir / "job.prf"
+    if not prf.is_file():
+        return [], "no .prf file"
+    sections = read_prf(prf)
+    areas = _tab_area_nm2(adir / "job.tab")
+    rows: list[dict] = []
+    problems: list[str] = []
+    for f in meta["files"]:
+        comp = f["compound"]
+        sec = sections.get(f["path"])
+        if sec is None:
+            problems.append(f"{comp}: no profile for {f['path']}")
+            continue
+        total = sum(p for _, p in sec)
+        area = areas.get(comp)
+        if area is None:
+            problems.append(f"{comp}: no Area in .tab")
+        elif abs(total - 100 * area) > PRF_AREA_REL_TOL * 100 * area:
+            problems.append(f"{comp}: sum p(s) {total:.3f} vs area {100 * area:.3f} A^2")
+        for sig, p in sec:
+            rows.append(
+                {
+                    "job_id": job_id,
+                    "level": meta["level"],
+                    "compound": comp,
+                    "species_id": f["species_id"],
+                    "file_origin": f["origin"],
+                    "cosmo_sha256": f["sha256"],
+                    "sigma_e_per_nm2": sig,
+                    "p_area_A2_per_bin": p,
+                    "bin_width_e_per_nm2": 0.1,
+                    "scope": scope,
+                }
+            )
+    return rows, "; ".join(problems) or None
 
 
 def _write(path: Path, rows: list[dict]) -> None:
@@ -81,6 +182,8 @@ def _write(path: Path, rows: list[dict]) -> None:
 def extract(run_dir: Path, manifest: Manifest, lib: Library, run_name: str) -> dict:
     jobs = manifest.jobs(BACKEND)
     mu_rows: list[dict] = []
+    profiles: list[dict] = []
+    profile_problems: list[dict] = []
     failures: list[dict] = []
     pending: dict[str, list[str]] = {}
     for j in jobs:
@@ -93,21 +196,28 @@ def extract(run_dir: Path, manifest: Manifest, lib: Library, run_name: str) -> d
         if j.kind in ("gamma", "salt"):
             pending.setdefault(j.kind, []).append(j.job_id)
         if meta["expect"].get("sigma_profile"):
-            pending.setdefault("sigma_profile", []).append(j.job_id)
+            adir = run_dir / j.result["attempt_dir"]
+            try:
+                prof_rows, prof_problem = _profiles(adir, meta, j.job_id, scope_of(meta))
+            except ValueError as exc:
+                prof_rows, prof_problem = [], str(exc)
+            profiles.extend(prof_rows)
+            if prof_problem:
+                profile_problems.append({"job_id": j.job_id, "problem": prof_problem})
         if meta["expect"].get("sigma_potential"):
             pending.setdefault("sigma_potential", []).append(j.job_id)
         mus = j.result.get("mu_kj_mol")
         if not mus:
             continue
         adir = run_dir / j.result["attempt_dir"]
-        tab_mu, tab_note = _tab_mu(adir / "job.tab")
+        tab_mus, tab_note = _tab_mu(adir / "job.tab", len(mus))
         medium = meta.get("medium") or {}
         files = {f["compound"]: f for f in meta["files"]}
-        unverified = any(f["readiness_at_plan"] != "validated" for f in meta["files"])
-        scope = "diagnostic" if meta["purpose"] != "production" or unverified else "production"
+        scope = scope_of(meta)
         fractions = medium.get("mole_fractions") or {"wat": 1.0}
         for idx, mix in enumerate(mus):
             temp = meta["expect"]["mixtures"][idx]["T_K"]
+            tab_mu = tab_mus[idx] if tab_mus is not None else None
             for comp, value in mix.items():
                 f = files[comp]
                 sid = f["species_id"]
@@ -158,6 +268,7 @@ def extract(run_dir: Path, manifest: Manifest, lib: Library, run_name: str) -> d
     _write(out_dir / "composition_effects.csv", effects)
     _write(out_dir / "benchmarks.csv", bench)
     _write(out_dir / "failures.csv", failures)
+    _write(out_dir / "sigma_profiles.csv", profiles)
     disagree = [r for r in mu_rows if r["tab_crosscheck"].startswith("DISAGREE")]
     report = {
         "chemical_potentials": len(mu_rows),
@@ -165,6 +276,8 @@ def extract(run_dir: Path, manifest: Manifest, lib: Library, run_name: str) -> d
         "composition_effects": len(effects),
         "benchmarks": len(bench),
         "failures": len(failures),
+        "sigma_profiles": len({(r["job_id"], r["compound"]) for r in profiles}),
+        "sigma_profile_problems": profile_problems,
         "tab_crosscheck": {
             "agree": sum(r["tab_crosscheck"] == "agree" for r in mu_rows),
             "disagree": len(disagree),

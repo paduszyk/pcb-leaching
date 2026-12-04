@@ -9,9 +9,30 @@
 | Milestone 1 gate | **passed 2026-12-04** | Both four-coordinate mixed chloride–water complexes are valid and published at BP_TZVP and BP_TZVPD_FINE (see Milestone 1, "Gate run") |
 | Recipe materialization, reference media, A/B/C variants | **done** | `compositions/variants.py`. A = dry (crystal water excluded); B = wet recipe without H₂O₂, per mole ChCl, crystal water included; C = the reported composition. S03: A blocked, B/C keep the chosen scenario. Pure water at each formulation temperature |
 | Native protocol registry | **from the manual, untested** | `definitions/cosmotherm_protocols.yaml`, with page references (see `calculation-protocols.md`) |
-| Input builder, planner, runner, .out/.tab readers, extraction | **implemented; synthetic stand-in only** | 176 unit tests (29 new), also passing on the reference Mac (Python 3.12.16). Nothing has been checked against native COSMOtherm output |
-| Native reference benchmarks and species probes (spec 5.5.4) | **not run** | Probe and COSMObase benchmark jobs are planned; they need the Mac |
+| Input builder, planner, runner, .out/.tab readers, extraction | **implemented; .out, ctab and .prf checked against a native output** | 180 unit tests. The first native fixture is `tests/fixtures/cosmotherm/2026/probe_wat_bp_tzvp`. The gamma, salt and .pot readers are still pending Nothing has been checked against native COSMOtherm output |
+| Native reference benchmarks and species probes (spec 5.5.4) | **started** | `BP_TZVP.probe.wat` completed on 2026-12-04 (see "First native COSMOtherm run"). The other 55 jobs are prepared |
 | Gate (complete input → run → TAB → table → report path) | **open** | Needs a native run, then adapters for the gamma/salt/σ tables, tolerances and the `library qualify` decision |
+
+### First native COSMOtherm run (2026-12-04)
+
+* `cosmo-rs check pilot` found the x86_64 executable, both CTDs (hashes as in the doctor
+  diagnostics) and `COSMOtherm/DATABASE-COSMO`. It planned 56 ready jobs; the 2 blocked jobs
+  are the `cu2_2_cl_4_wat` probes, which have no published file.
+* `cosmo-rs run pilot --job BP_TZVP.probe.wat`: completed in 3.3 s under Rosetta. Mu(pure
+  water, 298.15 K) = 15.21520 kJ/mol. No warnings. A note says the gas-phase energy is
+  estimated, because there are no `.energy` files; that affects only gas-phase quantities.
+* Reader fixes from this output: the .tab chemical-potential column is `mu`, not `Mu`, and a
+  blank line separates a table's preamble from its header (the reader dropped the preamble).
+  Tables are now matched to mixtures by their `job N` number.
+* Added checks: `job_status.xml` (COSMOtherm's own completion file) must report every section
+  `finished`, and the .out file must name the planned CTD. σ-profiles are extracted to
+  `sigma_profiles.csv`, with Σ p(s) checked against the molecular area.
+* The calculation fingerprint no longer includes the registry hash; the rendered input
+  already captures everything the registry contributes. This changed every COSMOtherm
+  fingerprint once, so `cosmo-rs prepare` must be run again. The water probe then reruns
+  (3 s).
+* `BP_TZVP_26.ctd` calls itself `BP_TZVP_25.ctd` in its header line. This is noted only;
+  there is nothing to fix on our side.
 
 ### Sources read for this milestone
 

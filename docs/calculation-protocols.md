@@ -228,18 +228,37 @@ file. An attempt is `completed` only when:
 * the exit status is 0, and no error code appears on the console or in the .out file;
 * every planned mixture has a result at the planned temperature (±0.01 K), with Mu for every
   compound in kJ/mol;
-* the requested .tab (`ctab`, `gamma`, `solub`), .prf (`sprf`) and .pot (`spot`) files exist.
+* the requested .tab (`ctab`, `gamma`, `solub`), .prf (`sprf`) and .pot (`spot`) files exist;
+* the .out file names the planned CTD as the parameter file it read;
+* COSMOtherm's own `job_status.xml` reports every section `finished`, with finished counts
+  equal to planned counts (seen natively on 2026-12-04).
 
 Error codes are classified from manual Section 4.1 as `persistent`, `setup`, `license` or
 `unknown_error`. A launch failure with "Bad CPU type" (EBADARCH) is reported as
 `rosetta_required`, with the instruction to install Rosetta 2. Nothing is installed
 automatically. Warnings are stored with the attempt for the qualification review.
 
-### Still unverified (needs the first native run)
+### Confirmed by the first native run (2026-12-04)
 
-* The .out line formats (taken from manual Example 4-2) and the .tab/.prf/.pot layouts. The
-  table reader is generic, and Mu is cross-checked between .out and .tab. The adapters for
-  activity coefficients, salt tables, σ-profiles and σ-potentials wait for a native fixture.
+The water probe at BP_TZVP (fixture `tests/fixtures/cosmotherm/2026/probe_wat_bp_tzvp`,
+license lines redacted) confirms the following:
+
+* COSMOtherm 2026 (build 26.0.0) starts under Rosetta and accepts the license with `cdir`/`ldir`.
+* The .out line formats match manual Example 4-2. The .tab compound table has a preamble
+  (`Property/Settings/Units  job N : … ;`), a blank line, then a header whose chemical-potential
+  column is `mu` (lower case). Tables are matched to mixtures by `job N`.
+* `.prf`: s from −3 to 3 e/nm² in steps of 0.1. Σ p(s) equals the molecular area in Å², so
+  p(s) is the area in Å² per bin, also with `UNIT=SI`. Extraction checks this sum against the
+  Area column of the .tab file.
+* The project water file passes COSMOtherm's level check for `BP_TZVP_26.ctd`; there is no
+  error 35.
+* The header line of `BP_TZVP_26.ctd` calls the file `BP_TZVP_25.ctd`. The file name, size and
+  hash are as installed; this is noted, not corrected.
+
+### Still unverified
+
+* The layouts of activity-coefficient, salt-solubility and σ-potential tables (no native
+  sample yet). The extraction lists them as pending.
 * Whether a mixture with infinitely dilute ionic solutes passes the error-71 neutrality check.
 * Whether the shared-chloride salt case triggers COSMOtherm's equilibrium branch, and what
   that means for the salt descriptor (spec 9.3).

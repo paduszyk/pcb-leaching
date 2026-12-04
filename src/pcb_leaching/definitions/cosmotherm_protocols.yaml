@@ -2,10 +2,10 @@
 #
 # Source: BIOVIA COSMOtherm 2026 Reference Manual (documentation/COSMOtherm_Manual.pdf, 390 pages,
 # dated Oct 10 2025 in the reference installation) and the vendor example inputs under
-# COSMOtherm/EXAMPLES. Page numbers refer to that manual. Nothing here has been checked against a
-# native COSMOtherm run yet: every entry starts as `manual` (read from the manual) and becomes
-# `native_verified` only after an archived native .out/.tab confirms it. `untested` entries are
-# plausible readings of the manual that need a native run before any result may use them.
+# COSMOtherm/EXAMPLES. Page numbers refer to that manual. Entries start as `manual` (read from
+# the manual) and become `native_verified` only when an archived native output (listed under
+# native_fixtures at the end) confirms them. `untested` entries are plausible readings of the
+# manual that need a native run before any result may use them.
 schema_version: 1
 manual:
   title: BIOVIA COSMOtherm 2026 Reference Manual
@@ -44,7 +44,7 @@ conventions:
       quantity of spec 9.4 on the mole-fraction pseudo-chemical-potential convention; E_COSMO
       cancels. Mu values of different species are never compared directly.
   units:
-    status: manual
+    status: native_verified
     pages: [23, 271]
     statement: >-
       Default energies are kcal/mol; UNIT=SI switches .out/.tab/.prf/.pot to kJ/mol, kPa, nm^2,
@@ -103,7 +103,7 @@ modes:
       Mu, log10(p), E_COSMO+dE+Mu, H_int, H_MF, H_HB, H_vdW, ... (p. 247). The .out file
       prints "Chemical potential of the compound in the mixture" per compound (p. 270).
     reference_state: pseudo-chemical potential, mole-fraction scale, infinite dilution for x=0.
-    native_check: untested
+    native_check: native_verified  # .out and ctab layout, pure solvent only (probe_wat_bp_tzvp)
   idac:
     status: manual
     manual_section: "2.3.2 Activity Coefficients (pp. 105-106)"
@@ -122,7 +122,11 @@ modes:
     status: manual
     manual_section: "2.1.4 Additional Tabulated Output Files (p. 30); 5.1 (p. 277)"
     template: "global 'sprf' -> <job>.prf plus a summary table in <job>.tab"
-    native_check: untested
+    output: >-
+      .prf: per molecule a line "# Sigma profile (s [e/nm^2], p(s)) for <cosmo path>" and 61
+      points s = -3.0..3.0 e/nm^2 (step 0.1). sum p(s) equals the molecular area in Angstrom^2,
+      so p(s) is the area (Angstrom^2) per 0.1 e/nm^2 bin, also with UNIT=SI.
+    native_check: native_verified
   sigma_potential:
     status: manual
     manual_section: "2.1.4 (p. 30); 5.2 (p. 277)"
@@ -181,3 +185,23 @@ cosmobase:
     na: na_cation_c0
     for: formicacid_c0
     gly: glycine_c0
+
+# Archived native outputs (license lines redacted, machine paths replaced by placeholders).
+native_fixtures:
+  - id: probe_wat_bp_tzvp
+    path: tests/fixtures/cosmotherm/2026/probe_wat_bp_tzvp
+    date: "2026-12-04"
+    program: "BIOVIA COSMOtherm 2026, build 26.0.0 [b3127fd7c5], x86_64 under Rosetta on arm64 macOS"
+    level: BP_TZVP
+    confirms:
+      - "Executable starts as [cosmotherm, job.inp] with cdir/ldir in the input; license accepted"
+      - ".out: 'Results for mixture N', 'Temperature : T K', 'Compound: i  (name)', 'Chemical potential of the compound in the mixture : value kJ/mol' with UNIT=SI"
+      - ".tab ctab table: preamble 'Property/Settings/Units  job N : ... ;', blank line, header with column 'mu' (lower case), rows"
+      - "job_status.xml: <compounds>/<properties> with <status>finished</status> and finished counts"
+      - ".prf layout and area normalization (see modes.sigma_profile)"
+      - "Project water (TURBOMOLE BP/def-TZVP COSMO) accepted by BP_TZVP_26.ctd without error 35"
+    observations:
+      - "Mu(water, pure, 298.15 K) = 15.21520 kJ/mol; E_COSMO+dE+Mu = -200777.04774 kJ/mol"
+      - "The BP_TZVP_26.ctd header line reads 'COSMOtherm parameter file ./BP_TZVP_25.ctd for BP-TZVP optimized COSMO files'"
+      - "Without .energy files COSMOtherm notes that gas-phase energies are estimated; only gas-phase properties (log10(p), H_glt) depend on that"
+      - "Warnings: none"

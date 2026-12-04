@@ -295,6 +295,7 @@ def test_end_to_end_with_synthetic_executable(tmp_path, lib, resolver):
     assert report["tab_crosscheck"]["disagree"] == 0
     assert report["tab_crosscheck"]["agree"] == report["chemical_potentials"]
     assert report["scope"] == ["diagnostic"]
+    assert report["sigma_profiles"] > 0 and report["sigma_profile_problems"] == []
     assert report["transfer"] > 0 and report["composition_effects"] > 0
     effects = (run_dir / "cosmo-rs/extracted/composition_effects.csv").read_text()
     assert "water_effect" in effects and "peroxide_effect" in effects
@@ -408,3 +409,71 @@ def test_crosscheck_tolerance_follows_printed_precision():
     assert _half_ulp("[1.25]") == pytest.approx(0.005)
     assert _half_ulp("-0.4800000000000000E+01") == pytest.approx(0.5e-16 * 10)
     assert _half_ulp("3") == 0.5
+
+
+# --- first native COSMOtherm 2026 output (license lines redacted) ---------------------------------
+
+NATIVE = Path(__file__).parents[1] / "fixtures" / "cosmotherm" / "2026" / "probe_wat_bp_tzvp"
+
+
+def test_native_out_file():
+    out = parse_out(NATIVE / "job.out")
+    assert not out.has_error and out.warnings == [] and out.unplaced == []
+    assert (out.program, out.build) == ("2026", "26.0.0 [b3127fd7c5]")
+    assert out.ctd_read == "BP_TZVP_26.ctd"
+    assert "BP_TZVP_25.ctd" in out.ctd_info  # the 26 file's own header names release 25
+    (m,) = out.mixtures
+    assert m.temperature_k == 298.15
+    assert m.mu == {"wat": (15.2152, "kJ/mol")}
+    assert m.free_energy == {"wat": (-200777.04774, "kJ/mol")}
+    assert any("No gas phase energy" in n for n in out.notes)
+
+
+def test_native_tab_file():
+    from pcb_leaching.cosmotherm.extract import _tab_area_nm2, _tab_mu
+
+    tab = parse_tab(NATIVE / "job.tab")
+    assert tab.unparsed == []
+    ctab, prof = tab.blocks
+    assert ctab.job_index == 1
+    assert ctab.meta["property"] == "Mixture - compound properties"
+    assert ctab.meta["settings"].startswith("T= 298.15 K")
+    assert "mu" in ctab.header and "E_COSMO+dE+Mu" in ctab.header
+    assert prof.meta["property"] == "Sigma profiles p(s)"
+    assert prof.header == ["s", "p(1)"] and len(prof.rows) == 61
+    mus, note = _tab_mu(NATIVE / "job.tab", 1)
+    assert note == "ok" and mus[0]["wat"][0] == 15.2152
+    assert _tab_area_nm2(NATIVE / "job.tab") == {"wat": 0.4307}
+
+
+def test_native_prf_and_area_normalization():
+    from pcb_leaching.cosmotherm.extract import read_prf
+
+    ((key, points),) = read_prf(NATIVE / "job.prf").items()
+    assert key == "<PROJECT>/library/cosmo/BP_TZVP/wat.cosmo"
+    assert len(points) == 61 and points[0][0] == -3.0 and points[-1][0] == 3.0
+    assert sum(p for _, p in points) == pytest.approx(43.07, rel=1e-3)  # Area 0.43070 nm^2
+
+
+def test_native_job_status_and_full_validation(tmp_path):
+    from pcb_leaching.cosmotherm.runner import job_status_problem, validate_attempt
+
+    assert job_status_problem(NATIVE / "job_status.xml") is None
+    adir = tmp_path / "a"
+    shutil.copytree(NATIVE, adir)
+    meta = {
+        "kind": "probe",
+        "ctd": "BP_TZVP_26.ctd",
+        "expect": {"mixtures": [{"T_K": 298.15, "compounds": ["wat"]}], "sigma_profile": True},
+    }
+    status, reason, result = validate_attempt(adir, meta, 0, REG)
+    assert (status, reason) == ("completed", "")
+    assert result["mu_kj_mol"] == [{"wat": 15.2152}]
+    status, reason, _ = validate_attempt(adir, {**meta, "ctd": "BP_TZVPD_FINE_26.ctd"}, 0, REG)
+    assert status == "invalid_output" and "parameter file" in reason
+    xml = adir / "job_status.xml"
+    xml.write_text(
+        xml.read_text().replace("<status>finished</status>", "<status>running</status>", 1)
+    )
+    status, reason, _ = validate_attempt(adir, meta, 0, REG)
+    assert status == "invalid_output" and "job status" in reason

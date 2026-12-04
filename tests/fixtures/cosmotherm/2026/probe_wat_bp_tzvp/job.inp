@@ -1,0 +1,5 @@
+ctd=BP_TZVP_26.ctd cdir="<COSMOTHERM>/COSMOtherm/CTDATA-FILES" ldir="<COSMOTHERM>/licensefiles"
+unit=SI wtln notempty sprf
+!! probe wat at BP_TZVP
+f="wat.cosmo" fdir="<PROJECT>/library/cosmo/BP_TZVP" comp=wat
+tk=298.15 x={1.0} ctab  # probe

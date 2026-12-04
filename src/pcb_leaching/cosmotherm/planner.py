@@ -249,7 +249,8 @@ def _fingerprint(job: PlannedNativeJob, software: Software, registry: Cosmotherm
         "ctd": software.ctd.get(job.level),
         "ctd_sha256": software.ctd_sha256.get(job.level),
         "executable_sha256": software.executable_sha256,
-        "registry_sha256": registry.sha256,
+        # The registry affects a calculation only through the rendered input, which is
+        # hashed above; its documentation edits must not invalidate finished jobs.
         "expect": job.expect,
     }
     return sha256_bytes(json.dumps(payload, sort_keys=True).encode("utf-8"))

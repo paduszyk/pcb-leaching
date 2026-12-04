@@ -17,6 +17,7 @@ import json
 import os
 import shutil
 import sys
+import xml.etree.ElementTree as ET
 from collections.abc import Callable
 from concurrent.futures import FIRST_COMPLETED, Future, ThreadPoolExecutor, wait
 from dataclasses import dataclass
@@ -51,6 +52,7 @@ def prepare(plan: NativePlan, run_dir: Path, manifest: Manifest) -> dict[str, in
                 "job_id": j.job_id,
                 "kind": j.kind,
                 "level": j.level,
+                "ctd": j.deck.ctd if j.deck else None,
                 "purpose": plan.purpose,
                 "species_id": j.species_id,
                 "medium": None
@@ -136,6 +138,35 @@ def _gate_now(meta: dict, purpose: str, readiness_now: Callable[[str, str], str]
     return None
 
 
+def job_status_problem(path: Path) -> str | None:
+    """Check COSMOtherm's own completion file (``<job>_status.xml``, seen natively in 2026).
+
+    Every section must report ``finished`` and the finished count must equal the planned
+    count. Returns None when complete, otherwise a reason.
+    """
+    if not path.is_file():
+        return f"no {path.name}"
+    try:
+        root = ET.parse(path).getroot()
+    except ET.ParseError as exc:
+        return f"{path.name} unreadable: {exc}"
+    problems = []
+    for sec in ("compounds", "properties"):
+        node = root.find(sec)
+        if node is None:
+            problems.append(f"{sec} section missing")
+            continue
+        if (node.findtext("status") or "").strip() != "finished":
+            problems.append(f"{sec} status {node.findtext('status')!r}")
+        done = node.findtext("number_read" if sec == "compounds" else "number_finished")
+        if (done or "").strip() != (node.findtext("number") or "").strip():
+            problems.append(f"{sec} {done}/{node.findtext('number')} finished")
+        for prop in node.findall("property"):
+            if (prop.findtext("status") or "").strip() != "finished":
+                problems.append(f"property {prop.findtext('type')} {prop.findtext('status')!r}")
+    return "; ".join(problems) or None
+
+
 def validate_attempt(
     attempt_dir: Path, meta: dict, rc: int | None, registry: CosmothermRegistry
 ) -> tuple[str, str, dict]:
@@ -166,8 +197,18 @@ def validate_attempt(
         return "invalid_output", "no_out_file", result
     if out.has_error:
         return "failed", f"cosmotherm_error: {out.error_lines[0]}", result
+    result["program"] = {"version": out.program, "build": out.build}
+    result["ctd_read"] = out.ctd_read
+    result["ctd_info"] = out.ctd_info
+    result["notes"] = out.notes
     if out.unplaced:
         return "invalid_output", f"unplaced value lines in .out: {out.unplaced[:3]}", result
+    expected_ctd = meta.get("ctd")
+    if expected_ctd and out.ctd_read != expected_ctd:
+        return "invalid_output", f"COSMOtherm read parameter file {out.ctd_read!r}", result
+    why = job_status_problem(attempt_dir / f"{stem}_status.xml")
+    if why:
+        return "invalid_output", f"job status: {why}", result
     expected = meta["expect"].get("mixtures")
     if expected is not None:
         if len(out.mixtures) != len(expected):

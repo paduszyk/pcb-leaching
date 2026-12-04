@@ -1,0 +1,96 @@
+ ----------------------------------------------------
+ BIOVIA COSMOtherm 2026 (build: 26.0.0 [b3127fd7c5] )
+ ----------------------------------------------------
+
+ Copyright (C) 1999-2025, Dassault Systemes BIOVIA corp, all rights reserved
+
+ Job name   : !! probe wat at BP_TZVP
+ Job date   : 12/04/2026
+ Job time   : 09:25:15
+ Hostname   : unknown
+ OS type    : unknown
+ Executable : Mac os 64-bit
+
+ Reading COSMOtherm parameter file BP_TZVP_26.ctd from directory <COSMOTHERM>/COSMOtherm/CTDATA-FILES/
+ Info: # COSMOtherm parameter file ./BP_TZVP_25.ctd for BP-TZVP optimized COSMO files # 
+
+ [redacted: license information]
+
+ [redacted: license information]
+ [redacted: license information]
+ [redacted: license information]
+ [redacted: license information]
+
+ [redacted: license information]
+ [redacted: license information]
+ ------------------------------------------------------------------------------ 
+ [redacted: license information]
+ [redacted: license information]
+ [redacted: license information]
+ [redacted: license information]
+ [redacted: license information]
+ [redacted: license information]
+ [redacted: license information]
+ [redacted: license information]
+ ------------------------------------------------------------------------------ 
+ Sigma profiles for all molecules will be written to ./job.prf
+
+ Execution with 1 thread
+ 
+ Reading COSMO information for compound 1 conformer 1 from file <PROJECT>/library/cosmo/BP_TZVP/wat.cosmo
+
+
+ --- Compound 1 (wat) ---
+
+ Compound Information for compound 1 conformer 1 (COSMO file <PROJECT>/library/cosmo/BP_TZVP/wat.cosmo)
+ Atomic weights         : 111
+ E_COSMO+dE             :    -200792.2629 kJ/mol
+ E_gas                  :    -200768.8547 kJ/mol
+ E_COSMO-E_gas+dE       :        -23.4082 kJ/mol
+ E_diel                 :        -40.1297 kJ/mol
+ Averaging corr dE      :          2.1244 kJ/mol
+ Area                   :          0.4307 nm^2
+ Volume                 :          0.0256 nm^3
+ Molecular Weight       :         18.0153 g/mol
+ Total COSMO charge     :       -119.3440 C/mol
+ Dipole moment (t,x,y,z):          2.4685  1.952472  0.000494  1.510476 Debye                            
+ Polarity moment (|M|,M):          0.0009 -0.000695  0.000007 -0.000542 e^2/A                            
+ Sigma moments (1-6)    :          0.0000 74.862841 12.645048  1.80E+02 71.553624  4.87E+02              
+ H-bond moment (accept) :          5.6944
+ H-bond moment (donor)  :          3.8542
+ 
+ No gas phase energy for compound 1 conformer 1 specified, thus it will be estimated
+
+
+ Total number of processed compounds: 1
+----------------
+ START job     1
+----------------
+
+
+ Results for mixture 1
+ ---------------------
+ Temperature          :    298.150 K
+ Compound Nr.         :         1
+ Compound             :       wat
+ Mole Fraction        :    1.0000
+
+ Compound: 1  (wat)
+ Chemical potential of the compound in the mixture :        15.21520 kJ/mol
+ Log10(partial pressure [kPa])                     :         0.56464
+ Free energy of molecule in mix (E_COSMO+dE+Mu)    :   -200777.04774 kJ/mol
+ Total mean interaction energy in the mix (H_int)  :       -23.00539 kJ/mol
+ Misfit interaction energy in the mix (H_MF)       :         1.22038 kJ/mol
+ H-Bond interaction energy in the mix (H_HB)       :       -24.37959 kJ/mol
+ VdW interaction energy in the mix (H_vdW)         :        -4.00605 kJ/mol
+ Gas liquid transition energy in the mix (H_glt)   :         4.15986 kJ/mol
+
+
+
+ Note: Compound properties are tabulated in ./job.tab
+----------------
+ END job       1
+----------------
+
+ Note: Sigma-profiles for all compounds are tabulated in ./job.tab
+
