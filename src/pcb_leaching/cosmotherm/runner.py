@@ -75,6 +75,7 @@ def prepare(plan: NativePlan, run_dir: Path, manifest: Manifest) -> dict[str, in
                         "path": str(f.path),
                         "sha256": f.sha256,
                         "readiness_at_plan": f.readiness,
+                        "validated_scope": f.scope,
                         "origin": f.origin,
                     }
                     for c, f in zip(j.deck.compounds, j.files, strict=True)

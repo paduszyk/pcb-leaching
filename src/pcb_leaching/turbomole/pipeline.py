@@ -953,4 +953,8 @@ def library_readiness(library_dir: Path) -> dict[str, dict[str, dict]]:
             elif sha256_file(f) != e["cosmo_sha256"]:
                 status = "stale"
             out.setdefault(level, {})[sid] = {**e, "readiness": status}
-    return out
+    # COSMOtherm qualification (Milestone 2) may raise unverified files to validated, only
+    # for the exact bytes that were qualified.
+    from pcb_leaching.cosmotherm.qualify import overlay
+
+    return overlay(out, library_dir)

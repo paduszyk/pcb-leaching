@@ -1,0 +1,30 @@
+# Qualification policy for COSMO files (spec 5.5.4-5.5.5). This file records user decisions;
+# `pcb-leaching library qualify RUN` applies it to native evidence and writes the
+# compatibility matrix. Changing it changes no calculation, but re-qualification is required.
+schema_version: 1
+decided: "2026-12-04"
+
+# A level is qualified only if every listed COSMObase benchmark passes the registry tolerances.
+levels:
+  BP_TZVP:
+    required_benchmarks: [wat, cl]
+  BP_TZVPD_FINE:
+    required_benchmarks: [wat, cl]
+
+# How "decision_required" message rules (registry `warnings:`) are treated, per level.
+# relative_same_species: the file is validated for comparisons of the same species across
+#   media at one level only (solvent rankings, transfer); never for comparisons between
+#   different metals or species. Every result carries this scope.
+# not_used_at_level: the message concerns an estimate that the level's parameterization does
+#   not use (manual p. 264, footnote 87: the epsilon/refraction estimate feeds the FINE
+#   residual-dielectric correction only).
+# A rule without an entry for a level leaves the affected files unverified.
+message_rules:
+  metal_low_quality_parameters:
+    BP_TZVP: relative_same_species   # user decision 2026-12-04, option (b)
+  perce_element_not_parameterized:
+    BP_TZVP: not_used_at_level
+  perce_atom_wrong_charge:
+    BP_TZVP: not_used_at_level
+  molar_refraction_defaults:
+    BP_TZVP: not_used_at_level

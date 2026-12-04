@@ -367,3 +367,102 @@ def cosmors_extract(app: AppContext, run, as_json) -> None:
     click.echo(f"datasets: {run_dir / 'cosmo-rs' / 'extracted'}")
     if report["tab_crosscheck"]["disagree"] or report["salt_reconstruction"]["disagree"]:
         sys.exit(EXIT_FAILED)
+
+
+# --- qualification and report ------------------------------------------------------------------
+
+from pcb_leaching.cli import library  # noqa: E402
+
+
+@library.command("qualify")
+@click.argument("run")
+@click.option("--json", "as_json", is_flag=True)
+@click.pass_obj
+@_run_safely
+def library_qualify(app: AppContext, run, as_json) -> None:
+    """Qualify published COSMO files from RUN's native COSMOtherm evidence.
+
+    Applies the benchmark tolerances, message rules and the qualification policy to completed
+    jobs and writes library/compatibility/. Never starts COSMOtherm; run 'cosmo-rs run' first.
+    """
+    from pcb_leaching.cosmotherm.qualify import load_policy, qualify
+    from pcb_leaching.cosmotherm.registry import load_cosmotherm_registry
+    from pcb_leaching.library.loader import load_library
+    from pcb_leaching.turbomole.pipeline import library_readiness
+
+    run_cfg = load_run_config(run_config_path(app.project.root, run))
+    software, problems = _software(app, run_cfg)
+    if problems:
+        raise PcbLeachingError("; ".join(problems))
+    run_dir = _run_dir(app, run_cfg.name)
+    mpath = run_dir / "manifest.sqlite"
+    if not mpath.is_file():
+        raise PcbLeachingError(f"no manifest for run {run!r}")
+    lib_dir = _library_dir(app)
+    readiness = library_readiness(lib_dir)
+    # Qualify the files as published, not as previously qualified.
+    for entries in readiness.values():
+        for e in entries.values():
+            if e["readiness"] == "validated":
+                e["readiness"] = "unverified"
+    with Manifest(mpath) as m:
+        doc = qualify(
+            run_dir=run_dir,
+            manifest=m,
+            lib=load_library(),
+            run_name=run_cfg.name,
+            registry=load_cosmotherm_registry(),
+            policy=load_policy(),
+            readiness=readiness,
+            ctd=software.ctd,
+            ctd_sha256=software.ctd_sha256,
+            library_dir=lib_dir,
+        )
+    if as_json:
+        _emit_json(doc)
+        return
+    for lv, v in sorted(doc["levels"].items()):
+        state = "qualified" if v["qualified"] else f"NOT qualified ({v['reason']})"
+        click.echo(f"{lv}: {state}")
+    for lv, ents in sorted(doc["entries"].items()):
+        for sid, e in sorted(ents.items()):
+            extra = e["scope"] or "; ".join(e["reasons"])[:110]
+            click.echo(f"  {lv:14s} {sid:16s} {e['status']:11s} {extra}")
+    click.echo(f"matrix: {lib_dir / 'compatibility' / 'compatibility.csv'}")
+
+
+@library.command("compatibility")
+@click.option("--json", "as_json", is_flag=True)
+@click.pass_obj
+@_run_safely
+def library_compatibility(app: AppContext, as_json) -> None:
+    """Show the compatibility matrix (status per species, level and property mode)."""
+    p = _library_dir(app) / "compatibility" / "compatibility.json"
+    if not p.is_file():
+        raise PcbLeachingError("no compatibility matrix; run 'pcb-leaching library qualify RUN'")
+    doc = json.loads(p.read_text("utf-8"))
+    if as_json:
+        _emit_json(doc)
+        return
+    click.echo(f"policy {doc['policy_decided']}, generated {doc['generated']}, run {doc['run']}")
+    for lv, ents in sorted(doc["entries"].items()):
+        for sid, e in sorted(ents.items()):
+            modes = " ".join(f"{k}={v[0]}" for k, v in e["modes"].items())
+            click.echo(f"{lv:14s} {sid:16s} {e['status']:11s} {e['scope'] or '':22s} {modes}")
+
+
+@cli.command("report")
+@click.argument("run")
+@click.pass_obj
+@_run_safely
+def report_cmd(app: AppContext, run) -> None:
+    """Write runs/RUN/reports/summary.md from extracted data (never starts a program)."""
+    from pcb_leaching.cosmotherm.report import write_report
+
+    run_cfg = load_run_config(run_config_path(app.project.root, run))
+    run_dir = _run_dir(app, run_cfg.name)
+    if not (run_dir / "cosmo-rs" / "extracted" / "extraction_report.json").is_file():
+        raise PcbLeachingError(f"nothing extracted for {run!r}; run 'cosmo-rs extract' first")
+    with Manifest(run_dir / "manifest.sqlite") as m:
+        out = write_report(run_dir, m, run_cfg.name, run_cfg.purpose, _library_dir(app))
+    click.echo(f"report: {out}")

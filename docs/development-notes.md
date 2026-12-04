@@ -132,21 +132,38 @@ for ions to reproduce COSMObase.
 
 ### Open decisions (need the user)
 
-1. **Metal qualification.** COSMOtherm itself marks every metal species as having low-quality
-   parameters. Spec 5.5.4 says missing or unsupported parameters block qualification. The
-   options are:
-   (a) keep all metal species `unverified`, so that only solvent components can be validated;
-   (b) validate metal species for *relative* screening only (same species, different solvents,
-       same level), and attach the parameter caveat to every metal result;
-   (c) per metal, after comparing BP_TZVP and FINE trends.
-   Nothing is marked `validated` until this is decided. The FINE run shows that the metal
-   warnings are the same at both levels, and that FINE adds default dielectric constants for
-   all ions.
+1. **Metal qualification: decided 2026-12-04, option (b).** Metal species are validated at
+   BP_TZVP for **relative same-species screening only**: the same species compared across
+   media at one level (solvent rankings, transfer). They are never used to compare different
+   metals or species, and every result carries `validity_scope = relative_same_species`. The
+   COSMOperce and refraction messages are treated as `not_used_at_level` at BP_TZVP, because
+   the manual (p. 264, fn. 87) says the epsilon/refraction estimate feeds only the FINE
+   residual-dielectric correction. FINE stays unqualified (benchmarks fail). The decision is
+   recorded in `src/pcb_leaching/definitions/qualification_policy.yaml`.
 2. **Benchmark tolerances: decided 2026-12-04.** For protocol equivalence with COSMObase
    (same species, project vs reference file, same level and conditions): |ΔMu| ≤ 0.01 kJ/mol,
    relative area and volume difference ≤ 0.5%, and σ-profile L1 difference ≤ 1% of the area.
    They are in the registry (`benchmark_tolerances`). `benchmarks.csv` now carries a verdict
    per species and level. The observed differences are ≤ 5e-5 kJ/mol, 0 and 0.
+
+### Qualification, compatibility matrix and report (2026-12-04)
+
+* `pcb-leaching library qualify RUN` reads completed native jobs and checks, in order: the
+  level's benchmarks pass the registry tolerances; the species' probe ran on this exact file;
+  no error or unclassified message names the species; every decision-requiring message is
+  covered by the policy. Property modes follow: IDAC and activity for neutral species only,
+  native salt screening for charged metal species only.
+* The matrix goes to `library/compatibility/compatibility.csv` (one row per species, level
+  and mode) and `compatibility.json` (git-ignored, like the COSMO files). `library_readiness`
+  reports `validated` only while the file's SHA-256 equals the qualified hash. The planner
+  also treats a validated file as stale if the CTD hash has changed.
+* Extraction rows carry `validity_scope` (`full` / `relative_same_species`).
+* `pcb-leaching report RUN` writes `runs/RUN/reports/summary.md` from the extracted data. It
+  contains the job counts, the compatibility matrix, the benchmark verdicts, same-species
+  transfer tables, salt transfer, water/H₂O₂ effects, native messages and limitations.
+* Deviation: spec 12 describes `library qualify` as executing the benchmarks. Here they are
+  ordinary `cosmo-rs run` jobs (probe and benchmark kinds), and `qualify` only evaluates the
+  evidence, so qualification never starts a licensed program by itself.
 
 ### Sources read for this milestone
 

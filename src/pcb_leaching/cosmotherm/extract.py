@@ -332,6 +332,7 @@ def extract(
                         "unit": "kJ/mol",
                         "reference_state": REFERENCE_STATE,
                         "readiness_at_plan": f["readiness_at_plan"],
+                        "validity_scope": f.get("validated_scope"),
                         "tab_crosscheck": check,
                         "warnings": len(j.result.get("warnings", [])),
                     }

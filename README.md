@@ -36,10 +36,13 @@ COSMO-RS thermodynamics come from **BIOVIA COSMOtherm 2026**. COSMOconf is not u
 | `pcb-leaching cosmo-rs plan / check RUN` | Plans native COSMOtherm jobs (per-species probes, COSMObase benchmarks, affinity, activity-coefficient and salt jobs per medium) and applies the compatibility gate. `check` also reports the executable format, CTD hashes and COSMObase location. Nothing is started. |
 | `pcb-leaching cosmo-rs prepare RUN` | Writes `job.inp` files (keywords checked against the protocol registry) and registers the jobs. |
 | `pcb-leaching cosmo-rs run RUN` | **Starts COSMOtherm.** Re-checks the gate and file hashes, runs each job in its own attempt directory and validates the .out/.tab/.prf/.pot files. |
-| `pcb-leaching cosmo-rs extract RUN` | Chemical potentials (from .out, cross-checked against .tab), transfer, water/peroxide effects and COSMObase benchmarks as CSV. Never starts COSMOtherm. |
+| `pcb-leaching cosmo-rs extract RUN` | Chemical potentials (from .out, cross-checked against .tab), transfer, water/peroxide effects, activity coefficients, native salt descriptors (checked against Σν·Mu), σ-profiles/potentials, COSMObase benchmark verdicts and classified native messages as CSV. Never starts COSMOtherm. |
+| `pcb-leaching library qualify RUN` | Applies benchmark tolerances, message rules and the qualification policy (`definitions/qualification_policy.yaml`) to RUN's native evidence and writes `library/compatibility/`. A file is `validated` only for its exact bytes and CTD. |
+| `pcb-leaching library compatibility` | Shows the matrix: status, validity scope and property modes per species and level. |
+| `pcb-leaching report RUN` | Writes `runs/RUN/reports/summary.md` from the extracted data. |
 
-Reporting arrives in Milestone 3. Commands are added only when they work; the COSMOtherm
-parsers are provisional until a native output has been archived as a fixture.
+Excel workbooks, figures and the full scientific report arrive in Milestone 3. Commands are
+added only when they work.
 
 ## Installation (macOS, development)
 

@@ -61,6 +61,8 @@ class CosmoFile:
     sha256: str
     readiness: str
     origin: str  # "project" | "cosmobase"
+    scope: str | None = None  # validated_scope: "full" | "relative_same_species"
+    qualified_ctd_sha256: str | None = None
 
 
 @dataclass(frozen=True)
@@ -192,7 +194,14 @@ def project_files(readiness: dict[str, dict[str, dict]], library_dir: Path) -> d
         for sid, e in entries.items():
             path = library_dir / "cosmo" / level / e["cosmo_file"]
             out.setdefault(level, {})[sid] = CosmoFile(
-                sid, level, path, e.get("cosmo_sha256", ""), e["readiness"], "project"
+                sid,
+                level,
+                path,
+                e.get("cosmo_sha256", ""),
+                e["readiness"],
+                "project",
+                e.get("validated_scope"),
+                e.get("qualified_ctd_sha256"),
             )
     return out
 
@@ -302,6 +311,13 @@ def plan_native(
         for sid in species_ids:
             f = lv_files.get(sid)
             why = _gate(f, purpose)
+            if (
+                why is None
+                and f is not None
+                and f.readiness == "validated"
+                and f.qualified_ctd_sha256 != software.ctd_sha256.get(level)
+            ):
+                why = "stale: parameter file changed since qualification"
             if why is None and f is not None and (level, f.sha256) in bad_probes:
                 why = f"native probe failed: {bad_probes[(level, f.sha256)]}"
             if why:

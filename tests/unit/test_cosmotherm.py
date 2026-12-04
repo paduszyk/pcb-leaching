@@ -172,7 +172,16 @@ def _files(tmp_path, readiness="unverified", species=("wat", "ch", "cl", "mal", 
     for sid in species:
         p = d / f"{sid}.cosmo"
         p.write_text(f"synthetic {sid}\n")
-        out[sid] = CosmoFile(sid, "BP_TZVP", p, sha256_file(p), readiness, "project")
+        out[sid] = CosmoFile(
+            sid,
+            "BP_TZVP",
+            p,
+            sha256_file(p),
+            readiness,
+            "project",
+            "full" if readiness == "validated" else None,
+            "y",
+        )
     return {"BP_TZVP": out}
 
 
@@ -229,6 +238,10 @@ def test_production_run_blocks_unverified_files(tmp_path, lib, resolver):
     assert all("readiness 'unverified'" in r for r in plan.excluded["BP_TZVP"].values())
     plan = _plan(tmp_path, lib, resolver, purpose="production", readiness="validated")
     assert any(j.status == "ready" for j in plan.jobs)
+    # A CTD that changed after qualification makes the validated files stale.
+    sw = Software(**{**_software(tmp_path).__dict__, "ctd_sha256": {"BP_TZVP": "changed"}})
+    plan = _plan(tmp_path, lib, resolver, purpose="production", readiness="validated", software=sw)
+    assert all("since qualification" in r for r in plan.excluded["BP_TZVP"].values())
 
 
 def test_qualification_plan_media_and_dependencies(tmp_path, lib, resolver):
@@ -595,3 +608,114 @@ def test_native_benchmark_cl_passes_agreed_tolerances():
     bench[0]["delta_kj_mol"] = 0.02
     _judge_benchmarks(bench, {"b": _tab_props(d / "job.tab")}, profiles, REG)
     assert bench[0]["verdict"] == "fail: mu"
+
+
+# --- qualification ------------------------------------------------------------------------------
+
+
+def test_qualify_applies_benchmarks_messages_and_policy(tmp_path, lib, resolver):
+    from pcb_leaching.cosmotherm.qualify import load_policy, overlay, qualify
+
+    exe = install_fake_cosmotherm(tmp_path / "ct", "clean")
+    cb = tmp_path / "cosmobase" / "BP-TZVP-COSMO"
+    cb.mkdir(parents=True)
+    (cb / "h2o_c0.cosmo").write_text("synthetic reference water\n")
+    (cb / "cl_anion_c0.cosmo").write_text("synthetic reference chloride\n")
+    sw = Software(
+        **{**_software(tmp_path, exe).__dict__, "cosmobase_directory": tmp_path / "cosmobase"}
+    )
+    files = _files(tmp_path)
+    plan = plan_native(
+        run_cfg=_run_cfg(),
+        lib=lib,
+        resolver=resolver,
+        registry=REG,
+        software=sw,
+        files=files,
+        species_ids=["wat", "ch", "cl", "mal", "h2o2", "cu2"],
+        levels=["BP_TZVP"],
+    )
+    run_dir = tmp_path / "run"
+    readiness = {
+        "BP_TZVP": {
+            sid: {
+                "cosmo_file": f.path.name,
+                "cosmo_sha256": f.sha256,
+                "readiness": "unverified",
+                "candidate_id": "c",
+            }
+            for sid, f in files["BP_TZVP"].items()
+        }
+    }
+    with Manifest(run_dir / "manifest.sqlite") as m:
+        prepare(plan, run_dir, m)
+        run_jobs(
+            run_dir=run_dir,
+            manifest=m,
+            executable=exe,
+            registry=REG,
+            opts=RunOptions(workers=2, purpose="qualification"),
+            readiness_now=lambda lv, sid: "unverified",
+        )
+        doc = qualify(
+            run_dir=run_dir,
+            manifest=m,
+            lib=lib,
+            run_name="t",
+            registry=REG,
+            policy=load_policy(),
+            readiness=readiness,
+            ctd={"BP_TZVP": "BP_TZVP_26.ctd"},
+            ctd_sha256={"BP_TZVP": "y"},
+            library_dir=tmp_path / "library",
+        )
+        from pcb_leaching.cosmotherm.report import write_report
+
+        rep = write_report(run_dir, m, "t", "qualification", tmp_path / "library").read_text()
+    assert "relative_same_species" in rep and "| pass |" in rep
+    assert "All results are diagnostic" in rep
+    e = doc["entries"]["BP_TZVP"]
+    assert doc["levels"]["BP_TZVP"]["qualified"]
+    assert e["wat"]["status"] == "validated" and e["wat"]["scope"] == "full"
+    assert e["cu2"]["status"] == "validated" and e["cu2"]["scope"] == "relative_same_species"
+    assert e["cu2"]["modes"]["idac"][0] == "unsupported"
+    assert e["cu2"]["modes"]["salt"][0] == "validated"
+    assert e["mal"]["modes"]["idac"][0] == "validated"
+    assert e["mal"]["modes"]["salt"][0] == "unsupported"
+    rows = (tmp_path / "library" / "compatibility" / "compatibility.csv").read_text()
+    assert "relative_same_species" in rows
+    # Overlay: validated only for the same bytes.
+    r = overlay(
+        {"BP_TZVP": {k: dict(v) for k, v in readiness["BP_TZVP"].items()}}, tmp_path / "library"
+    )
+    assert r["BP_TZVP"]["cu2"]["readiness"] == "validated"
+    changed = {"BP_TZVP": {"cu2": {**readiness["BP_TZVP"]["cu2"], "cosmo_sha256": "other"}}}
+    assert overlay(changed, tmp_path / "library")["BP_TZVP"]["cu2"]["readiness"] == "unverified"
+
+
+def test_qualify_without_benchmarks_leaves_level_unqualified(tmp_path, lib, resolver):
+    from pcb_leaching.cosmotherm.qualify import load_policy, qualify
+
+    _c, _r, _rows, run_dir = _run(tmp_path, lib, resolver, "clean")
+    files = _files(tmp_path)
+    readiness = {
+        "BP_TZVP": {
+            sid: {"cosmo_file": f.path.name, "cosmo_sha256": f.sha256, "readiness": "unverified"}
+            for sid, f in files["BP_TZVP"].items()
+        }
+    }
+    with Manifest(run_dir / "manifest.sqlite") as m:
+        doc = qualify(
+            run_dir=run_dir,
+            manifest=m,
+            lib=lib,
+            run_name="t",
+            registry=REG,
+            policy=load_policy(),
+            readiness=readiness,
+            ctd={"BP_TZVP": "BP_TZVP_26.ctd"},
+            ctd_sha256={"BP_TZVP": "y"},
+            library_dir=tmp_path / "library",
+        )
+    assert not doc["levels"]["BP_TZVP"]["qualified"]
+    assert all(v["status"] == "unverified" for v in doc["entries"]["BP_TZVP"].values())

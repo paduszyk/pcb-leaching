@@ -22,6 +22,8 @@ licensefiles/
 # Generated runs, logs and large/proprietary outputs
 runs/
 library/cosmo/**
+# Compatibility matrix: derived from local native runs and the generated library.
+library/compatibility/
 library/structures/generated/
 # Harvested native evidence and the installed-library verification: derived from the local
 # TmoleX project and TURBOMOLE installation (vendor basis data, machine paths). Regenerate with

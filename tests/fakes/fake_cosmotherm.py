@@ -6,7 +6,8 @@ numbers are arbitrary: nothing here is a COSMO-RS result, and passing tests agai
 evidence that the parsers handle native 2026 files. The behavior is read from a file
 ``mode`` next to the executable (the runner passes a minimal environment):
 
-ok (default), error35, kcal, missing_tab, nonzero, tab_disagree, unfinished
+ok (default), clean (no synthetic warning), error35, kcal, missing_tab, nonzero,
+tab_disagree, unfinished
 """
 
 from __future__ import annotations
@@ -14,6 +15,13 @@ from __future__ import annotations
 import re
 import sys
 from pathlib import Path
+
+
+def val(name: str) -> float:
+    """Deterministic synthetic number per compound; a COSMObase reference "ref_x" gets the
+    same value as "x" so that benchmark comparisons pass."""
+    base = name.removeprefix("ref_")
+    return -(sum(ord(c) for c in base) % 50) / 10 - 1.0
 
 
 def main() -> int:
@@ -62,7 +70,7 @@ def main() -> int:
             nus = [int(v) for v in re.search(r"salt_n=\{([^}]*)\}", mix).group(1).split()]
             comp = dict(zip(names, nus, strict=True))
             native = "".join(f"{c}[{comp[c]}]" for c in sorted(comp))
-            solv = sum(k * (-1.0 * (compounds.index(c) + 1) - 0.01) for c, k in comp.items())
+            solv = sum(k * (val(c) - 0.01) for c, k in comp.items())
             tab += [
                 f" Property  job {n} : Solubility of salt {native} ;",
                 f" Settings  job {n} : T= {t:.2f} K ;",
@@ -80,19 +88,26 @@ def main() -> int:
             f" Settings  job {n} : T= {t:.2f} K ; (synthetic) ;",
             f" Units     job {n} : Energies in kJ/mol ; Area in nm^2 ;",
             " ",
-            "  Nr Compound mu log10(p) Area",
+            "  Nr Compound mu log10(p) Area Volume",
         ]
         for i, c in enumerate(compounds, start=1):
-            mu = -1.0 * i - 0.01 * n
+            mu = val(c) - 0.01 * n
             out += [
                 f" Compound:  {i}  ({c})",
                 f" Chemical potential of the compound in the mixture :  {mu:.5f} {unit}",
                 f" Free energy of molecule in mix (E_COSMO+dE+Mu)  :  {mu - 1000:.5f} {unit}",
             ]
             tab_mu = mu + (0.5 if mode == "tab_disagree" else 0.0)
-            tab.append(f"{i} {c} {tab_mu:.5f} NA {0.1 * i:.5f}")
+            tab.append(f"{i} {c} {tab_mu:.5f} NA {-0.1 * val(c):.5f} {-0.01 * val(c):.5f}")
         tab.append("")
-    out.append(" WARNING: synthetic warning for test purposes")
+    if mode != "clean":
+        out.append(" WARNING: synthetic warning for test purposes")
+    for i, c in enumerate(compounds, start=1):
+        if c.removeprefix("ref_").startswith(("cu", "ag", "sn")):
+            out.append(
+                f" Note: Elements with low quality parametrization detected in compound {i}"
+                " conformer 1"
+            )
     Path(f"{stem}.out").write_text("\n".join(out) + "\n")
     status = "running" if mode == "unfinished" else "finished"
     Path(f"{stem}_status.xml").write_text(
@@ -105,9 +120,9 @@ def main() -> int:
         Path(f"{stem}.tab").write_text("\n".join(tab) + "\n")
     if "sprf" in globals_:
         prf = []
-        for i, path in enumerate(paths, start=1):
+        for c, path in zip(compounds, paths, strict=True):
             prf.append(f"# Sigma profile (s [e/nm^2], p(s)) for {path}")
-            prf += [f"{-1 + 0.1 * k:10.3f}{10.0 * i / 21:10.3f}" for k in range(21)]
+            prf += [f"{-1 + 0.1 * k:10.3f}{-10.0 * val(c) / 21:10.3f}" for k in range(21)]
         Path(f"{stem}.prf").write_text("\n".join(prf) + "\n")
     if "spot" in globals_:
         t0 = float(re.search(r"tk=(\S+)", mixtures[0]).group(1))
