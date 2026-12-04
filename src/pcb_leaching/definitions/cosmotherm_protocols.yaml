@@ -196,6 +196,16 @@ cosmobase:
     for: formicacid_c0
     gly: glycine_c0
 
+# Protocol-equivalence tolerances for project vs COSMObase files of the same species, same
+# level and conditions (spec 5.5.4). Agreed with the user on 2026-12-04, after the first
+# benchmarks (observed: |dMu| <= 5e-5 kJ/mol, identical area and volume).
+benchmark_tolerances:
+  decided: "2026-12-04"
+  mu_abs_kj_mol: 0.01
+  area_rel: 0.005
+  volume_rel: 0.005
+  sigma_profile_l1_rel_area: 0.01  # sum |p_project - p_reference| / area
+
 # Warning/note lines seen in native output, by regular expression (case-insensitive). Anything
 # that matches none of these is "unclassified" and must be reviewed before qualification.
 # `effect` says which results the message can touch; `qualification` is the provisional

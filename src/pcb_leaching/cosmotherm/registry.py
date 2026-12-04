@@ -87,6 +87,14 @@ class WarningRule(_Strict):
     qualification: Literal["harmless", "decision_required", "error"]
 
 
+class BenchmarkTolerances(_Strict):
+    decided: str
+    mu_abs_kj_mol: float
+    area_rel: float
+    volume_rel: float
+    sigma_profile_l1_rel_area: float
+
+
 class RegistryFile(_Strict):
     schema_version: Literal[1]
     manual: Manual
@@ -96,6 +104,7 @@ class RegistryFile(_Strict):
     modes: dict[str, Mode]
     error_codes: ErrorCodes
     cosmobase: Cosmobase
+    benchmark_tolerances: BenchmarkTolerances | None = None
     warnings: list[WarningRule] = Field(default_factory=list)
     native_fixtures: list[NativeFixture] = Field(default_factory=list)
 

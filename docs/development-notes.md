@@ -45,8 +45,8 @@ are archived as redacted fixtures in `tests/fixtures/cosmotherm/2026/`.
 * **Benchmarks against COSMObase:** project water vs `h2o_c0` gives Mu(298.15 K) of
   15.21520 vs 15.21525 kJ/mol, with identical area and volume and E_COSMO within
   0.0012 kJ/mol. Project chloride vs `cl_anion_c0` gives −23.79477 kJ/mol for both. This is
-  strong protocol-equivalence evidence for H, O and Cl at BP_TZVP. The benchmark tolerances
-  are still to be set (proposal: see "Open decisions").
+  strong protocol-equivalence evidence for H, O and Cl at BP_TZVP. Both pass the agreed
+  tolerances (see "Open decisions", item 2).
 * **Activity coefficients:** ions print ln γ = 0 (reference: infinite dilution), as the manual
   says. Neutral values are real, e.g. ln γ(mal) = −3.24 and ln γ(cu2_2_cl) = 4.33 in s02.
 * **Native salt screening:** `mu(solv)` equals Σ ν_i Mu_i from the affinity job of the same
@@ -83,10 +83,11 @@ are archived as redacted fixtures in `tests/fixtures/cosmotherm/2026/`.
        same level), and attach the parameter caveat to every metal result;
    (c) per metal, after comparing BP_TZVP and FINE trends.
    Nothing is marked `validated` until this is decided.
-2. **Benchmark tolerances** for protocol equivalence with COSMObase (same species, project vs
-   reference file). Proposal: |ΔMu| ≤ 0.01 kJ/mol, relative area and volume difference ≤ 0.5%,
-   and σ-profile L1 difference ≤ 1% of the area. The observed differences are ≤ 5e-5 kJ/mol
-   and 0.
+2. **Benchmark tolerances: decided 2026-12-04.** For protocol equivalence with COSMObase
+   (same species, project vs reference file, same level and conditions): |ΔMu| ≤ 0.01 kJ/mol,
+   relative area and volume difference ≤ 0.5%, and σ-profile L1 difference ≤ 1% of the area.
+   They are in the registry (`benchmark_tolerances`). `benchmarks.csv` now carries a verdict
+   per species and level. The observed differences are ≤ 5e-5 kJ/mol, 0 and 0.
 
 ### Sources read for this milestone
 

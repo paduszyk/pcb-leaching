@@ -571,3 +571,27 @@ def test_native_pot_and_message_rules():
         out = parse_out(FIX / name / "job.out")
         for line in out.warnings + out.notes:
             assert classify_message(REG, line) is not None, (name, line)
+
+
+def test_native_benchmark_cl_passes_agreed_tolerances():
+    from pcb_leaching.cosmotherm.extract import _judge_benchmarks, _profiles, _tab_props
+
+    d = FIX / "benchmark_cl_bp_tzvp"
+    meta = json.loads((d / "metadata.json").read_text())
+    profiles, problem = _profiles(d, meta, "b", "diagnostic")
+    assert problem is None
+    (mix,) = parse_out(d / "job.out").mixtures
+    bench = [
+        {
+            "job_id": "b",
+            "species_id": "cl",
+            "level": "BP_TZVP",
+            "delta_kj_mol": mix.mu["cl"][0] - mix.mu["ref_cl"][0],
+        }
+    ]
+    _judge_benchmarks(bench, {"b": _tab_props(d / "job.tab")}, profiles, REG)
+    assert bench[0]["verdict"] == "pass"
+    assert bench[0]["sigma_profile_l1_rel_area"] < 0.01
+    bench[0]["delta_kj_mol"] = 0.02
+    _judge_benchmarks(bench, {"b": _tab_props(d / "job.tab")}, profiles, REG)
+    assert bench[0]["verdict"] == "fail: mu"

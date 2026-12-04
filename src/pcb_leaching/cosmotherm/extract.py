@@ -100,17 +100,25 @@ def read_prf(path: Path) -> dict[str, list[tuple[float, float]]]:
     return sections
 
 
-def _tab_area_nm2(tab_path: Path) -> dict[str, float]:
-    out: dict[str, float] = {}
+def _tab_props(tab_path: Path) -> dict[str, dict[str, float | None]]:
+    """Area (nm^2) and Volume (nm^3) per compound from the native ctab table."""
+    out: dict[str, dict[str, float | None]] = {}
     if not tab_path.is_file():
         return out
     for b in parse_tab(tab_path).blocks:
         if "compound properties" in b.meta.get("property", "").lower() and "Area" in b.header:
             ci, ai = b.column("Compound"), b.column("Area")
+            vi = b.column("Volume") if "Volume" in b.header else None
             for row in b.rows:
-                if row[ai].value is not None:
-                    out[row[ci].text] = row[ai].value
+                out[row[ci].text] = {
+                    "area": row[ai].value,
+                    "volume": row[vi].value if vi is not None else None,
+                }
     return out
+
+
+def _tab_area_nm2(tab_path: Path) -> dict[str, float]:
+    return {c: v["area"] for c, v in _tab_props(tab_path).items() if v["area"] is not None}
 
 
 def scope_of(meta: dict) -> str:
@@ -237,6 +245,7 @@ def extract(
     pot_rows: list[dict] = []
     messages: list[dict] = []
     adapter_problems: list[dict] = []
+    bench_props: dict[str, dict] = {}
     for j in jobs:
         if j.status != "completed":
             failures.append(
@@ -247,6 +256,8 @@ def extract(
         meta.setdefault("kind", j.kind)
         adir = run_dir / j.result["attempt_dir"]
         messages.extend(_messages(adir, meta, j.job_id, registry))
+        if j.kind == "benchmark":
+            bench_props[j.job_id] = _tab_props(adir / "job.tab")
         try:
             if j.kind == "gamma":
                 gamma_rows.extend(_gamma(adir, meta, j.job_id, lib))
@@ -322,6 +333,7 @@ def extract(
     out_dir = run_dir / "cosmo-rs" / "extracted"
     _write(out_dir / "chemical_potentials.csv", mu_rows)
     transfer, effects, bench = _derived(mu_rows)
+    _judge_benchmarks(bench, bench_props, profiles, registry)
     _write(out_dir / "transfer_gibbs_energies.csv", transfer)
     _write(out_dir / "composition_effects.csv", effects)
     _write(out_dir / "benchmarks.csv", bench)
@@ -339,7 +351,7 @@ def extract(
         "chemical_potentials": len(mu_rows),
         "transfer": len(transfer),
         "composition_effects": len(effects),
-        "benchmarks": len(bench),
+        "benchmarks": {r["species_id"] + "@" + r["level"]: r["verdict"] for r in bench},
         "failures": len(failures),
         "sigma_profiles": len({(r["job_id"], r["compound"]) for r in profiles}),
         "sigma_profile_problems": profile_problems,
@@ -453,7 +465,7 @@ def _derived(rows: list[dict]) -> tuple[list[dict], list[dict], list[dict]]:
                     "mu_project_kj_mol": p["value"],
                     "mu_cosmobase_kj_mol": q["value"],
                     "delta_kj_mol": p["value"] - q["value"],
-                    "comparison": "different geometries possible; tolerance not yet set",
+                    "comparison": "protocol equivalence, project vs COSMObase file",
                 }
             )
     return transfer, effects, bench
@@ -630,3 +642,57 @@ def _count_messages(rows: list[dict]) -> dict:
         k: {"qualification": v["qualification"], "compounds": sorted(v["compounds"])}
         for k, v in sorted(out.items())
     }
+
+
+def _judge_benchmarks(
+    bench: list[dict], props: dict[str, dict], profiles: list[dict], registry: CosmothermRegistry
+) -> None:
+    tol = registry.data.benchmark_tolerances
+    prof: dict[tuple[str, str], dict[float, float]] = {}
+    for r in profiles:
+        prof.setdefault((r["job_id"], r["compound"]), {})[r["sigma_e_per_nm2"]] = r[
+            "p_area_A2_per_bin"
+        ]
+    for b in bench:
+        sid, jid = b["species_id"], b["job_id"]
+        pp, rp = props.get(jid, {}).get(sid, {}), props.get(jid, {}).get(f"ref_{sid}", {})
+        checks: dict[str, bool | None] = {}
+
+        def rel(a, c):
+            return None if a is None or c is None or c == 0 else abs(a - c) / abs(c)
+
+        b["area_rel_diff"] = rel(pp.get("area"), rp.get("area"))
+        b["volume_rel_diff"] = rel(pp.get("volume"), rp.get("volume"))
+        p1, p2 = prof.get((jid, sid)), prof.get((jid, f"ref_{sid}"))
+        if p1 and p2 and set(p1) == set(p2) and rp.get("area"):
+            b["sigma_profile_l1_rel_area"] = sum(abs(p1[k] - p2[k]) for k in p1) / (
+                100 * rp["area"]
+            )
+        else:
+            b["sigma_profile_l1_rel_area"] = None
+        if tol is None:
+            b["verdict"] = "no tolerances set"
+            continue
+        checks["mu"] = abs(b["delta_kj_mol"]) <= tol.mu_abs_kj_mol
+        checks["area"] = None if b["area_rel_diff"] is None else b["area_rel_diff"] <= tol.area_rel
+        checks["volume"] = (
+            None if b["volume_rel_diff"] is None else b["volume_rel_diff"] <= tol.volume_rel
+        )
+        checks["sigma_profile"] = (
+            None
+            if b["sigma_profile_l1_rel_area"] is None
+            else b["sigma_profile_l1_rel_area"] <= tol.sigma_profile_l1_rel_area
+        )
+        missing = [k for k, v in checks.items() if v is None]
+        failed = [k for k, v in checks.items() if v is False]
+        b["tolerances"] = (
+            f"|dMu|<={tol.mu_abs_kj_mol} kJ/mol; area,volume rel<={tol.area_rel},"
+            f"{tol.volume_rel}; sigma L1/area<={tol.sigma_profile_l1_rel_area} ({tol.decided})"
+        )
+        b["verdict"] = (
+            f"fail: {','.join(failed)}"
+            if failed
+            else f"incomplete: {','.join(missing)}"
+            if missing
+            else "pass"
+        )
