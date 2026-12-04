@@ -1,17 +1,26 @@
 # Development notes
 
-## Milestone 2: solvent compositions and COSMOtherm pilot (started 2026-12-03)
+## Milestone 2: solvent compositions and COSMOtherm pilot (2026-12-03 to 2026-12-04)
 
-### Gate summary
+### Gate summary: **passed 2026-12-04** for BP_TZVP; FINE and BP_SVP_AM1 blocked
 
-| Gate item | Status | Evidence |
+| Gate item (spec 15, Milestone 2) | Status | Evidence |
 |---|---|---|
-| Milestone 1 gate | **passed 2026-12-04** | Both four-coordinate mixed chloride–water complexes are valid and published at BP_TZVP and BP_TZVPD_FINE (see Milestone 1, "Gate run") |
-| Recipe materialization, reference media, A/B/C variants | **done** | `compositions/variants.py`. A = dry (crystal water excluded); B = wet recipe without H₂O₂, per mole ChCl, crystal water included; C = the reported composition. S03: A blocked, B/C keep the chosen scenario. Pure water at each formulation temperature |
-| Native protocol registry | **from the manual, untested** | `definitions/cosmotherm_protocols.yaml`, with page references (see `calculation-protocols.md`) |
-| Input builder, planner, runner, .out/.tab readers, extraction | **implemented; .out, ctab and .prf checked against a native output** | 180 unit tests. The first native fixture is `tests/fixtures/cosmotherm/2026/probe_wat_bp_tzvp`. The gamma, salt and .pot readers are still pending Nothing has been checked against native COSMOtherm output |
-| Native reference benchmarks and species probes (spec 5.5.4) | **BP_TZVP done; FINE pending** | All 28 BP_TZVP jobs completed (see "BP_TZVP pilot set"). Benchmarks for water and chloride agree with COSMObase. Metal qualification needs a decision |
-| Gate (complete input → run → TAB → table → report path) | **open** | Needs a native run, then adapters for the gamma/salt/σ tables, tolerances and the `library qualify` decision |
+| Milestone 1 gate | **passed** | Mixed chloride–water complexes valid at both levels (Milestone 1, "Gate run") |
+| Recipes, reference media, A/B/C variants | **done** | `compositions/variants.py`; pure water at each formulation temperature; S03 A blocked |
+| Native protocol registry | **done** | `definitions/cosmotherm_protocols.yaml`: manual pages, native fixtures, warning rules, benchmark tolerances |
+| Builder, planner, runner, parsers | **done; checked against native output** | 190 unit tests; 8 redacted native fixtures in `tests/fixtures/cosmotherm/2026/` |
+| Validation matrix | **done** | Neutral solute (wat, h2o2, mal), positive metal species (cu2, cu2_1_cl_3_wat, cu2_6_wat), negative complexes (cu2_4_cl, cu2_3_cl_1_wat, ag1_2_cl, sn4_6_cl), neutral complexes (cu2_2_cl, sn4_4_cl); dry, hydrated and peroxide-containing s02 media; shared-counterion salts; pure water reference |
+| Chemical potentials, IDAC/activities, salt normalization, transfer, σ-profiles, σ-potentials | **done** | .out and .tab agree (176/176); IDAC for neutral species only (ions 0 by construction); native salt `mu(solv)` = Σ ν·Mu (56/56), per formula unit; σ-profile Σp = area |
+| Reference benchmarks (spec 5.5.4) | **BP_TZVP pass; FINE fail** | wat ΔMu −5e-5, cl 0 at BP_TZVP; FINE −0.012 and +0.216 kJ/mol (fine-cavity segment differences) |
+| Species probes and compatibility matrix | **done** | `library qualify pilot`: 14 BP_TZVP files validated (metals: `relative_same_species`); FINE files unverified |
+| Production gate enforced | **done** | `cosmo-rs plan pilot --purpose production`: 28 BP_TZVP jobs ready; all 28 FINE jobs and the file-less `cu2_2_cl_4_wat` probes blocked; the gate is re-checked with file and CTD hashes before execution |
+| Complete path input → run → TAB → table → report | **done** | `runs/pilot/reports/summary.md` |
+| Blocked protocols and uncertain conventions documented | **done** | BP_SVP_AM1 (Milestone 1), BP_TZVPD_FINE (benchmarks), shared-ion salt convention stated, single-ion values marked convention dependent |
+
+Carried into Milestone 3: compositions are provisional (100 g basis) until the wt% basis is
+confirmed; the FINE mismatch questions for BIOVIA; metal rankings need robustness checks
+across species forms (level sensitivity, see "First qualification result").
 
 ### First native COSMOtherm run (2026-12-04)
 

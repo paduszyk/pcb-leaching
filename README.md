@@ -4,13 +4,11 @@ Computational screening of choline chloride–organic acid deep eutectic solvent
 metal leaching from printed circuit boards. COSMO files come from **TURBOMOLE** only, and
 COSMO-RS thermodynamics come from **BIOVIA COSMOtherm 2026**. COSMOconf is not used.
 
-> **Status: Milestone 1 gate passed (2026-12-04); Milestone 2 (COSMOtherm pilot) software in
-> progress.** The TURBOMOLE pipeline has produced and published COSMO files for 14 pilot species
-> (readiness `unverified`). The COSMOtherm side (protocol registry from the 2026 manual, input
-> builder, planner with the compatibility gate, runner, .out/.tab readers, extraction) is
-> implemented and tested against a synthetic stand-in only; COSMOtherm has not been run yet.
-> Published files stay `unverified` until native qualification. See
-> [`docs/development-notes.md`](docs/development-notes.md) and
+> **Status: Milestone 2 gate passed (2026-12-04) for BP_TZVP.** 14 pilot COSMO files are
+> validated against the native COSMOtherm 2026 evidence: solvent components with full scope,
+> Cu/Ag/Sn species for relative same-species screening only. BP_TZVPD_FINE does not reproduce
+> the COSMObase reference and stays unqualified; BP_SVP_AM1 is blocked. All pilot results are
+> diagnostic. See [`docs/development-notes.md`](docs/development-notes.md) and
 > [`docs/calculation-protocols.md`](docs/calculation-protocols.md).
 
 ## What is implemented
