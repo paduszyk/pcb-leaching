@@ -6,10 +6,10 @@
 
 | Gate item | Status | Evidence |
 |---|---|---|
-| Milestone 1 gate | **open** | The 4-coordinate mixed complexes (`cu2_3_cl_1_wat`, `cu2_1_cl_3_wat`, commit `64ef08f`) have not been run yet. `runs/pilot` still holds the 36-job run with 26 valid jobs |
+| Milestone 1 gate | **passed 2026-12-04** | Both four-coordinate mixed chloride–water complexes are valid and published at BP_TZVP and BP_TZVPD_FINE (see Milestone 1, "Gate run") |
 | Recipe materialization, reference media, A/B/C variants | **done** | `compositions/variants.py`. A = dry (crystal water excluded); B = wet recipe without H₂O₂, per mole ChCl, crystal water included; C = the reported composition. S03: A blocked, B/C keep the chosen scenario. Pure water at each formulation temperature |
 | Native protocol registry | **from the manual, untested** | `definitions/cosmotherm_protocols.yaml`, with page references (see `calculation-protocols.md`) |
-| Input builder, planner, runner, .out/.tab readers, extraction | **implemented; synthetic stand-in only** | 175 unit tests (28 new). Nothing has been checked against native COSMOtherm output |
+| Input builder, planner, runner, .out/.tab readers, extraction | **implemented; synthetic stand-in only** | 176 unit tests (29 new), also passing on the reference Mac (Python 3.12.16). Nothing has been checked against native COSMOtherm output |
 | Native reference benchmarks and species probes (spec 5.5.4) | **not run** | Probe and COSMObase benchmark jobs are planned; they need the Mac |
 | Gate (complete input → run → TAB → table → report path) | **open** | Needs a native run, then adapters for the gamma/salt/σ tables, tolerances and the `library qualify` decision |
 
@@ -69,7 +69,7 @@
 
 ### Commands to run on the reference Mac
 
-First close the Milestone 1 gate (TURBOMOLE; this starts licensed programs):
+The Milestone 1 gate is closed (2026-12-04). For reference, it was closed with these commands:
 
 ```bash
 cd "$HOME/Projects/pcb-leaching"
@@ -108,13 +108,36 @@ criteria.
 | TURBOMOLE protocol | **reproduced from native evidence** | Vendor TmoleX 2026 templates plus 126 native job directories harvested from the reference TmoleX project. The generated `control` matches **57/57** comparable native reference controls (`turbomole verify-inputs`) |
 | Native input preparation, execution, validation | **implemented; first native pilot run** | plan → prepare → run (attempts, manifest, timeouts, in-run retries with SCF rescue and geometry restart, dependencies) → validate → collect/publish/withdraw. 147 unit tests (fake TURBOMOLE) |
 | COSMO library publication | **implemented** | `library/cosmo/<LEVEL>/<species>.cosmo` plus manifest with full provenance; readiness `unverified` |
-| Native pilot run | **rerun pending (user's Mac)** | First run 2026-12-03: 25/36 jobs valid, archived in `runs/_archive/2026-12-03_pilot-first-run/` after the fixes below. A clean rerun with the fixed pipeline closes the gate |
+| Native pilot run | **done; gate passed 2026-12-04** | 44 jobs: 34 valid, 5 invalid, 5 blocked. The failures are the four `cu2_2_cl_4_wat` candidates (a documented failure case) and the linear `cu2_2_cl` seed (SCF; not needed, because the bent seed relaxes to linear). 14 species published at both levels. First run (2026-12-03, 25/36 valid) archived in `runs/_archive/2026-12-03_pilot-first-run/` |
 | Evidence for H, C, N, O, Cl, Na | **available** | From the verified installed basis library (`turbomole verify-library`); water, H₂O₂, choline, malonic acid and Cl⁻ ran natively |
 | BP_SVP_AM1 | **blocked** | reasons in `calculation-protocols.md` |
 
-The gate ("representative valid files per tested species class") needs the clean pilot rerun
-on the reference Mac. COSMOtherm (x86_64 Mach-O, runs under Rosetta, installed 2026-12-03) has
-not been started yet; that belongs to Milestone 2.
+The gate ("representative valid files per tested species class") passed on 2026-12-04: every
+tested class now has a valid file, including the mixed chloride–water class. All published files
+stay `unverified` until COSMOtherm qualification (Milestone 2).
+
+### Gate run (2026-12-04, reference Mac, branch `feature/milestone-2-cosmotherm`)
+
+* `turbomole prepare pilot`: 44 stage jobs, of which 26 were reused unchanged and 18 were new
+  (the two mixed complexes and their FINE single points, plus the previously failed `cu2_2_cl_4_wat` and linear `cu2_2_cl` jobs).
+* The run with 4 workers took 6 min 41 s for 13 jobs: 8 completed and 5 blocked. A
+  `--retry-failed` run (about 20 min; the first attempt was interrupted with Ctrl-C and
+  recorded as interrupted) did not change the `cu2_2_cl_4_wat` result.
+* **`cu2_1_cl_3_wat` [CuCl(H₂O)₃]⁺:** published as `sqpl_m2`. The near-square-planar
+  geometry has trans angles of 179° and 173°, Cu–Cl 2.23 Å and Cu–O 2.00–2.01 Å. The `dtd` seed
+  also relaxed to square planar, 1.9 kJ/mol higher (TZVP) and 1.8 kJ/mol higher (FINE); this
+  is a different local minimum, most likely a different water orientation.
+* **`cu2_3_cl_1_wat` [CuCl₃(H₂O)]⁻:** published as `sqpl_m2`. Both seeds reached the same
+  structure (ΔE 0.0 kJ/mol), a flattened tetrahedron with trans angles of 155° and 155°,
+  Cu–Cl 2.26–2.29 Å and Cu–O 2.07 Å. This is the geometry expected for Cu(II) between Td and
+  D4h. The validator labels it `hemi4` ("coordination polyhedron changed ... to hemi4"); that
+  label is a classifier limitation (no flattened-tetrahedron template), not a ligand loss.
+  Composition and donor count are retained. Adding a flattened-tetrahedral reference to the
+  classifier is a follow-up.
+* **`cu2_2_cl_4_wat`:** unchanged. One water dissociates (3.8–4.0 Å) or the SCF fails, so
+  there is still no stable six-coordinate minimum at BP/def-TZVP COSMO. Expect the same for
+  `cu2_1_cl_5_wat` in the Milestone 3 coverage plan.
+* `library readiness` lists metal_chloride_water_complexes `unverified=2` at both levels.
 
 ### Findings from the native evidence
 

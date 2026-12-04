@@ -4,8 +4,8 @@ Computational screening of choline chloride–organic acid deep eutectic solvent
 metal leaching from printed circuit boards. COSMO files come from **TURBOMOLE** only, and
 COSMO-RS thermodynamics come from **BIOVIA COSMOtherm 2026**. COSMOconf is not used.
 
-> **Status: Milestone 2 (COSMOtherm pilot) software in progress; Milestone 1 gate run
-> pending.** The TURBOMOLE pipeline has produced and published COSMO files for 12 pilot species
+> **Status: Milestone 1 gate passed (2026-12-04); Milestone 2 (COSMOtherm pilot) software in
+> progress.** The TURBOMOLE pipeline has produced and published COSMO files for 14 pilot species
 > (readiness `unverified`). The COSMOtherm side (protocol registry from the 2026 manual, input
 > builder, planner with the compatibility gate, runner, .out/.tab readers, extraction) is
 > implemented and tested against a synthetic stand-in only; COSMOtherm has not been run yet.
