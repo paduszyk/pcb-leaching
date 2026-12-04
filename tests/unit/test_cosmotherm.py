@@ -682,6 +682,11 @@ def test_qualify_applies_benchmarks_messages_and_policy(tmp_path, lib, resolver)
     assert e["cu2"]["modes"]["salt"][0] == "validated"
     assert e["mal"]["modes"]["idac"][0] == "validated"
     assert e["mal"]["modes"]["salt"][0] == "unsupported"
+    # A message repeated in every job that names the species is recorded once.
+    for ent in e.values():
+        assert len(ent["notes"]) == len(set(ent["notes"]))
+        assert len(ent["reasons"]) == len(set(ent["reasons"]))
+    assert e["cu2"]["notes"].count("metal_low_quality_parameters -> relative_same_species") == 1
     rows = (tmp_path / "library" / "compatibility" / "compatibility.csv").read_text()
     assert "relative_same_species" in rows
     # Overlay: validated only for the same bytes.
@@ -751,3 +756,28 @@ def test_cli_plan_purpose_override(tmp_path):
     )
     assert r.exit_code == 0, r.output
     assert json.loads(r.output)["purpose"] == "production"
+
+
+def test_perce_kekule_message_is_classified_and_covered_by_policy():
+    from pcb_leaching.cosmotherm.qualify import load_policy
+    from pcb_leaching.cosmotherm.registry import classify_message, load_cosmotherm_registry
+
+    rule = classify_message(
+        load_cosmotherm_registry(), "COSMOperce WARNING: no kekule structure found: al3_x !"
+    )
+    assert rule is not None and rule.id == "perce_no_kekule_structure"
+    assert load_policy().data.message_rules[rule.id]["BP_TZVP"] == "not_used_at_level"
+
+
+def test_au_radius_note_is_classified_but_held():
+    from pcb_leaching.cosmotherm.qualify import load_policy
+    from pcb_leaching.cosmotherm.registry import classify_message, load_cosmotherm_registry
+
+    rule = classify_message(
+        load_cosmotherm_registry(),
+        "Note: Radius for Element Au in compound 10 conformer 1 differs from the default "
+        "COSMOradius.",
+    )
+    assert rule is not None and rule.id == "cosmo_radius_differs_from_default"
+    # No policy entry: affected files stay unverified (held until BIOVIA answers).
+    assert rule.id not in load_policy().data.message_rules

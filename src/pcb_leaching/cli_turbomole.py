@@ -544,10 +544,24 @@ def _missing_medium_components(cfg, lib: Library, selected: set[str]) -> tuple[d
     return {s: m for s, m in needed.items() if s not in selected}, notes
 
 
-def _plan_estimate(app: AppContext, lib: Library, plan, source: str):
+def _estimate_sources(app: AppContext, run: str, sources: tuple[str, ...]) -> list[Path]:
+    """Manifests whose measured attempts feed the estimate: the named runs, or by default
+    every other run of the project that has a manifest."""
+    if sources:
+        return [_run_dir(app, s) / "manifest.sqlite" for s in sources if s]
+    runs_root = _run_dir(app, run).parent
+    if not runs_root.is_dir():
+        return []
+    return sorted(
+        d / "manifest.sqlite"
+        for d in runs_root.iterdir()
+        if d.is_dir() and d.name != run and (d / "manifest.sqlite").is_file()
+    )
+
+
+def _plan_estimate(app: AppContext, lib: Library, plan, manifest: list[Path]):
     from pcb_leaching.turbomole.estimate import estimate
 
-    manifest = _run_dir(app, source) / "manifest.sqlite"
     by_stage: dict[str, list[tuple[str, str]]] = {}
     for j in plan.jobs.values():
         by_stage.setdefault(j.stage.key, []).append((j.species_id, j.candidate_id))
@@ -559,7 +573,9 @@ def _print_estimates(estimates, workers: int) -> None:
 
     for e in estimates:
         t = e.totals()
-        click.echo(f"\ncost estimate {e.stage} from measured attempts in {e.source}:")
+        click.echo(f"\ncost estimate {e.stage} from measured attempts in:")
+        for src in e.source.split(", "):
+            click.echo(f"  {src}")
         if not any(c.observations for c in e.classes.values()):
             click.echo("  no measured attempts for this stage; no estimate")
             continue
@@ -611,7 +627,7 @@ def _print_estimates(estimates, workers: int) -> None:
             )
         if e.already_completed:
             click.echo(
-                f"  {len(e.already_completed)} candidate(s) already completed in the source run "
+                f"  {len(e.already_completed)} candidate(s) already completed in a source run "
                 "(not reused across runs; they are recalculated)"
             )
 
@@ -623,9 +639,9 @@ def _print_estimates(estimates, workers: int) -> None:
 @click.option("--strict", is_flag=True, help="Exit nonzero if any job is blocked.")
 @click.option(
     "--estimate-from",
-    default="pilot",
-    show_default=True,
-    help="Run whose measured attempts give the cost estimate ('' to skip).",
+    multiple=True,
+    help="Run(s) whose measured attempts give the cost estimate (repeatable; default: every "
+    "other run with a manifest; '' to skip).",
 )
 @click.pass_obj
 @_run_safely
@@ -642,7 +658,9 @@ def turbomole_plan(
     missing, notes = ({}, [])
     if not (species or collection):
         missing, notes = _missing_medium_components(cfg, lib, selected)
-    estimates = _plan_estimate(app, lib, plan, estimate_from) if estimate_from else []
+    skip = estimate_from == ("",)
+    sources = [] if skip else _estimate_sources(app, run, estimate_from)
+    estimates = _plan_estimate(app, lib, plan, sources) if sources else []
     if as_json:
         _print_plan(
             plan,

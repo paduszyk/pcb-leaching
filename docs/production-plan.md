@@ -60,60 +60,58 @@ one salt-screening job per usable medium (3 × 13 = 39). The pilot ran 56 jobs i
 2 minutes, so COSMOtherm cost is negligible either way. A unit test keeps the species and
 media of the two configurations identical.
 
-## Cost estimate (from the pilot, not from theory)
+## Cost estimate (from both pilots, not from theory)
 
-`pcb-leaching turbomole plan initial-screening` now prints this estimate from the measured
-attempts in `runs/pilot/manifest.sqlite`. Candidates are grouped by a definition-based class
-(monatomic; molecule by atom count; metal complex by coordination number and ligand set).
-Times are sequential wall time of one job on the reference Mac.
+`pcb-leaching turbomole plan initial-screening` prints this estimate from the measured
+attempts of every other run (pilot and pilot2). Candidates are grouped by a definition-based
+class (monatomic; molecule by atom count; metal complex by coordination number and ligand
+set). Times are wall time of one job on the reference Mac.
 
-| Class | Candidates | Pilot ok/failed | Pilot median (range) |
+| Class | Candidates | Pilot ok/failed | Last attempt, median (range) |
 |---|---:|---|---|
-| metal CN6 Cl+H₂O | 53 | 0/4 | **none completed** (4 Cu jobs, 2.6 h spent) |
-| metal CN2 Cl | 20 | 2/1 | 19 s (6–32 s) |
-| metal CN4 Cl | 19 | 3/0 | 17 s (14–34 s) |
+| metal CN6 Cl+H₂O | 53 | 10/4 | 8.1 min (14 s – 26 min); the 4 failures are Cu(II) |
+| metal CN2 Cl | 20 | 3/1 | 11 s (6–32 s) |
+| metal CN4 Cl | 19 | 11/2 | 20 s (9 s – 2.7 min) |
 | metal CN3 Cl | 16 | — | proxy CN2 Cl |
 | metal CN4 Cl+H₂O | 16 | 4/0 | 4.5 min (1.8–6.5 min) |
-| monatomic | 14 | 2/0 | < 1 s |
+| monatomic | 14 | 4/0 | < 1 s |
 | metal CN6 H₂O | 12 | 1/0 | 1.9 min |
-| metal CN4 H₂O | 7 | — | proxy CN4 Cl+H₂O |
-| molecules | 9 | 4/0 | 3 s – 13 min (choline) |
-| other small metal classes | 12 | 1/0 | proxies |
+| molecules | 10 | 10/0 | 3 s – 17 min (choline) |
+| other small metal classes | 19 | 1/0 | proxies |
 
-* Measured classes (91 candidates): median 2.1 h, upper 2.8 h; with 4 workers about
-  30–45 min if jobs do not compete for cores.
-* Proxy classes (34 candidates, nearest measured class by atom count): median 45 min, upper
-  66 min.
-* **Not estimable: the 53 six-coordinate mixed chloride–water candidates.** Every pilot
-  attempt of this class (Cu(II), `cu2_2_cl_4_wat`) failed after 10–25 min with an axial water
-  leaving. Their cost and success rate for Fe, Ni, Al, Sn and Pb are unknown; this class is
-  the main cost and schedule risk of the run.
+* Measured classes (145 candidates): median 9.3 h sequential, **18.2 h with retries as
+  observed**, upper 26.9 h. Proxy classes (34): 1.1–3.6 h.
+* With 4 workers: roughly 3–7 h wall time, if jobs do not compete for cores.
+* The six-coordinate mixed chloride–water class dominates; Fe(III) candidates (three spin
+  states, fac/mer) are the slowest (up to 26 min per attempt).
+* 39 candidates were already completed in the pilots. They are recalculated, because completed
+  jobs are not reused across runs (about 3–4 h of the sequential total).
 
-So, excluding the CN6 mixed class, the TURBOMOLE part is about 3–4 CPU hours. The CN6 mixed
-class could add many hours if it behaves like the Cu pilot (several retries of ~20 min each).
+## Readiness gaps after the second pilot
 
-## Readiness gaps found while planning
-
-1. **Not yet run through COSMOtherm: Al, Au, Fe, Ni, Pb.** The qualification policy covers the
-   native messages seen for Cu, Ag and Sn. New metals can raise messages the policy does not
-   classify, and an unclassified message blocks qualification. The basis sets, ECPs and COSMO
-   radii for all eight metals are verified (`library-verification.json`).
-2. **Six-coordinate mixed complexes** (above): no completed example in any metal.
-3. Solvent components were missing from the run configuration (fixed). The TURBOMOLE plan now
-   checks that every constituent of every selected medium is in the species selection and
-   names the media that would be blocked otherwise.
+1. **Au cavity radius: held.** Au COSMO files use the TURBOMOLE vendor radius 2.223 Å; the
+   BP_TZVP CTD's default Au radius differs and is not documented. User decision 2026-12-04:
+   Au species (23 candidates) are calculated but held out of production until BIOVIA answers;
+   re-qualification can admit them later without new TURBOMOLE jobs.
+2. **COSMOperce "no kekule structure found": resolved**, `not_used_at_level` at BP_TZVP
+   (user decision 2026-12-04).
+3. Six-coordinate mixed complexes: **resolved** for Al, Fe and Ni; Cu(II) remains at risk.
+4. New metals through COSMOtherm: **done** for Al, Au, Fe, Ni, Pb; their messages match the
+   existing rules apart from items 1 and 2.
 
 ## Decisions (2026-12-04)
 
 1. **Composition basis: confirmed** by the user (100 g total-mass basis as above).
 2. **S03 scenario: `neutralization_zwitterion`**, `hmal` added to the species.
    `neutralization_neutral_glycine` remains available for a later sensitivity run.
-3. **Second pilot: approved** (`configs/pilot2.yaml`, below). Production still needs a
-   separate go-ahead after it.
+3. **Second pilot: approved and run** (`configs/pilot2.yaml`, below). Production still needs
+   a separate go-ahead.
+4. **Au held, COSMOperce message accepted, no cross-run reuse** (after pilot2; see
+   "Readiness gaps").
 
-## Second pilot (`pilot2`)
+## Second pilot (`pilot2`): run 2026-12-04
 
-BP_TZVP only, `purpose: qualification`, 16 species and 29 candidates:
+Results: development notes, "Second pilot results". BP_TZVP only, `purpose: qualification`, 16 species and 29 candidates:
 
 * medium constituents for s02 and S03: `wat`, `h2o2`, `mal`, `ch`, `cl`, `hmal`, `glyzw`, `na`
   (`hmal`, `glyzw` and `na` are new);
@@ -122,15 +120,9 @@ BP_TZVP only, `purpose: qualification`, 16 species and 29 candidates:
 * six-coordinate mixed complexes of metals other than Cu: `ni2_2_cl_4_wat`, `fe3_3_cl_3_wat`,
   `al3_2_cl_4_wat` (10 candidates: cis/trans, fac/mer, three Fe(III) spin states).
 
-Estimate: 19 candidates of measured classes take about 20 min sequentially; the 10 CN6
-candidates are unknown (about 20 min per attempt for Cu in pilot 1, so a few CPU hours in the
-worst case, about 1 h with 4 workers). COSMOtherm: 16 probes, 3 benchmarks and 3 jobs for each
-of 7 media, minutes.
-
-What it decides: whether the CN6 class converges for Fe, Ni and Al and how long it takes
-(this sets the production estimate); which native messages the new metals produce (the
-qualification policy may need new rules, which are a user decision); whether the S03 ions
-behave.
+It answered: the CN6 class converges for Al, Fe and Ni (1–26 min per attempt); the new metals
+raise the known messages plus two new ones (Au radius, COSMOperce kekule); the S03 ions
+`hmal`, `glyzw` and `na` validate, and Na passes its COSMObase benchmark.
 
 ```bash
 uv run pcb-leaching turbomole plan pilot2
@@ -146,8 +138,7 @@ uv run pcb-leaching report pilot2
 
 ## Recommended order
 
-1. The second pilot (above). Then re-run `turbomole plan initial-screening`: the estimate
-   picks up pilot2 with `--estimate-from pilot2`.
+1. Production go-ahead (both readiness gaps are settled; Au is held).
 2. Full TURBOMOLE run, cheap collections first (`--collection solvent_components`,
    `bare_metal_ions`, `metal_chloride_complexes`, `hydrated_metal_ions`), then
    `metal_chloride_water_complexes`. Completed jobs are kept, so each call runs only what is

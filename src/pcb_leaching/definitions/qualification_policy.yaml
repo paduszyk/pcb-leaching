@@ -26,5 +26,10 @@ message_rules:
     BP_TZVP: not_used_at_level
   perce_atom_wrong_charge:
     BP_TZVP: not_used_at_level
+  perce_no_kekule_structure:
+    BP_TZVP: not_used_at_level       # user decision 2026-12-04 (pilot2, al3_2_cl_4_wat)
+  # cosmo_radius_differs_from_default: deliberately no entry. User decision 2026-12-04: Au
+  # species stay unverified (held out of production) until BIOVIA states the BP_TZVP default
+  # Au COSMO radius; they are still calculated in TURBOMOLE so they can be re-qualified later.
   molar_refraction_defaults:
     BP_TZVP: not_used_at_level

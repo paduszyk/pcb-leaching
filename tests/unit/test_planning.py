@@ -150,3 +150,12 @@ def test_qualification_config_matches_production_config():
     assert prod.species == qual.species
     assert prod.solvents == qual.solvents
     assert "solvent_components" in prod.species.collections
+
+
+def test_estimate_pools_several_manifests(tmp_path, lib):
+    m1, m2 = tmp_path / "a.sqlite", tmp_path / "b.sqlite"
+    _manifest(m1, [(f"cu2_4_cl__td_m2__{STAGE}", "cu2_4_cl", "completed", [("completed", 10.0)])])
+    _manifest(m2, [(f"ni2_4_cl__td_m3__{STAGE}", "ni2_4_cl", "completed", [("completed", 30.0)])])
+    e = estimate(lib, [("fe3_4_cl", "td_m6")], STAGE, [m1, m2])
+    st = e.classes["metal CN4 Cl"].stats()
+    assert st["n"] == 2 and st["median_s"] == 20.0

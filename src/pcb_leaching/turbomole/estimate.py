@@ -219,10 +219,14 @@ def estimate(
     lib: Library,
     planned: list[tuple[str, str]],
     stage_key: str,
-    manifest_path: Path,
+    manifest_path: Path | list[Path],
 ) -> CostEstimate:
-    """Estimate ``planned`` (species, candidate) pairs of one stage from a measured manifest."""
-    obs = load_observations(manifest_path, stage_key)
+    """Estimate ``planned`` (species, candidate) pairs of one stage from measured manifests.
+
+    Several manifests (e.g. two pilots) are pooled; each job of each run is one observation.
+    """
+    paths = manifest_path if isinstance(manifest_path, list) else [manifest_path]
+    obs = [o for p in paths for o in load_observations(p, stage_key)]
     classes: dict[str, ClassEstimate] = {}
     for o in obs:
         sp = lib.species.get(o.species_id)
@@ -241,7 +245,7 @@ def estimate(
         c.atoms.append(sum(sp.elements.values()))
     done = {tuple(o.job_id.split("__", 2)[:2]) for o in obs if o.status == "completed"}
     already = sorted(f"{s}/{c}" for s, c in planned if (s, c) in done)
-    est = CostEstimate(stage_key, str(manifest_path), classes, already)
+    est = CostEstimate(stage_key, ", ".join(str(p) for p in paths), classes, already)
     est.assign_proxies()
     return est
 

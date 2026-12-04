@@ -184,6 +184,10 @@ def qualify(
                             notes.append(f"{rule} -> relative_same_species")
                         else:
                             notes.append(f"{rule} -> {treat}")
+            # One message usually appears in every job that names the species; keep each
+            # reason and note once, in first-seen order.
+            reasons = list(dict.fromkeys(reasons))
+            notes = list(dict.fromkeys(notes))
             charge = lib.species[sid].charge if sid in lib.species else None
             is_metal = bool(lib.species[sid].metal) if sid in lib.species else False
             kinds = {jid.split(".")[1] for jid in ev}
@@ -213,7 +217,7 @@ def qualify(
                         "property_mode": mode,
                         "status": mstatus,
                         "scope": scope if mstatus == "validated" else None,
-                        "reason": "; ".join(r for r in [*reasons, mreason] if r),
+                        "reason": "; ".join(dict.fromkeys(r for r in [*reasons, mreason] if r)),
                         "notes": "; ".join(notes),
                         "evidence_jobs": ";".join(sorted(ev)),
                         "run": run_name,

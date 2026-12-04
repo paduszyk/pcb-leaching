@@ -97,6 +97,68 @@ Plan and recommendations: `docs/production-plan.md`.
 * **Second pilot approved:** `configs/pilot2.yaml` (16 species, 29 candidates; see
   `docs/production-plan.md`). Not started: TURBOMOLE and COSMOtherm run only on the Mac.
 
+### Second pilot results (2026-12-04)
+
+`runs/pilot2`, BP_TZVP, purpose qualification. TURBOMOLE 27/29 candidates completed; COSMOtherm
+all 37 planned jobs completed (the three S03 A_dry jobs are blocked by design). Mu .out/.tab
+agree 135/135; salt reconstruction 30/30; benchmarks wat, cl and **na** (new) pass.
+
+* **Six-coordinate mixed complexes converge for Al, Fe and Ni** (10/10 candidates; two needed
+  one retry after `geometry_not_converged`). Times 1–26 min per attempt, Fe(III) slowest. The
+  pilot-1 failures are Cu(II)-specific (axial water loss).
+* **Two SCF failures**, both on candidates that lie far above the selected state:
+  `au3_4_cl` sqpl triplet and `ni2_4_cl` tetrahedral singlet (3 attempts each). The species are
+  covered by their other candidates.
+* **Selected states are high spin** wherever spin alternatives exist: `ni2_4_cl` td triplet
+  (square-planar singlet +38.9 kJ/mol), `fe3_4_cl` td sextet (quartet +105, doublet +155,
+  both spin-contaminated), `fe3_3_cl_3_wat` fac sextet (mer sextet +10.7). The cis isomers of
+  `ni2_2_cl_4_wat` (+80.6 for trans) and `al3_2_cl_4_wat` (+70.7 for trans) are strongly
+  favoured; likely intramolecular Cl···H–O(water) contacts in the isolated cluster, to keep in
+  mind when reading these species.
+* **Qualification:** 15 of 17 pilot-2 species validated (metals `relative_same_species`).
+  Two are blocked by unclassified native messages:
+  * `au3_4_cl`: "Radius for Element Au ... differs from the default COSMOradius". The project
+    file uses the TURBOMOLE vendor radius 2.223 Å (`radii.cosmo`, "some guess", the same value
+    TmoleX writes). Cu, Fe, Ni and Ag use the same 2.223 Å without this note, so the CTD's
+    default Au radius is different. This is a cavity-protocol question (spec 5.3, 5.5.3), not a
+    harmless note: **decision required**, after reading the CTD's Au radius.
+  * `al3_2_cl_4_wat`: "COSMOperce WARNING: no kekule structure found". COSMOperce does bond
+    perception for the dielectric/refraction estimate, which feeds only the FINE correction
+    (policy, decision 1). Provisional reading: not used at BP_TZVP, like the existing
+    COSMOperce rule: **decision required**.
+* **Messages for the new metals** match the existing rules: low-quality element parameters for
+  Al, Au, Fe, Ni, Pb and also **Na** (COSMObase's own `na_cation_c0` raises it too, so it is a
+  property of the CTD); COSMOperce for Au, Fe, Ni; molar-refraction defaults for Al, Na, Pb.
+* **`library qualify` replaces the matrix with one run's evidence.** After `qualify pilot2`,
+  the pilot-1 species read `unverified: probe missing` and FINE reads "benchmarks missing".
+  Nothing is lost (`qualify pilot` restores them) and production uses one qualification run
+  covering every species, but the matrix always reflects the last qualified run only.
+* **Rankings (diagnostic, 5 media at 353.15 K, s02 and S03):** Fe robust across its two forms;
+  Al and Ni not robust (the Ni dianion `ni2_4_cl` has positive transfer values, +4 to +11
+  kJ/mol, while the neutral `ni2_2_cl_4_wat` is favoured in every medium).
+* **Estimate:** `turbomole plan --estimate-from` is now repeatable and by default pools every
+  other run with a manifest. With both pilots: 145/179 candidates in measured classes, median
+  9.3 h sequential, 18.2 h with retries as observed, upper 26.9 h; proxies (34) 1.1–3.6 h.
+  With 4 workers roughly 3–7 h wall time. The CN6 Cl+H₂O class (53 candidates) now has 10
+  completions and dominates the cost. 39 candidates completed in the pilots would be
+  recalculated, because completed jobs are not reused across runs.
+
+### Decisions after the second pilot (2026-12-04)
+
+* **Au: held out of production** until BIOVIA states the BP_TZVP default Au COSMO radius (added
+  to the BIOVIA questions). Neither installed manual lists it: the reference manual (p. 258)
+  gives optimized radii for H, B, C, N, O, F, Al, Si, P, S, Cl, Zn, Ge, As, Se, Br, Sn, I, Pb
+  (our Al, Sn, Pb and organic values agree) and otherwise only the rule r_vdW × 1.17 with
+  Bondi/Mantina radii; the parameter file is not readable text and COSMObase has no BP_TZVP Au
+  compound. The note is now classified (`cosmo_radius_differs_from_default`) and deliberately
+  has no policy entry, so Au files stay `unverified` with a named reason and the production
+  gate excludes them. Au is still calculated in TURBOMOLE (23 candidates) and can be admitted
+  later by re-qualification, without new quantum chemistry, if BIOVIA confirms 2.223 Å.
+* **COSMOperce "no kekule structure found": `not_used_at_level` at BP_TZVP** (rule
+  `perce_no_kekule_structure`), like the other COSMOperce messages.
+* **No cross-run reuse** of completed jobs: the pilot candidates are recalculated in
+  production (about 3–4 h of sequential time).
+
 ## Milestone 2: solvent compositions and COSMOtherm pilot (2026-12-03 to 2026-12-04) — closed
 
 Closed on 2026-12-04: `feature/milestone-2-cosmotherm` was fast-forwarded into `main` at `ffbf847`.
@@ -236,7 +298,9 @@ section by section with the project files:
 not, so BP_TZVPD_FINE stays unqualified** and remains diagnostic and opt-in (spec 3.4, 5.5.1).
 Questions for BIOVIA support: which TURBOMOLE version generated COSMObase 2026 BP-TZVPD-FINE;
 whether `$BASE`-signed files are treated differently; whether FINE needs XYZ `.energy` files
-for ions to reproduce COSMObase.
+for ions to reproduce COSMObase. Added 2026-12-04 (pilot2): which COSMO radius
+`BP_TZVP_26.ctd` expects for Au, given that TmoleX/`radii.cosmo` writes 2.223 Å and COSMOtherm
+notes that this differs from its default (the manual lists no Au value).
 
 ### Open decisions (need the user)
 

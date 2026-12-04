@@ -224,6 +224,14 @@ warnings:
     pattern: "COSMOperce WARNING: single atom molecule has wrong charge"
     effect: same estimate, for a bare multivalent ion
     qualification: decision_required
+  - id: cosmo_radius_differs_from_default
+    pattern: "Radius for Element \\w+ in compound .* differs from the default COSMOradius"
+    effect: the COSMO cavity was built with a radius other than the parameter file's default for that element (seen for Au at BP_TZVP; the file uses the TURBOMOLE/TmoleX value 2.223 A)
+    qualification: decision_required
+  - id: perce_no_kekule_structure
+    pattern: "COSMOperce WARNING: no kekule structure found"
+    effect: COSMOperce bond perception for the same dielectric/refraction estimate (FINE RDC term); seen for al3_2_cl_4_wat (pilot2)
+    qualification: decision_required
   - id: molar_refraction_defaults
     pattern: "Molar refraction: Unparameterized elements treated by defaults"
     effect: refraction estimate (FINE RDC term)
