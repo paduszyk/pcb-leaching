@@ -44,6 +44,79 @@ def _deck(tmp_path, names=("wat", "cu2")):
     )
 
 
+# --- conformer sets (Milestone 5) ----------------------------------------------------------------
+
+
+def test_conformer_block_renders_native_brackets(tmp_path):
+    d = tmp_path / "conf"
+    deck = _deck(tmp_path, names=("wat",))
+    confs = (d / "mal_c0.cosmo", d / "mal_c1.cosmo", d / "mal_c2.cosmo")
+    deck.compounds.append(CompoundLine("mal", confs[0], confs))
+    lines = deck.render(REG).splitlines()
+    block = [ln for ln in lines if "mal_c" in ln]
+    assert len(block) == 3
+    assert "comp=mal" in block[0] and block[0].endswith(" [")
+    assert "comp=" not in block[1] and not block[1].endswith(("[", "]"))
+    assert block[2].endswith(" ]")
+    assert deck.index("mal") == 2  # the block is one compound
+    with pytest.raises(ConfigError):
+        CompoundLine("mal", d / "mal_c0.cosmo", (d / "mal_c0.cosmo",)).lines()
+
+
+def test_apply_conformer_sets(tmp_path):
+    from pcb_leaching.cosmotherm.planner import (
+        apply_conformer_sets,
+        conformer_set_sha256,
+    )
+
+    d = tmp_path / "library" / "conformers" / "BP_TZVP" / "mal"
+    d.mkdir(parents=True)
+    for k in (0, 1, 2, 10):
+        (d / f"mal_c{k}.cosmo").write_text(f"conformer {k}\n")
+    (d / "mal_c1.energy").write_text("gas\n")  # not a COSMO file
+    files = _files(tmp_path)
+    rel = "library/conformers/BP_TZVP/mal"
+    out = apply_conformer_sets(files, _run_cfg(conformer_sets={"mal": rel}), tmp_path)
+    f = out["BP_TZVP"]["mal"]
+    assert [p.name for p in f.conformers] == [f"mal_c{k}.cosmo" for k in (0, 1, 2, 10)]
+    assert f.path == f.conformers[0] and f.readiness == "unverified"
+    assert f.sha256 == conformer_set_sha256(f.conformers)
+    assert out["BP_TZVP"]["wat"] is files["BP_TZVP"]["wat"]  # others untouched
+    assert apply_conformer_sets(files, _run_cfg(), tmp_path) is files
+    with pytest.raises(ConfigError, match="qualification run"):
+        apply_conformer_sets(
+            files, _run_cfg("production", conformer_sets={"mal": rel}), tmp_path
+        )
+    with pytest.raises(ConfigError, match="fewer than two"):
+        apply_conformer_sets(files, _run_cfg(conformer_sets={"mal": "nowhere"}), tmp_path)
+
+
+def test_gate_rechecks_every_conformer(tmp_path):
+    from pcb_leaching.cosmotherm.runner import _gate_now
+
+    a, b = tmp_path / "mal_c0.cosmo", tmp_path / "mal_c1.cosmo"
+    a.write_text("a\n")
+    b.write_text("b\n")
+    meta = {
+        "level": "BP_TZVP",
+        "files": [
+            {
+                "species_id": "mal",
+                "path": str(a),
+                "sha256": "set digest",
+                "origin": "project",
+                "conformers": [
+                    {"path": str(a), "sha256": sha256_file(a)},
+                    {"path": str(b), "sha256": sha256_file(b)},
+                ],
+            }
+        ],
+    }
+    assert _gate_now(meta, "qualification", lambda lv, sid: "validated") is None
+    b.write_text("changed\n")
+    assert "mal_c1.cosmo changed" in _gate_now(meta, "qualification", lambda lv, sid: "validated")
+
+
 # --- registry and builder ----------------------------------------------------------------------
 
 

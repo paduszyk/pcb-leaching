@@ -103,7 +103,11 @@ def _previous(run_dir: Path) -> dict[str, dict]:
 
 def _build(app: AppContext, run: str, level, species, purpose: str | None = None):
     from pcb_leaching.compositions.resolver import CompositionResolver, load_catalog
-    from pcb_leaching.cosmotherm.planner import plan_native, project_files
+    from pcb_leaching.cosmotherm.planner import (
+        apply_conformer_sets,
+        plan_native,
+        project_files,
+    )
     from pcb_leaching.cosmotherm.registry import load_cosmotherm_registry
     from pcb_leaching.library.loader import load_library
     from pcb_leaching.turbomole.pipeline import library_readiness
@@ -116,7 +120,11 @@ def _build(app: AppContext, run: str, level, species, purpose: str | None = None
     levels = _levels(run_cfg.levels, level)
     registry = load_cosmotherm_registry()
     software, problems = _software(app, run_cfg)
-    files = project_files(library_readiness(_library_dir(app)), _library_dir(app))
+    files = apply_conformer_sets(
+        project_files(library_readiness(_library_dir(app)), _library_dir(app)),
+        run_cfg,
+        app.project.root,
+    )
     plan = plan_native(
         run_cfg=run_cfg,
         lib=lib,

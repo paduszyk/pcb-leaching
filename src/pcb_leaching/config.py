@@ -184,6 +184,11 @@ class RunConfig(_Strict):
     # diagnostic and kept out of production datasets (spec 5.5.5). "production": every file
     # must be validated for the exact CTD and property mode.
     purpose: Literal["production", "qualification"] = "production"
+    # Milestone 5, item 3: species ID -> directory (absolute, or relative to the project root)
+    # whose <species>_c<k>.cosmo files replace the library file as one native COSMOtherm
+    # conformer block. Allowed in a qualification run only: the conformer files are not
+    # qualified, so every result stays diagnostic. Single-level runs only.
+    conformer_sets: dict[str, str] = Field(default_factory=dict)
     software: SoftwareConfig | None = None
     execution: RunExecution = Field(default_factory=RunExecution)
     reports: ReportOptions = Field(default_factory=ReportOptions)

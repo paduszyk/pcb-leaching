@@ -54,6 +54,25 @@ def braces(items: Sequence[str]) -> str:
 class CompoundLine:
     name: str
     cosmo_file: Path
+    # Several files: one native conformer block (manual 2.2.1.3), "[" ending the first line
+    # (which carries comp=) and "]" ending the last; COSMOtherm weights the conformers.
+    conformers: tuple[Path, ...] = ()
+
+    def lines(self) -> list[tuple[list[Option], str]]:
+        """Option list and conformer-block marker ("", "[" or "]") for each input line."""
+        opts = self.options()
+        if not self.conformers:
+            return [(opts, "")]
+        if len(self.conformers) < 2:
+            raise ConfigError(f"conformer block {self.name!r} needs at least two files")
+        last = len(self.conformers) - 1
+        out = []
+        for i, p in enumerate(self.conformers):
+            o = [Option("f", quote_path(p.name)), Option("fdir", quote_path(p.parent))]
+            if i == 0:
+                o.append(Option("comp", self.name))
+            out.append((o, "[" if i == 0 else "]" if i == last else ""))
+        return out
 
     def options(self) -> list[Option]:
         if not _NAME.match(self.name):
@@ -106,9 +125,9 @@ class InputDeck:
         title = re.sub(r"[#@\r\n]", " ", self.title).strip()
         out = [_join(line1), _join(line2), "!! " + title]
         for c in self.compounds:
-            opts = c.options()
-            _check(registry, "compound", opts)
-            out.append(_join(opts))
+            for opts, mark in c.lines():
+                _check(registry, "compound", opts)
+                out.append(_join(opts) + (f" {mark}" if mark else ""))
         for m in self.mixtures:
             _check(registry, "mixture", list(m.options))
             line = _join(list(m.options))

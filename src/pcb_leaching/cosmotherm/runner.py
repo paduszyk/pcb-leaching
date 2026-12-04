@@ -77,6 +77,16 @@ def prepare(plan: NativePlan, run_dir: Path, manifest: Manifest) -> dict[str, in
                         "readiness_at_plan": f.readiness,
                         "validated_scope": f.scope,
                         "origin": f.origin,
+                        **(
+                            {
+                                "conformers": [
+                                    {"path": str(p), "sha256": sha256_file(p)}
+                                    for p in f.conformers
+                                ]
+                            }
+                            if f.conformers
+                            else {}
+                        ),
                     }
                     for c, f in zip(j.deck.compounds, j.files, strict=True)
                 ]
@@ -127,11 +137,12 @@ def native_env() -> dict[str, str]:
 def _gate_now(meta: dict, purpose: str, readiness_now: Callable[[str, str], str]) -> str | None:
     """Re-check every COSMO file immediately before execution (spec 5.5.5)."""
     for f in meta["files"]:
-        p = Path(f["path"])
-        if not p.is_file():
-            return f"stale: {p} missing"
-        if sha256_file(p) != f["sha256"]:
-            return f"stale: {p.name} changed since planning"
+        for c in f.get("conformers") or [f]:
+            p = Path(c["path"])
+            if not p.is_file():
+                return f"stale: {p} missing"
+            if sha256_file(p) != c["sha256"]:
+                return f"stale: {p.name} changed since planning"
         if f["origin"] == "project":
             r = readiness_now(meta["level"], f["species_id"])
             if r not in ALLOWED_READINESS[purpose]:

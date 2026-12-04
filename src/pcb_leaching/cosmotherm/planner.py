@@ -38,7 +38,7 @@ from pcb_leaching.cosmotherm.inputs import (
     simple_mixture,
 )
 from pcb_leaching.cosmotherm.registry import CosmothermRegistry
-from pcb_leaching.errors import CompositionError
+from pcb_leaching.errors import CompositionError, ConfigError
 from pcb_leaching.library.loader import Library
 from pcb_leaching.provenance import sha256_bytes, sha256_file
 
@@ -63,6 +63,8 @@ class CosmoFile:
     origin: str  # "project" | "cosmobase"
     scope: str | None = None  # validated_scope: "full" | "relative_same_species"
     qualified_ctd_sha256: str | None = None
+    # A conformer set (Milestone 5): path is the first conformer, sha256 the set's digest.
+    conformers: tuple[Path, ...] = ()
 
 
 @dataclass(frozen=True)
@@ -246,6 +248,49 @@ def project_files(readiness: dict[str, dict[str, dict]], library_dir: Path) -> d
     return out
 
 
+def conformer_set_sha256(paths) -> str:
+    """Digest of a conformer set: file names and contents, in block order."""
+    text = "\n".join(f"{Path(p).name}:{sha256_file(Path(p))}" for p in paths)
+    return sha256_bytes(text.encode("utf-8"))
+
+
+def _conformer_number(p: Path, sid: str) -> int | None:
+    tail = p.stem[len(sid) + 2 :] if p.stem.startswith(f"{sid}_c") else ""
+    return int(tail) if tail.isdigit() else None
+
+
+def apply_conformer_sets(files: dict, run_cfg: RunConfig, project_root: Path) -> dict:
+    """Replace library files by the conformer sets that ``run_cfg.conformer_sets`` names."""
+    if not run_cfg.conformer_sets:
+        return files
+    if run_cfg.purpose != "qualification":
+        raise ConfigError(
+            "conformer_sets are allowed only in a qualification run: the conformer files are "
+            "not qualified, so their results must stay diagnostic"
+        )
+    if len(run_cfg.levels) != 1:
+        raise ConfigError("conformer_sets need a single-level run (the files are per level)")
+    (level,) = run_cfg.levels
+    out = {lv: dict(v) for lv, v in files.items()}
+    for sid, d in sorted(run_cfg.conformer_sets.items()):
+        base = Path(d) if Path(d).is_absolute() else project_root / d
+        found = [
+            (n, p)
+            for p in base.glob(f"{sid}_c*.cosmo")
+            if (n := _conformer_number(p, sid)) is not None
+        ]
+        paths = tuple(p for _, p in sorted(found))
+        if len(paths) < 2:
+            raise ConfigError(
+                f"conformer set for {sid!r}: fewer than two {sid}_c<k>.cosmo in {base}"
+            )
+        out.setdefault(level, {})[sid] = CosmoFile(
+            sid, level, paths[0], conformer_set_sha256(paths), "unverified", "project", None,
+            None, paths,
+        )
+    return out
+
+
 def find_cosmobase(directory: Path | None, level_dir: str, name: str) -> Path | None:
     if directory is None:
         return None
@@ -312,7 +357,9 @@ def _deck(software: Software, level: str, title: str, files: list[CosmoFile], fl
         parameter_directory=software.parameter_directory,
         license_directory=software.license_directory,
         title=title,
-        compounds=[CompoundLine(n, f.path) for n, f in zip(names, files, strict=True)],
+        compounds=[
+            CompoundLine(n, f.path, f.conformers) for n, f in zip(names, files, strict=True)
+        ],
         mixtures=[],
         global_flags=list(flags),
     )
