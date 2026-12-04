@@ -205,6 +205,10 @@ benchmark_tolerances:
   area_rel: 0.005
   volume_rel: 0.005
   sigma_profile_l1_rel_area: 0.01  # sum |p_project - p_reference| / area
+  # Decided 2026-12-04 (user): a pair is a protocol-equivalence benchmark only if the two
+  # geometries agree (max difference of matching interatomic distances); otherwise it is a
+  # scientific sensitivity comparison without a pass/fail verdict. Observed: wat 3.2e-4 A, cl 0.
+  geometry_max_dev_a: 0.01
 
 # Warning/note lines seen in native output, by regular expression (case-insensitive). Anything
 # that matches none of these is "unclassified" and must be reviewed before qualification.
@@ -232,6 +236,18 @@ warnings:
     pattern: "COSMOperce WARNING: no kekule structure found"
     effect: COSMOperce bond perception for the same dielectric/refraction estimate (FINE RDC term); seen for al3_2_cl_4_wat (pilot2)
     qualification: decision_required
+  - id: perce_atoms_not_connected
+    pattern: "COSMOperce WARNING: atoms not connected"
+    effect: COSMOperce bond perception for the same dielectric/refraction estimate (FINE RDC term); seen for Pb(II)/Sn(II) complexes whose M-L bonds (2.5-3.0 A) exceed the perception cutoff; geometries checked intact (initial-screening)
+    qualification: decision_required
+  - id: perce_charge_too_large
+    pattern: "COSMOperce WARNING: charge too large"
+    effect: COSMOperce skips the same estimate for compounds with |charge| > 2 (al3, al3_6_wat, fe3_6_wat, sn4_6_wat; initial-screening)
+    qualification: decision_required
+  - id: extreme_sigma
+    pattern: "Extreme sigma=charge/area values found|The observed sigma is"
+    effect: "surface charge density outside the parameterized sigma range (registry note 48, COSMO file may be damaged); all COSMO-RS results of the compound; seen for bare al3 (0.0517 e/A^2) and Au aqua species"
+    qualification: decision_required
   - id: molar_refraction_defaults
     pattern: "Molar refraction: Unparameterized elements treated by defaults"
     effect: refraction estimate (FINE RDC term)
@@ -253,7 +269,7 @@ warnings:
     effect: log10(x_solub) of that salt line only (not used); mu(self) and mu(solv) are unaffected
     qualification: harmless
   - id: gas_energy_estimated
-    pattern: "No gas phase energy .* will be estimated|using single point gas phase energy from cosmo file|E_COSMO-E_GAS is exceptionally large"
+    pattern: "No gas phase energy .* will be estimated|using single point gas phase energy from cosmo file|E_COSMO-E_GAS (of compound .* )?is exceptionally large"
     effect: gas-phase quantities only (log10(p), H_glt); not used
     qualification: harmless
   - id: pure_ion_reference_not_neutral

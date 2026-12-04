@@ -32,6 +32,7 @@ from pcb_leaching.cosmotherm.outfile import parse_out
 from pcb_leaching.cosmotherm.planner import BACKEND
 from pcb_leaching.cosmotherm.registry import CosmothermRegistry, classify_message
 from pcb_leaching.cosmotherm.tabfile import parse_tab
+from pcb_leaching.errors import PcbLeachingError
 from pcb_leaching.execution.manifest import Manifest
 from pcb_leaching.library.loader import Library
 from pcb_leaching.thermodynamics.rankings import analyse, forms_from_rows
@@ -255,6 +256,7 @@ def extract(
     messages: list[dict] = []
     adapter_problems: list[dict] = []
     bench_props: dict[str, dict] = {}
+    bench_geometry: dict[str, dict] = {}
     for j in jobs:
         if j.status != "completed":
             failures.append(
@@ -267,6 +269,7 @@ def extract(
         messages.extend(_messages(adir, meta, j.job_id, registry))
         if j.kind == "benchmark":
             bench_props[j.job_id] = _tab_props(adir / "job.tab")
+            bench_geometry[j.job_id] = _geometry_match(meta)
         try:
             if j.kind == "gamma":
                 gamma_rows.extend(_gamma(adir, meta, j.job_id, lib))
@@ -343,7 +346,7 @@ def extract(
     out_dir = run_dir / "cosmo-rs" / "extracted"
     _write(out_dir / "chemical_potentials.csv", mu_rows)
     transfer, effects, bench = _derived(mu_rows)
-    _judge_benchmarks(bench, bench_props, profiles, registry)
+    _judge_benchmarks(bench, bench_props, profiles, registry, bench_geometry)
     _write(out_dir / "transfer_gibbs_energies.csv", transfer)
     _write(out_dir / "composition_effects.csv", effects)
     _write(out_dir / "benchmarks.csv", bench)
@@ -669,9 +672,53 @@ def _count_messages(rows: list[dict]) -> dict:
     }
 
 
+BOHR_A = 0.529177210903
+
+
+def _distance_signature(path: Path) -> tuple[list[str], dict[tuple[str, str], list[float]]]:
+    """Elements and sorted interatomic distances (angstrom) per element pair: independent of
+    orientation, position and atom order. ``$coord_rad`` is read as bohr (native files)."""
+    from pcb_leaching.turbomole.cosmofile import parse_cosmo
+
+    atoms = parse_cosmo(path.read_text("utf-8", errors="replace")).atoms
+    dist: dict[tuple[str, str], list[float]] = {}
+    for i, a in enumerate(atoms):
+        for b in atoms[i + 1 :]:
+            key = tuple(sorted((a.element.lower(), b.element.lower())))
+            d = BOHR_A * math.dist((a.x, a.y, a.z), (b.x, b.y, b.z))
+            dist.setdefault(key, []).append(d)  # type: ignore[arg-type]
+    return sorted(a.element.lower() for a in atoms), {k: sorted(v) for k, v in dist.items()}
+
+
+def _geometry_match(meta: dict) -> dict:
+    """Compare the project and COSMObase geometries of a benchmark pair (spec 5.5.4)."""
+    files = {f["compound"]: f for f in meta.get("files", [])}
+    pair = (meta.get("expect") or {}).get("pair") or []
+    if len(pair) != 2 or any(c not in files for c in pair):
+        return {"max_dev_a": None, "note": "benchmark pair not found in metadata"}
+    try:
+        e1, d1 = _distance_signature(Path(files[pair[0]]["path"]))
+        e2, d2 = _distance_signature(Path(files[pair[1]]["path"]))
+    except (OSError, ValueError, PcbLeachingError) as exc:  # unreadable or malformed file
+        return {"max_dev_a": None, "note": f"geometry not readable: {exc}"}
+    if e1 != e2 or d1.keys() != d2.keys():
+        return {"max_dev_a": math.inf, "note": "different atoms"}
+    # Same element multiset, so every element pair has the same number of distances.
+    devs = [abs(x - y) for k in d1 for x, y in zip(d1[k], d2[k], strict=True)]
+    return {"max_dev_a": max(devs, default=0.0), "note": ""}
+
+
 def _judge_benchmarks(
-    bench: list[dict], props: dict[str, dict], profiles: list[dict], registry: CosmothermRegistry
+    bench: list[dict],
+    props: dict[str, dict],
+    profiles: list[dict],
+    registry: CosmothermRegistry,
+    geometry: dict[str, dict] | None = None,
 ) -> None:
+    """Judge COSMObase comparisons. With ``geometry`` (job id -> ``_geometry_match`` result),
+    only pairs with matching geometry are protocol-equivalence benchmarks with a pass/fail
+    verdict; the others are scientific sensitivity comparisons (spec 5.5.4) and are reported
+    without a verdict. Without it, every pair is judged as a benchmark."""
     tol = registry.data.benchmark_tolerances
     prof: dict[tuple[str, str], dict[float, float]] = {}
     for r in profiles:
@@ -698,6 +745,26 @@ def _judge_benchmarks(
         if tol is None:
             b["verdict"] = "no tolerances set"
             continue
+        if geometry is not None:
+            g = geometry.get(jid) or {"max_dev_a": None, "note": "geometry not checked"}
+            dev = g["max_dev_a"]
+            b["geometry_max_dev_a"] = dev
+            if dev is None:
+                b["comparison"] = "COSMObase comparison, geometry not established"
+                b["verdict"] = f"incomplete: geometry ({g['note']})"
+                continue
+            if dev > tol.geometry_max_dev_a:
+                b["comparison"] = (
+                    "scientific sensitivity comparison, project vs COSMObase geometry "
+                    f"({g['note'] or f'max distance difference {dev:.3g} A'})"
+                )
+                b["tolerances"] = ""
+                b["verdict"] = "not applicable: geometry differs"
+                continue
+            b["comparison"] = (
+                "protocol equivalence, project vs COSMObase file "
+                f"(geometry matched, max distance difference {dev:.2g} A)"
+            )
         checks["mu"] = abs(b["delta_kj_mol"]) <= tol.mu_abs_kj_mol
         checks["area"] = None if b["area_rel_diff"] is None else b["area_rel_diff"] <= tol.area_rel
         checks["volume"] = (

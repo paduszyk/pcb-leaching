@@ -93,6 +93,10 @@ class BenchmarkTolerances(_Strict):
     area_rel: float
     volume_rel: float
     sigma_profile_l1_rel_area: float
+    # Largest difference of matching interatomic distances (angstrom) for which the project
+    # and COSMObase geometries count as the same structure. Pairs above it are scientific
+    # sensitivity comparisons (spec 5.5.4), not protocol-equivalence benchmarks.
+    geometry_max_dev_a: float = 0.01
 
 
 class RegistryFile(_Strict):

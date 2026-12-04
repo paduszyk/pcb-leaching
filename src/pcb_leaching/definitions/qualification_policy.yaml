@@ -31,5 +31,11 @@ message_rules:
   # cosmo_radius_differs_from_default: deliberately no entry. User decision 2026-12-04: Au
   # species stay unverified (held out of production) until BIOVIA states the BP_TZVP default
   # Au COSMO radius; they are still calculated in TURBOMOLE so they can be re-qualified later.
+  perce_atoms_not_connected:
+    BP_TZVP: not_used_at_level       # user decision 2026-12-04 (initial-screening, Pb/Sn(II))
+  perce_charge_too_large:
+    BP_TZVP: not_used_at_level       # user decision 2026-12-04 (initial-screening, |q| > 2)
+  # extreme_sigma: deliberately no entry. User decision 2026-12-04: bare al3 (sigma 0.0517
+  # e/A^2) stays unverified, outside the parameterized sigma range.
   molar_refraction_defaults:
     BP_TZVP: not_used_at_level

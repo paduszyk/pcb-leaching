@@ -165,13 +165,27 @@ def test_tab_blocks_and_missing_values(tmp_path):
 # --- planner gate -------------------------------------------------------------------------------
 
 
-def _files(tmp_path, readiness="unverified", species=("wat", "ch", "cl", "mal", "h2o2", "cu2")):
+# A native COSMO file, used where a test needs a readable geometry (benchmark geometry check).
+NATIVE_COSMO = (
+    Path(__file__).parents[1] / "fixtures/turbomole/tmolex_2026/svp/ag1/job_0001/job_0001.cosmo"
+)
+
+
+def _files(
+    tmp_path,
+    readiness="unverified",
+    species=("wat", "ch", "cl", "mal", "h2o2", "cu2"),
+    native=(),
+):
     out = {}
     d = tmp_path / "lib" / "BP_TZVP"
     d.mkdir(parents=True, exist_ok=True)
     for sid in species:
         p = d / f"{sid}.cosmo"
-        p.write_text(f"synthetic {sid}\n")
+        if sid in native:
+            shutil.copyfile(NATIVE_COSMO, p)
+        else:
+            p.write_text(f"synthetic {sid}\n")
         out[sid] = CosmoFile(
             sid,
             "BP_TZVP",
@@ -610,6 +624,66 @@ def test_native_benchmark_cl_passes_agreed_tolerances():
     assert bench[0]["verdict"] == "fail: mu"
 
 
+def _cl_bench():
+    from pcb_leaching.cosmotherm.extract import _profiles, _tab_props
+
+    d = FIX / "benchmark_cl_bp_tzvp"
+    meta = json.loads((d / "metadata.json").read_text())
+    profiles, _ = _profiles(d, meta, "b", "diagnostic")
+    (mix,) = parse_out(d / "job.out").mixtures
+    bench = [
+        {
+            "job_id": "b",
+            "species_id": "cl",
+            "level": "BP_TZVP",
+            "delta_kj_mol": mix.mu["cl"][0] - mix.mu["ref_cl"][0],
+        }
+    ]
+    return bench, {"b": _tab_props(d / "job.tab")}, profiles
+
+
+def test_benchmark_with_matched_geometry_keeps_verdict():
+    from pcb_leaching.cosmotherm.extract import _judge_benchmarks
+
+    bench, props, profiles = _cl_bench()
+    _judge_benchmarks(bench, props, profiles, REG, {"b": {"max_dev_a": 0.0, "note": ""}})
+    assert bench[0]["verdict"] == "pass"
+    assert bench[0]["comparison"].startswith("protocol equivalence")
+
+
+def test_different_geometry_is_a_sensitivity_comparison_without_verdict():
+    from pcb_leaching.cosmotherm.extract import _judge_benchmarks
+
+    bench, props, profiles = _cl_bench()
+    bench[0]["delta_kj_mol"] = 8.3  # would fail as a benchmark
+    _judge_benchmarks(bench, props, profiles, REG, {"b": {"max_dev_a": 0.2, "note": ""}})
+    assert bench[0]["verdict"] == "not applicable: geometry differs"
+    assert bench[0]["comparison"].startswith("scientific sensitivity comparison")
+    bench, props, profiles = _cl_bench()
+    _judge_benchmarks(bench, props, profiles, REG, {"b": {"max_dev_a": None, "note": "x"}})
+    assert bench[0]["verdict"].startswith("incomplete: geometry")
+
+
+def test_geometry_match_reads_cosmo_files(tmp_path):
+    from pcb_leaching.cosmotherm.extract import _geometry_match
+
+    t = Path(__file__).parents[1] / "fixtures" / "turbomole" / "tmolex_2026"
+    ag, fe = t / "svp/ag1/job_0001/job_0001.cosmo", t / "fine17/fe3/job_0001/out_fine.cosmo"
+
+    def meta(a, b):
+        return {
+            "files": [{"compound": "x", "path": str(a)}, {"compound": "ref_x", "path": str(b)}],
+            "expect": {"pair": ["x", "ref_x"]},
+        }
+
+    assert _geometry_match(meta(ag, ag))["max_dev_a"] == 0.0
+    assert _geometry_match(meta(ag, fe))["note"] == "different atoms"
+    assert _geometry_match(meta(ag, t / "missing.cosmo"))["max_dev_a"] is None
+    bad = tmp_path / "bad.cosmo"
+    bad.write_text("not a cosmo file\n")
+    assert _geometry_match(meta(ag, bad))["max_dev_a"] is None
+
+
 # --- qualification ------------------------------------------------------------------------------
 
 
@@ -619,12 +693,13 @@ def test_qualify_applies_benchmarks_messages_and_policy(tmp_path, lib, resolver)
     exe = install_fake_cosmotherm(tmp_path / "ct", "clean")
     cb = tmp_path / "cosmobase" / "BP-TZVP-COSMO"
     cb.mkdir(parents=True)
-    (cb / "h2o_c0.cosmo").write_text("synthetic reference water\n")
-    (cb / "cl_anion_c0.cosmo").write_text("synthetic reference chloride\n")
+    # Benchmark pairs need readable, matching geometries (same native file on both sides).
+    shutil.copyfile(NATIVE_COSMO, cb / "h2o_c0.cosmo")
+    shutil.copyfile(NATIVE_COSMO, cb / "cl_anion_c0.cosmo")
     sw = Software(
         **{**_software(tmp_path, exe).__dict__, "cosmobase_directory": tmp_path / "cosmobase"}
     )
-    files = _files(tmp_path)
+    files = _files(tmp_path, native=("wat", "cl"))
     plan = plan_native(
         run_cfg=_run_cfg(),
         lib=lib,

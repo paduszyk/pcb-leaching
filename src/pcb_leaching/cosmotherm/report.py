@@ -145,13 +145,29 @@ def write_report(
                     ]
                 )
         L += _table(["Level", "Species", "Status", "Scope", "Validated modes", "Reason"], rows)
-    L += ["", "## Benchmarks against COSMObase (protocol equivalence)", ""]
+    L += ["", "## Comparisons with COSMObase", ""]
+    L += [
+        "Protocol-equivalence benchmarks need the same geometry in both files and get a "
+        "pass/fail verdict. Pairs with different geometries are scientific sensitivity "
+        "comparisons (spec 5.5.4) and get none.",
+        "",
+    ]
     L += _table(
-        ["Level", "Species", "ΔMu kJ/mol", "Area rel.", "Volume rel.", "σ L1/area", "Verdict"],
+        [
+            "Level",
+            "Species",
+            "Geometry Δ Å",
+            "ΔMu kJ/mol",
+            "Area rel.",
+            "Volume rel.",
+            "σ L1/area",
+            "Verdict",
+        ],
         [
             [
                 b["level"],
                 b["species_id"],
+                _f(b.get("geometry_max_dev_a"), 4),
                 _f(b["delta_kj_mol"], 5),
                 _f(b.get("area_rel_diff"), 4),
                 _f(b.get("volume_rel_diff"), 4),
