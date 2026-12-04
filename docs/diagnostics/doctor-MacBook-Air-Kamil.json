@@ -1,0 +1,289 @@
+{
+  "package_version": "0.1.0",
+  "platform": {
+    "system": "Darwin",
+    "release": "25.6.0",
+    "machine": "arm64",
+    "python_version": "3.12.16",
+    "python_executable": "/Users/kamil/Projects/pcb-leaching/.venv/bin/python"
+  },
+  "resolved_paths": {
+    "turbomole_root": {
+      "value": "/Applications/BIOVIA/TmoleX2026/TURBOMOLE",
+      "source": "default"
+    },
+    "turbomole_calculate": {
+      "value": "/Applications/BIOVIA/TmoleX2026/TURBOMOLE/calculate_3.1_darwin/calculate",
+      "source": "default"
+    },
+    "cosmotherm_executable": {
+      "value": "/Applications/BIOVIA/COSMOtherm2026/COSMOtherm/BIN-LINUX/cosmotherm",
+      "source": "default"
+    },
+    "cosmotherm_parameter_directory": {
+      "value": "/Applications/BIOVIA/COSMOtherm2026/COSMOtherm/CTDATA-FILES",
+      "source": "default"
+    },
+    "cosmotherm_license_directory": {
+      "value": "/Applications/BIOVIA/COSMOtherm2026/licensefiles",
+      "source": "default"
+    }
+  },
+  "checks": [
+    {
+      "group": "environment",
+      "name": "os",
+      "status": "info",
+      "detail": "Darwin 25.6.0 (arm64)",
+      "remediation": ""
+    },
+    {
+      "group": "environment",
+      "name": "python",
+      "status": "info",
+      "detail": "3.12.16 at /Users/kamil/Projects/pcb-leaching/.venv/bin/python",
+      "remediation": ""
+    },
+    {
+      "group": "environment",
+      "name": "package",
+      "status": "info",
+      "detail": "pcb-leaching 0.1.0",
+      "remediation": ""
+    },
+    {
+      "group": "environment",
+      "name": "uv",
+      "status": "info",
+      "detail": "uv 0.13.11 (426388cf4 2026-12-01 aarch64-apple-darwin)",
+      "remediation": ""
+    },
+    {
+      "group": "turbomole",
+      "name": "root",
+      "status": "ok",
+      "detail": "/Applications/BIOVIA/TmoleX2026/TURBOMOLE",
+      "remediation": ""
+    },
+    {
+      "group": "turbomole",
+      "name": "scripts",
+      "status": "ok",
+      "detail": "/Applications/BIOVIA/TmoleX2026/TURBOMOLE/scripts found; sysname found",
+      "remediation": ""
+    },
+    {
+      "group": "turbomole",
+      "name": "bin/i686-apple-darwin",
+      "status": "ok",
+      "detail": "found: define, ridft, dscf, rdgrad, grad, jobex, cosmoprep, x2t, t2x",
+      "remediation": ""
+    },
+    {
+      "group": "turbomole",
+      "name": "bin/i686-apple-darwin_smp",
+      "status": "ok",
+      "detail": "found: define, ridft, dscf, rdgrad, grad, jobex, cosmoprep, x2t, t2x",
+      "remediation": ""
+    },
+    {
+      "group": "turbomole",
+      "name": "architecture",
+      "status": "info",
+      "detail": "bin subdirectories: i686-apple-darwin, i686-apple-darwin_smp. The active one is selected by $TURBODIR/scripts/sysname, which doctor does not execute.",
+      "remediation": ""
+    },
+    {
+      "group": "turbomole",
+      "name": "basis_data",
+      "status": "ok",
+      "detail": "data directories present: basen, jbasen, cbasen, jkbasen, parameter (element/ECP coverage not yet audited)",
+      "remediation": ""
+    },
+    {
+      "group": "turbomole",
+      "name": "calculate_driver",
+      "status": "ok",
+      "detail": "/Applications/BIOVIA/TmoleX2026/TURBOMOLE/calculate_3.1_darwin/calculate: script (#!/usr/bin/env perl); executable=True",
+      "remediation": "Driver revision (candidate 2526) and usage must be read from the local driver documentation."
+    },
+    {
+      "group": "turbomole",
+      "name": "license",
+      "status": "info",
+      "detail": "TURBOMOLE license configuration not verified (requires a native smoke test).",
+      "remediation": ""
+    },
+    {
+      "group": "cosmotherm",
+      "name": "executable",
+      "status": "warning",
+      "detail": "/Applications/BIOVIA/COSMOtherm2026/COSMOtherm/BIN-LINUX/cosmotherm: mach-o [x86_64]; executable=True. Executable architectures ['x86_64'] do not include host arm64; Rosetta may be required (not installed or enabled automatically).",
+      "remediation": ""
+    },
+    {
+      "group": "cosmotherm",
+      "name": "parameter_directory",
+      "status": "ok",
+      "detail": "/Applications/BIOVIA/COSMOtherm2026/COSMOtherm/CTDATA-FILES (5 .ctd files)",
+      "remediation": ""
+    },
+    {
+      "group": "cosmotherm",
+      "name": "ctd/BP_SVP_AM1",
+      "status": "ok",
+      "detail": "BP_SVP_AM1_26.ctd present (sha256 3fce11aef273be98...)",
+      "remediation": ""
+    },
+    {
+      "group": "cosmotherm",
+      "name": "ctd/BP_TZVP",
+      "status": "ok",
+      "detail": "BP_TZVP_26.ctd present (sha256 f36840e4bab45b39...)",
+      "remediation": ""
+    },
+    {
+      "group": "cosmotherm",
+      "name": "ctd/BP_TZVPD_FINE",
+      "status": "ok",
+      "detail": "BP_TZVPD_FINE_26.ctd present (sha256 98f53ec1291bba7c...)",
+      "remediation": ""
+    },
+    {
+      "group": "cosmotherm",
+      "name": "license_directory",
+      "status": "ok",
+      "detail": "/Applications/BIOVIA/COSMOtherm2026/licensefiles exists (2 entries; contents not read)",
+      "remediation": ""
+    },
+    {
+      "group": "documentation",
+      "name": "manuals",
+      "status": "ok",
+      "detail": "21 candidate manual/help files found",
+      "remediation": ""
+    },
+    {
+      "group": "documentation",
+      "name": "native_inputs",
+      "status": "info",
+      "detail": "60 COSMOtherm-style .inp files found (examples/templates)",
+      "remediation": ""
+    }
+  ],
+  "ctd_files": [
+    {
+      "level": "BP_SVP_AM1",
+      "file": "BP_SVP_AM1_26.ctd",
+      "bytes": 35186,
+      "sha256": "3fce11aef273be987f19b27e5197f540a423b5f3488a66d81139583dea63280c"
+    },
+    {
+      "level": "BP_TZVP",
+      "file": "BP_TZVP_26.ctd",
+      "bytes": 35726,
+      "sha256": "f36840e4bab45b39d7e293d06a565505304f4d63ff87302406bba457821a90b1"
+    },
+    {
+      "level": "BP_TZVPD_FINE",
+      "file": "BP_TZVPD_FINE_26.ctd",
+      "bytes": 43000,
+      "sha256": "98f53ec1291bba7c1a220e06a1c8dcb8f7671a3de88e601883a443a2212510fa"
+    }
+  ],
+  "documentation": [
+    "/Applications/BIOVIA/TmoleX2026/documentation/Documentation.pdf",
+    "/Applications/BIOVIA/TmoleX2026/documentation/tutorial_turbomole.pdf",
+    "/Applications/BIOVIA/TmoleX2026/documentation/tutorial_tmolex.pdf",
+    "/Applications/BIOVIA/TmoleX2026/TURBOMOLE/thermocalc_1.06/thermocalc_manual.pdf",
+    "/Applications/BIOVIA/TmoleX2026/TURBOMOLE/calculate_3.1_darwin/calculate30_manual.pdf",
+    "/Applications/BIOVIA/TmoleX2026/TURBOMOLE/DOC/Tutorial_7-9.pdf",
+    "/Applications/BIOVIA/TmoleX2026/TURBOMOLE/DOC/Documentation.pdf",
+    "/Applications/BIOVIA/TmoleX2026/TURBOMOLE/DOC/DOC.pdf",
+    "/Applications/BIOVIA/TmoleX2026/TURBOMOLE/DOC/thermocalc_manual.pdf",
+    "/Applications/BIOVIA/TmoleX2026/TURBOMOLE/DOC/Tutorial-Tmolex-2025.pdf",
+    "/Applications/BIOVIA/TmoleX2026/TURBOMOLE/DOC/calculate_manual.pdf",
+    "/Applications/BIOVIA/COSMOtherm2026/documentation/COSMOtherm_Manual.pdf",
+    "/Applications/BIOVIA/COSMOtherm2026/documentation/COSMOtherm_UserGuide.pdf",
+    "/Applications/BIOVIA/COSMOtherm2026/documentation/CT-CREATE_Manual.pdf",
+    "/Applications/BIOVIA/COSMOtherm2026/documentation/COSMOplex_UserGuide.pdf",
+    "/Applications/BIOVIA/COSMOtherm2026/COSMOplex/_internal/matplotlib/mpl-data/images/help.pdf",
+    "/Applications/BIOVIA/COSMOtherm2026/COSMOtherm/EXAMPLES/README.pdf",
+    "/Applications/BIOVIA/COSMOtherm2026/TURBOMOLE/DOC/Tutorial-tmolex-4-5.pdf",
+    "/Applications/BIOVIA/COSMOtherm2026/TURBOMOLE/DOC/Documentation.pdf",
+    "/Applications/BIOVIA/COSMOtherm2026/TURBOMOLE/DOC/DOC.pdf",
+    "/Applications/BIOVIA/COSMOtherm2026/TURBOMOLE/DOC/Tutorial_7-4.pdf"
+  ],
+  "native_reference_inputs": [
+    "/Applications/BIOVIA/COSMOtherm2026/CT-Create/EXAMPLE/LOGP.inp",
+    "/Applications/BIOVIA/COSMOtherm2026/COSMOtherm/EXAMPLES/EXAMPLES-GUI/VLE-METHANOL-WATER-5/VLE-METHANOL-WATER-5.inp",
+    "/Applications/BIOVIA/COSMOtherm2026/COSMOtherm/EXAMPLES/EXAMPLES-GUI/SLE-TOLUENE-ETHYLBENZENE/SLE-TOLUENE-ETHYLBENZENE.inp",
+    "/Applications/BIOVIA/COSMOtherm2026/COSMOtherm/EXAMPLES/EXAMPLES-GUI/VLE-METHANOL-WATER-2/VLE-METHANOL-WATER-2.inp",
+    "/Applications/BIOVIA/COSMOtherm2026/COSMOtherm/EXAMPLES/EXAMPLES-GUI/VLE-BUTANOL-HYDROGEN/VLE-BUTANOL-HYDROGEN.inp",
+    "/Applications/BIOVIA/COSMOtherm2026/COSMOtherm/EXAMPLES/EXAMPLES-GUI/PKA-FINE/PKA-FINE.inp",
+    "/Applications/BIOVIA/COSMOtherm2026/COSMOtherm/EXAMPLES/EXAMPLES-GUI/VLE-MULTINARY1/VLE-MULTINARY1.inp",
+    "/Applications/BIOVIA/COSMOtherm2026/COSMOtherm/EXAMPLES/EXAMPLES-GUI/HVAP-EOS/HVAP-EOS.inp",
+    "/Applications/BIOVIA/COSMOtherm2026/COSMOtherm/EXAMPLES/EXAMPLES-GUI/LLE-EOS-ISOBAR/LLE-EOS-ISOBAR.inp",
+    "/Applications/BIOVIA/COSMOtherm2026/COSMOtherm/EXAMPLES/EXAMPLES-GUI/GAMMA/GAMMA.inp",
+    "/Applications/BIOVIA/COSMOtherm2026/COSMOtherm/EXAMPLES/EXAMPLES-GUI/VLE-ETHANOL-WATER-BP-TZVPD-FINE/VLE-ETHANOL-WATER-BP-TZVPD-FINE.inp",
+    "/Applications/BIOVIA/COSMOtherm2026/COSMOtherm/EXAMPLES/EXAMPLES-GUI/LOGD/LOGD.inp",
+    "/Applications/BIOVIA/COSMOtherm2026/COSMOtherm/EXAMPLES/EXAMPLES-GUI/PSUB/PSUB.inp",
+    "/Applications/BIOVIA/COSMOtherm2026/COSMOtherm/EXAMPLES/EXAMPLES-GUI/PVAP-EOS/PVAP-EOS.inp",
+    "/Applications/BIOVIA/COSMOtherm2026/COSMOtherm/EXAMPLES/EXAMPLES-GUI/LOGPOW-DRUGS/LOGPOW-DRUGS.inp",
+    "/Applications/BIOVIA/COSMOtherm2026/COSMOtherm/EXAMPLES/EXAMPLES-GUI/VLE-ETHANOL-WATER-DMOL3/VLE-ETHANOL-WATER-DMOL3.inp",
+    "/Applications/BIOVIA/COSMOtherm2026/COSMOtherm/EXAMPLES/EXAMPLES-GUI/VLE-ETHANOL-TRIETHYLAMINE-BP-TZVPD-FINE/VLE-ETHANOL-TRIETHYLAMINE-BP-TZVPD-FINE.inp",
+    "/Applications/BIOVIA/COSMOtherm2026/COSMOtherm/EXAMPLES/EXAMPLES-GUI/METAFILE/METAFILE.inp",
+    "/Applications/BIOVIA/COSMOtherm2026/COSMOtherm/EXAMPLES/EXAMPLES-GUI/REACTION/REACTION.inp",
+    "/Applications/BIOVIA/COSMOtherm2026/COSMOtherm/EXAMPLES/EXAMPLES-GUI/LLE-BINARY-LOOP/LLE-BINARY-LOOP.inp",
+    "/Applications/BIOVIA/COSMOtherm2026/COSMOtherm/EXAMPLES/EXAMPLES-GUI/PKA-BASE-FINE/PKA-BASE-FINE.inp",
+    "/Applications/BIOVIA/COSMOtherm2026/COSMOtherm/EXAMPLES/EXAMPLES-GUI/VLE-METHANOL-WATER-3/VLE-METHANOL-WATER-3.inp",
+    "/Applications/BIOVIA/COSMOtherm2026/COSMOtherm/EXAMPLES/EXAMPLES-GUI/VLE-METHANOL-WATER-4/VLE-METHANOL-WATER-4.inp",
+    "/Applications/BIOVIA/COSMOtherm2026/COSMOtherm/EXAMPLES/EXAMPLES-GUI/LLE-EOS-ISOTHERM/LLE-EOS-ISOTHERM.inp",
+    "/Applications/BIOVIA/COSMOtherm2026/COSMOtherm/EXAMPLES/EXAMPLES-GUI/POLYMER-RELATIVE/POLYMER-RELATIVE.inp",
+    "/Applications/BIOVIA/COSMOtherm2026/COSMOtherm/EXAMPLES/EXAMPLES-GUI/DENSITY-IL/DENSITY-IL.inp",
+    "/Applications/BIOVIA/COSMOtherm2026/COSMOtherm/EXAMPLES/EXAMPLES-GUI/SOLUBILITY-SCREENING-SOLID-MULTIREFERENCE/SOLUBILITY-SCREENING-SOLID-MULTIREFERENCE.inp",
+    "/Applications/BIOVIA/COSMOtherm2026/COSMOtherm/EXAMPLES/EXAMPLES-GUI/COSMOmic-dppc-FINE/COSMOmic-dppc-FINE.inp",
+    "/Applications/BIOVIA/COSMOtherm2026/COSMOtherm/EXAMPLES/EXAMPLES-GUI/VLE-TERNARY/VLE-TERNARY.inp",
+    "/Applications/BIOVIA/COSMOtherm2026/COSMOtherm/EXAMPLES/EXAMPLES-GUI/SOLUBILITY-SCREENING-SOLVENT-MIX-GRID/SOLUBILITY-SCREENING-SOLVENT-MIX-GRID.inp",
+    "/Applications/BIOVIA/COSMOtherm2026/COSMOtherm/EXAMPLES/EXAMPLES-GUI/PKA-BASE/PKA-BASE.inp",
+    "/Applications/BIOVIA/COSMOtherm2026/COSMOtherm/EXAMPLES/EXAMPLES-GUI/LLE-TERNARY-ISOBAR/LLE-TERNARY-ISOBAR.inp",
+    "/Applications/BIOVIA/COSMOtherm2026/COSMOtherm/EXAMPLES/EXAMPLES-GUI/SOLUBILITY-SCREENING-SOLID-REFERENCE/SOLUBILITY-SCREENING-SOLID-REFERENCE.inp",
+    "/Applications/BIOVIA/COSMOtherm2026/COSMOtherm/EXAMPLES/EXAMPLES-GUI/LLE-IONIC-LIQUID-WATER/LLE-IONIC-LIQUID-WATER.inp",
+    "/Applications/BIOVIA/COSMOtherm2026/COSMOtherm/EXAMPLES/EXAMPLES-GUI/SLE-OPT-EUTECTIC/SLE-OPT-EUTECTIC.inp",
+    "/Applications/BIOVIA/COSMOtherm2026/COSMOtherm/EXAMPLES/EXAMPLES-GUI/VLE-HEXANE-BENZENE/VLE-HEXANE-BENZENE.inp",
+    "/Applications/BIOVIA/COSMOtherm2026/COSMOtherm/EXAMPLES/EXAMPLES-GUI/COSMOperm-FINE/COSMOperm-FINE.inp",
+    "/Applications/BIOVIA/COSMOtherm2026/COSMOtherm/EXAMPLES/EXAMPLES-GUI/SOLUBILITY-SLE/SOLUBILITY-SLE.inp",
+    "/Applications/BIOVIA/COSMOtherm2026/COSMOtherm/EXAMPLES/EXAMPLES-GUI/SOLUBILITY-DISSOCIATION/SOLUBILITY-DISSOCIATION.inp",
+    "/Applications/BIOVIA/COSMOtherm2026/COSMOtherm/EXAMPLES/EXAMPLES-GUI/LIQUID-SOLID-EXTRACTION/LIQUID-SOLID-EXTRACTION.inp",
+    "/Applications/BIOVIA/COSMOtherm2026/COSMOtherm/EXAMPLES/EXAMPLES-GUI/SLE-IONIC-LIQUID/SLE-IONIC-LIQUID.inp",
+    "/Applications/BIOVIA/COSMOtherm2026/COSMOtherm/EXAMPLES/EXAMPLES-GUI/GAMMA-SOLVENT-MIXTURE/GAMMA-SOLVENT-MIXTURE.inp",
+    "/Applications/BIOVIA/COSMOtherm2026/COSMOtherm/EXAMPLES/EXAMPLES-GUI/H-PARTIAL/H-PARTIAL.inp",
+    "/Applications/BIOVIA/COSMOtherm2026/COSMOtherm/EXAMPLES/EXAMPLES-GUI/ABRAHAM-PARAMETER-QSPR-SVP/ABRAHAM-PARAMETER-QSPR-SVP.inp",
+    "/Applications/BIOVIA/COSMOtherm2026/COSMOtherm/EXAMPLES/EXAMPLES-GUI/LLE-ANILINE-WATER/LLE-ANILINE-WATER.inp",
+    "/Applications/BIOVIA/COSMOtherm2026/COSMOtherm/EXAMPLES/EXAMPLES-GUI/LOGKOC-QSPR/LOGKOC-QSPR.inp",
+    "/Applications/BIOVIA/COSMOtherm2026/COSMOtherm/EXAMPLES/EXAMPLES-GUI/COSMOmic-dmpc/COSMOmic-dmpc.inp",
+    "/Applications/BIOVIA/COSMOtherm2026/COSMOtherm/EXAMPLES/EXAMPLES-GUI/LOGPOW/LOGPOW.inp",
+    "/Applications/BIOVIA/COSMOtherm2026/COSMOtherm/EXAMPLES/EXAMPLES-GUI/DENSITY-EOS/DENSITY-EOS.inp",
+    "/Applications/BIOVIA/COSMOtherm2026/COSMOtherm/EXAMPLES/EXAMPLES-GUI/SIGMA-PROFILE/SIGMA-PROFILE.inp",
+    "/Applications/BIOVIA/COSMOtherm2026/COSMOtherm/EXAMPLES/EXAMPLES-GUI/COSMOmic-popc/COSMOmic-popc.inp",
+    "/Applications/BIOVIA/COSMOtherm2026/COSMOtherm/EXAMPLES/EXAMPLES-GUI/SIGMA-POTENTIAL/SIGMA-POTENTIAL.inp",
+    "/Applications/BIOVIA/COSMOtherm2026/COSMOtherm/EXAMPLES/EXAMPLES-GUI/LLE-TERNARY-IONIC-LIQUID/LLE-TERNARY-IONIC-LIQUID.inp",
+    "/Applications/BIOVIA/COSMOtherm2026/COSMOtherm/EXAMPLES/EXAMPLES-GUI/SOLUBILITY-QSPR-BP-SVP-AM1/SOLUBILITY-QSPR-BP-SVP-AM1.inp",
+    "/Applications/BIOVIA/COSMOtherm2026/COSMOtherm/EXAMPLES/EXAMPLES-GUI/SOLUBILITY-SCREENING-SOLVENT-OPT/SOLUBILITY-SCREENING-SOLVENT-OPT.inp",
+    "/Applications/BIOVIA/COSMOtherm2026/COSMOtherm/EXAMPLES/EXAMPLES-GUI/LOGP-EQPHASES/LOGP-EQPHASES.inp",
+    "/Applications/BIOVIA/COSMOtherm2026/COSMOtherm/EXAMPLES/EXAMPLES-GUI/CONFORMER-QUASI/CONFORMER-QUASI.inp",
+    "/Applications/BIOVIA/COSMOtherm2026/COSMOtherm/EXAMPLES/EXAMPLES-GUI/LOGP-CHW/LOGP-CHW.inp",
+    "/Applications/BIOVIA/COSMOtherm2026/COSMOtherm/EXAMPLES/EXAMPLES-GUI/SLLE/SLLE.inp",
+    "/Applications/BIOVIA/COSMOtherm2026/COSMOtherm/EXAMPLES/EXAMPLES-GUI/CONTACT-MAP-VRML/CONTACT-MAP-VRML.inp"
+  ],
+  "gate": {
+    "turbomole": "located",
+    "cosmotherm": "located",
+    "native_smoke_tests": "not run (no licensed program is executed by doctor)",
+    "protocol_qualification": "unverified (spec Section 5.5)"
+  },
+  "project": {
+    "root": "/Users/kamil/Projects/pcb-leaching",
+    "config": null
+  }
+}
