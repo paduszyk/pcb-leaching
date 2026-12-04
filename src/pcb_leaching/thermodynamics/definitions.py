@@ -136,7 +136,7 @@ def validate_reactions(lib: Library) -> list[Issue]:
             add(Issue("error", "reaction.element_balance", rid, f"unbalanced elements {elements}"))
         if charge:
             add(Issue("error", "reaction.charge_balance", rid, f"net charge change {charge}"))
-        if rx.role == "core candidate":
+        if rx.role in ("core candidate", "core extension"):
             non_default = sorted(s for s in ids if lib.species[s].selection != "default")
             if non_default:
                 add(

@@ -376,6 +376,39 @@ def cosmors_extract(app: AppContext, run, as_json) -> None:
         sys.exit(EXIT_FAILED)
 
 
+@cosmo_rs.command("reactions")
+@click.argument("run")
+@click.option("--json", "as_json", is_flag=True)
+@click.pass_obj
+@_run_safely
+def cosmors_reactions(app: AppContext, run, as_json) -> None:
+    """Solvation contributions of exchange reactions from extracted data (opt-in, spec 9.8).
+
+    Reads cosmo-rs/extracted/chemical_potentials.csv and writes reaction_solvation.csv next to
+    it. Exchange reactions only; never starts COSMOtherm. Run 'cosmo-rs extract' first.
+    """
+    import csv
+
+    from pcb_leaching.cosmotherm.extract import _write
+    from pcb_leaching.library.loader import load_library
+    from pcb_leaching.thermodynamics.reactions import reaction_solvation, summary
+
+    run_cfg = load_run_config(run_config_path(app.project.root, run))
+    ex = _run_dir(app, run_cfg.name) / "cosmo-rs" / "extracted"
+    src = ex / "chemical_potentials.csv"
+    if not src.is_file():
+        raise PcbLeachingError(f"nothing extracted for {run!r}; run 'cosmo-rs extract' first")
+    with src.open(newline="", encoding="utf-8") as fh:
+        rows = reaction_solvation(csv.DictReader(fh), load_library())
+    _write(ex / "reaction_solvation.csv", rows)
+    doc = summary(rows)
+    if as_json:
+        _emit_json(doc)
+        return
+    click.echo(json.dumps(doc, indent=1))
+    click.echo(f"dataset: {ex / 'reaction_solvation.csv'}")
+
+
 # --- qualification and report ------------------------------------------------------------------
 
 from pcb_leaching.cli import library  # noqa: E402

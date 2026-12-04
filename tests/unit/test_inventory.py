@@ -28,7 +28,8 @@ def test_exact_counts(lib):
     assert len(optional) == 21
     assert lib.in_collection("metal_peroxide_complexes") == []
     assert len(lib.salts) == 107
-    assert len(lib.reactions) == 138
+    assert len(lib.reactions) == 138 + 35  # spec 9.8.1 + user-defined exchanges (Milestone 5)
+    assert sum(r.source == "spec" for r in lib.reactions.values()) == 138
 
 
 def test_per_metal_core_counts(lib):
@@ -111,7 +112,20 @@ def test_reaction_roles_and_spot_checks(lib):
         "optional organic": 18,
         "optional mixed organic": 3,
         "optional acid/base": 13,
+        "core extension": 35,
     }
+    ext = {r.reaction_id: r for r in lib.reactions.values() if r.source == "extension"}
+    assert all(r.role == "core extension" for r in ext.values())
+    assert ext["exchange_cu2_4_cl"].signed() == {
+        "cu2_6_wat": -1,
+        "cl": -4,
+        "cu2_4_cl": 1,
+        "wat": 6,
+    }
+    assert ext["exchange_cu2_4_wat"].signed() == {"cu2_6_wat": -1, "cu2_4_wat": 1, "wat": 2}
+    # 29 spec exchanges (mixed products) + 35 extensions (pure chloro and other aqua forms).
+    exchanges = [r for r in lib.reactions.values() if r.reaction_id.startswith("exchange_")]
+    assert len(exchanges) == 29 + 35
     rx = lib.reactions["exchange_sn4_5_cl_1_wat"]
     assert rx.signed() == {"sn4_6_wat": -1, "cl": -5, "sn4_5_cl_1_wat": 1, "wat": 5}
     assert lib.reactions["water_neutralization"].signed() == {"h3o": -1, "oh": -1, "wat": 2}
@@ -175,6 +189,29 @@ def test_validation_detects_tampering(tmp_path, file, old, new, code):
     lib = load_library(root)
     codes = {i.code for i in validate_species(lib) + validate_salts(lib) + validate_reactions(lib)}
     assert code in codes
+
+
+def test_extension_reaction_validated_and_duplicates_reported(tmp_path):
+    root = _copy_defs(tmp_path)
+    _mutate(
+        root / "reactions_extensions.csv",
+        "cu2_6_wat:1;cl:4,cu2_4_cl:1;wat:6",
+        "cu2_6_wat:1;cl:3,cu2_4_cl:1;wat:6",
+    )
+    lib = load_library(root)
+    assert "reaction.element_balance" in {i.code for i in validate_reactions(lib)}
+    (tmp_path / "b").mkdir()
+    root2 = _copy_defs(tmp_path / "b")
+    spec_line = (root2 / "reactions.csv").read_text().splitlines()[1]
+    with (root2 / "reactions_extensions.csv").open("a") as fh:
+        fh.write(spec_line + "\n")
+    assert any("duplicate" in i for i in load_library(root2).load_issues)
+
+
+def test_extension_file_is_optional(tmp_path):
+    root = _copy_defs(tmp_path)
+    (root / "reactions_extensions.csv").unlink()
+    assert len(load_library(root).reactions) == 138
 
 
 def test_duplicate_species_reported(tmp_path):

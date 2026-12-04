@@ -39,6 +39,11 @@ def builtin_root() -> Traversable:
     return resources.files("pcb_leaching.definitions")
 
 
+# User-defined reactions (Milestone 5). Optional in a custom definitions root; a reaction ID
+# that also appears in reactions.csv is reported as a duplicate.
+EXTENSION_REACTIONS = "reactions_extensions.csv"
+
+
 def _rows(root: Traversable | Path, name: str) -> list[dict[str, str]]:
     entry = root.joinpath(name)
     if not entry.is_file():
@@ -127,8 +132,14 @@ def load_library(root: Traversable | Path | None = None) -> Library:
                 products=parse_counts(r["products"]),
                 role=r["role"],
                 execution=r["execution"],
+                source=source,
             )
-            for r in _rows(root, "reactions.csv")
+            for name, source in (
+                ("reactions.csv", "spec"),
+                (EXTENSION_REACTIONS, "extension"),
+            )
+            if source == "spec" or root.joinpath(name).is_file()
+            for r in _rows(root, name)
         ]
     except (ValidationError, KeyError, ValueError) as exc:
         raise DefinitionError(f"Cannot parse definitions: {exc}") from exc

@@ -39,3 +39,10 @@ message_rules:
   # e/A^2) stays unverified, outside the parameterized sigma range.
   molar_refraction_defaults:
     BP_TZVP: not_used_at_level
+
+# Derived scope (not a message rule; applied in pcb_leaching.thermodynamics.reactions).
+# same_metal_reaction: user decision 2026-12-04 (Milestone 5). Solvation contributions of
+#   balanced exchange reactions between validated forms of ONE metal, all at one level. Metal
+#   parameter errors appear on both sides and cancel only partly (least for changes of
+#   coordination number or cavity shape). Never used to compare different metals. Formation
+#   reactions from bare ions are not evaluated.

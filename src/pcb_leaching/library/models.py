@@ -78,6 +78,9 @@ class Reaction(_Frozen):
     products: dict[str, int]
     role: str
     execution: Literal["opt-in"]
+    # "spec": normative inventory (spec 9.8.1, reactions.csv); "extension": user-defined
+    # reactions (spec 9.8 allows them), kept in reactions_extensions.csv.
+    source: Literal["spec", "extension"] = "spec"
 
     def signed(self) -> dict[str, int]:
         """Signed stoichiometry: reactants negative, products positive."""

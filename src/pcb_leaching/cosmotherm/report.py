@@ -81,6 +81,46 @@ def _levels_line(compat: dict | None) -> str:
     )
 
 
+def _reaction_section(rows: list[dict]) -> list[str]:
+    """Exchange-reaction solvation contributions, if 'cosmo-rs reactions' has been run."""
+    if not rows:
+        return []
+    done = [r for r in rows if r["status"] == "computed"]
+    L = [
+        "",
+        "## Exchange reactions: solvation contributions (opt-in, scope same_metal_reaction)",
+        "",
+        "ΔΔ_r,solv = Σ ν_i [Mu_i(medium) − Mu_i(pure water)], pseudo-chemical potentials at "
+        "each medium's composition, kJ/mol; negative values shift the exchange toward the "
+        "product relative to water. Not a reaction Gibbs energy or equilibrium constant. Valid "
+        "within one metal only.",
+        "",
+    ]
+    for col, title in (
+        ("delta_r_solv_kj_mol", "ΔΔ_r,solv (medium vs pure water)"),
+        (
+            "delta_r_solv_plus_ligands_kj_mol",
+            "ΔΔ_r,solv + RT Σ ν ln x (free Cl⁻ and water at their mole fractions); compare "
+            "only between media at the same temperature",
+        ),
+    ):
+        media = sorted({r["medium_id"] for r in done if r.get(col)})
+        by: dict[tuple, dict[str, str]] = {}
+        for r in done:
+            key = (r["level"], r["reaction_id"], r["product_charge"], r["validity_scope"])
+            by.setdefault(key, {})[r["medium_id"]] = r.get(col)
+        L += [f"**{title}**", ""]
+        L += _table(
+            ["Level", "Reaction", "Product charge", "Validity", *media],
+            [[*k, *[_f(v.get(m), 2) for m in media]] for k, v in sorted(by.items())],
+        )
+        L += [""]
+    missing = sorted({(r["reaction_id"], r["status"]) for r in rows if r["status"] != "computed"})
+    if missing:
+        L += ["Not computable:", ""] + [f"* {rid}: {st}" for rid, st in missing]
+    return L
+
+
 def write_report(
     run_dir: Path, manifest: Manifest, run_name: str, purpose: str, library_dir: Path
 ) -> Path:
@@ -291,6 +331,7 @@ def write_report(
             for r in ce
         ],
     )
+    L += _reaction_section(_csv(ex / "reaction_solvation.csv"))
     L += ["", "## Native messages by level", ""]
     msg_rows = []
     for lv, rules in rep.get("messages", {}).items():

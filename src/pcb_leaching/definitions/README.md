@@ -10,6 +10,7 @@ Normative initial inventory from *PCB Leaching — Complete development specific
 | `ligands.csv` | Ligand formulas, charges and denticities used for complex validation. |
 | `salts.csv` | 107 one-metal electroneutral salt descriptors (Section 4.7). |
 | `reactions.csv` | 138 signed stoichiometric reactions (Section 9.8.1); all opt-in. |
+| `reactions_extensions.csv` | 35 user-defined exchange reactions (Milestone 5, spec 9.8): pure chloro complexes and other hydration numbers, each from the metal's aqua reference used in Section 9.8.1; role `core extension`, opt-in. The spec inventory above is unchanged. |
 | `formulations.yaml` | Four reported formulations, recipe formula units, provisional mass basis and S03 scenarios. |
 | `atomic_weights.csv` | Versioned atomic-weight and atomic-number table. |
 

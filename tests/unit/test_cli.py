@@ -27,7 +27,7 @@ def test_library_validate(runner):
     assert (summary["species"], summary["salts"], summary["reactions"], summary["errors"]) == (
         126,
         107,
-        138,
+        173,
         0,
     )
 
