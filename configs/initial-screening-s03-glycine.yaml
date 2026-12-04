@@ -1,0 +1,50 @@
+# Milestone 5, item 2: S03 composition sensitivity (plan approved by the user 2026-12-04).
+# Same species, level and modes as initial-screening; S03 only, with the alternative
+# hypothesis neutralization_neutral_glycine (neutral glycine `gly` instead of the zwitterion).
+# Compared with initial-screening's S03 media; conclusions about S03 count as robust only if
+# they hold under both hypotheses. COSMOtherm only; no TURBOMOLE jobs.
+name: initial-screening-s03-glycine
+levels: [BP_TZVP]  # suggested baseline; other levels opt-in after validation
+solvents:
+  source: builtin
+  include_generated_variants: true
+  # Alternative S03 hypothesis (sensitivity run). Also needs hydrogen malonate (`ids: [hmal]`).
+  formulations: [s03_mal_gly_naoh]
+  scenarios: {s03_mal_gly_naoh: neutralization_neutral_glycine}
+species:
+  ids: [hmal]  # S03 neutralization product; acid_base_components is not selected as a whole
+  collections:
+    # Solvent and formulation constituents: without them every medium is blocked (spec 5.5.5).
+    # oh is needed only for the blocked formal-reagent S03 bookkeeping; it is cheap and kept.
+    - solvent_components
+    - bare_metal_ions
+    - metal_chloride_complexes
+    - hydrated_metal_ions
+    - metal_chloride_water_complexes
+modes:
+  affinity: true
+  idac: true
+  salt: true
+  transfer: true
+  activity: true
+  sigma_profile: true
+  sigma_potential: true
+  mixing: false
+  reaction: false
+  redox: false
+references:
+  - water
+composition_study:
+  dry: true
+  hydrated: true
+  hydrogen_peroxide: true
+# wt% basis confirmed 2026-12-04; the only provisional media are S03 (selected hypothesis).
+allow_provisional_compositions: true
+execution:
+  workers: 4
+  progress: true
+  resume: true
+reports:
+  csv: true
+  excel: true
+  figures: true
