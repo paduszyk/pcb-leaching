@@ -1,6 +1,8 @@
 # Development notes
 
-## Milestone 2: solvent compositions and COSMOtherm pilot (2026-12-03 to 2026-12-04)
+## Milestone 2: solvent compositions and COSMOtherm pilot (2026-12-03 to 2026-12-04) — closed
+
+Closed on 2026-12-04: `feature/milestone-2-cosmotherm` was fast-forwarded into `main` at `ffbf847`.
 
 ### Gate summary: **passed 2026-12-04** for BP_TZVP; FINE and BP_SVP_AM1 blocked
 
@@ -276,7 +278,7 @@ Keep `runs/pilot/cosmo-rs/jobs/*/attempts/*` (job.inp, job.out, job.tab, job.prf
 become the native fixtures (license lines redacted) for the parsers and the qualification
 criteria.
 
-## Milestone 1: library and TURBOMOLE pilot (2026-12-03)
+## Milestone 1: library and TURBOMOLE pilot (2026-12-03) — closed 2026-12-04
 
 ### Gate summary
 
