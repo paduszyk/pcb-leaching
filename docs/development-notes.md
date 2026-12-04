@@ -165,6 +165,24 @@ for ions to reproduce COSMObase.
   ordinary `cosmo-rs run` jobs (probe and benchmark kinds), and `qualify` only evaluates the
   evidence, so qualification never starts a licensed program by itself.
 
+### First qualification result (2026-12-04)
+
+`library qualify pilot` qualified BP_TZVP: both benchmarks pass. It validated all 14 BP_TZVP
+files: wat, h2o2, mal, ch and cl with full scope, and the 9 Cu, Ag and Sn species with scope
+`relative_same_species`. IDAC and activity are validated for neutral species only, salt
+screening for charged metal species only. Every BP_TZVPD_FINE file stays `unverified` (level
+not qualified).
+
+**Level sensitivity of metal transfer values** (diagnostic, s02 reported vs water at
+353.15 K): BP_TZVP and FINE often disagree in magnitude and sometimes in sign. Examples:
+`cu2_4_cl` +6.2 (TZVP) vs −26.4 (FINE) kJ/mol; `cu2_6_wat` −19.8 vs +18.7;
+`cu2_1_cl_3_wat` −10.4 vs +4.8. Chloride and H₂O₂ trends are closer. This is consistent with
+COSMOtherm's warnings: FINE uses default dielectric constants for all ions, and the metal
+element parameters are guesses at both levels. It supports the restricted scope for metals.
+It also means that solvent rankings for metal species must be checked for robustness across
+species forms (spec 13.2), and that level comparisons (spec 13.3) are informative only once
+FINE is qualified.
+
 ### Sources read for this milestone
 
 * `COSMOtherm2026/documentation/COSMOtherm_Manual.pdf` (390 pages, dated 2025-10-10): Sections

@@ -719,3 +719,35 @@ def test_qualify_without_benchmarks_leaves_level_unqualified(tmp_path, lib, reso
         )
     assert not doc["levels"]["BP_TZVP"]["qualified"]
     assert all(v["status"] == "unverified" for v in doc["entries"]["BP_TZVP"].values())
+
+
+def test_cli_plan_purpose_override(tmp_path):
+    from click.testing import CliRunner
+
+    from pcb_leaching.cli import cli
+
+    root = tmp_path / "proj"
+    (root / "configs").mkdir(parents=True)
+    shutil.copy(Path(__file__).parents[2] / "configs" / "pilot.yaml", root / "configs")
+    exe = install_fake_cosmotherm(tmp_path / "ct")
+    (root / "config.yaml").write_text(
+        "software:\n  cosmotherm:\n"
+        f"    executable: {exe}\n"
+        f"    parameter_directory: {tmp_path / 'ct' / 'CTDATA-FILES'}\n"
+        f"    license_directory: {tmp_path / 'ct' / 'licensefiles'}\n"
+    )
+    r = CliRunner().invoke(
+        cli,
+        [
+            "--project-root",
+            str(root),
+            "cosmo-rs",
+            "plan",
+            "pilot",
+            "--purpose",
+            "production",
+            "--json",
+        ],
+    )
+    assert r.exit_code == 0, r.output
+    assert json.loads(r.output)["purpose"] == "production"

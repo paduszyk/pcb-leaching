@@ -40,6 +40,18 @@ def _f(x: str, nd: int = 3) -> str:
         return x or ""
 
 
+def _validity(compat: dict | None) -> dict[tuple[str, str], str]:
+    out: dict[tuple[str, str], str] = {}
+    if compat is None:
+        return out
+    for lv, ents in compat["entries"].items():
+        for sid, e in ents.items():
+            out[(lv, sid)] = (
+                f"validated ({e['scope']})" if e["status"] == "validated" else e["status"]
+            )
+    return out
+
+
 def write_report(
     run_dir: Path, manifest: Manifest, run_name: str, purpose: str, library_dir: Path
 ) -> Path:
@@ -64,7 +76,9 @@ def write_report(
             if purpose != "production"
             else ""
         ),
-        f"* COSMOtherm: {program}" if program else "* COSMOtherm: not recorded",
+        f"* COSMOtherm {program.get('version')}, build {program.get('build')}"
+        if program
+        else "* COSMOtherm: not recorded",
         "* Parameter files read: " + ", ".join(f"{lv}: {c}" for lv, c in ctds),
         f"* Scope of rows: {', '.join(rep.get('scope', []))}",
         "",
@@ -126,6 +140,7 @@ def write_report(
         "convention dependent. Media are provisional compositions.",
         "",
     ]
+    validity = _validity(compat)
     tr = [
         r
         for r in _csv(ex / "transfer_gibbs_energies.csv")
@@ -136,8 +151,11 @@ def write_report(
     for r in tr:
         by.setdefault((r["level"], r["species_id"]), {})[r["medium_id"]] = r["delta_tr_mu_kj_mol"]
     L += _table(
-        ["Level", "Species", *media],
-        [[lv, sid, *[_f(v.get(m), 2) for m in media]] for (lv, sid), v in sorted(by.items())],
+        ["Level", "Species", "Validity", *media],
+        [
+            [lv, sid, validity.get((lv, sid), "unknown"), *[_f(v.get(m), 2) for m in media]]
+            for (lv, sid), v in sorted(by.items())
+        ],
     )
     L += [
         "",

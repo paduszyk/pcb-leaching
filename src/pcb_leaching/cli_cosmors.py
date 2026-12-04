@@ -101,7 +101,7 @@ def _previous(run_dir: Path) -> dict[str, dict]:
     return out
 
 
-def _build(app: AppContext, run: str, level, species):
+def _build(app: AppContext, run: str, level, species, purpose: str | None = None):
     from pcb_leaching.compositions.resolver import CompositionResolver, load_catalog
     from pcb_leaching.cosmotherm.planner import plan_native, project_files
     from pcb_leaching.cosmotherm.registry import load_cosmotherm_registry
@@ -109,6 +109,8 @@ def _build(app: AppContext, run: str, level, species):
     from pcb_leaching.turbomole.pipeline import library_readiness
 
     run_cfg = load_run_config(run_config_path(app.project.root, run))
+    if purpose is not None:
+        run_cfg = run_cfg.model_copy(update={"purpose": purpose})
     lib = load_library()
     ids = _select_species(lib, run_cfg.species.ids, run_cfg.species.collections, species, ())
     levels = _levels(run_cfg.levels, level)
@@ -170,12 +172,17 @@ def _print_plan(plan, problems) -> None:
 @cosmo_rs.command("plan")
 @click.argument("run")
 @_filters
+@click.option(
+    "--purpose",
+    type=click.Choice(["production", "qualification"]),
+    help="Plan as if the run had this purpose (dry check of the compatibility gate).",
+)
 @click.option("--json", "as_json", is_flag=True)
 @click.pass_obj
 @_run_safely
-def cosmors_plan(app: AppContext, run, level, species, as_json) -> None:
+def cosmors_plan(app: AppContext, run, level, species, purpose, as_json) -> None:
     """Plan native COSMOtherm jobs for RUN (dry; writes nothing, runs nothing)."""
-    *_, problems, plan = _build(app, run, level, species)
+    *_, problems, plan = _build(app, run, level, species, purpose)
     if as_json:
         _emit_json(
             {
