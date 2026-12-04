@@ -1,5 +1,45 @@
 # Development notes
 
+## Milestone 3: initial production screening readiness (started 2026-12-04)
+
+### Decision: BP_TZVP only (2026-12-04)
+
+The initial screening uses **BP_TZVP only**. BP_TZVPD_FINE stays unqualified and blocked for
+production until the questions to BIOVIA are answered (Milestone 2, "FINE benchmark
+mismatch"). This follows spec 5.5.1: "if only one level can be qualified ... deliver that
+level with transparent coverage and block the others". Consequences:
+
+* `configs/initial-screening.yaml` already selects `levels: [BP_TZVP]`; the gate refuses FINE.
+* No FINE single points are planned, so the TURBOMOLE plan only needs the BP_TZVP stage.
+* The level comparison of spec 13.3 is deferred. Robustness of metal results comes from
+  within BP_TZVP instead: a solvent ranking must hold across the forms of one metal (spec
+  13.2). The pilot showed that BP_TZVP and FINE can disagree in sign for Cu species, so a
+  ranking that changes with the species form is reported as not robust.
+* Every report states "BP_TZVP only; FINE unqualified (COSMObase benchmark mismatch)".
+* FINE can be added later without redoing anything: it needs FINE single points on the
+  existing BP_TZVP geometries and a new `library qualify` run.
+
+### Planning inputs found on 2026-12-04 (to resolve before production)
+
+1. **Solvent components are missing from `initial-screening.yaml`.** It selects only the four
+   metal collections. Water, H₂O₂, choline, chloride and the acids must be calculated and
+   qualified too, or every medium is blocked. Add `solvent_components`. `gly`, `glyzw`, `na`
+   and `oh` are needed only for S03; `oh` only for the blocked formal-reagent scenario.
+2. **Compositions:** `allow_provisional_compositions: false` blocks all four formulations in
+   production, leaving only the water reference. Either the wt% basis is confirmed (spec
+   6.1), or provisional compositions are allowed explicitly and labelled provisional.
+3. **S03:** blocked until a scenario is chosen (e.g. `neutralization_zwitterion`).
+4. **Size at BP_TZVP:** 97 species (11 solvent components plus 86 metal species) and 178
+   candidates (geometry × multiplicity); 14 species / 22 candidates are already done in the
+   pilot. By metal: Fe 62, Au 23, Cu 20, Sn 20, Ni 14, Pb 11, Al 9, Ag 8 candidates. The 21
+   organic chelates stay blocked (no seed generator) and are opt-in anyway.
+5. **Cost basis (pilot, BP_TZVP stage, final attempts):** atoms and small chlorides take
+   seconds to under a minute; four-coordinate mixed Cu complexes 2–6.5 min; Cu(H₂O)₆²⁺
+   1.9 min; choline 13 min (flexible). Six-coordinate mixed complexes needed retries and still
+   failed (`cu2_2_cl_4_wat`). The planner gives no timing estimate yet; it will be derived
+   from the pilot manifest rather than guessed. COSMOtherm cost is negligible (56 jobs in
+   about 2 min).
+
 ## Milestone 2: solvent compositions and COSMOtherm pilot (2026-12-03 to 2026-12-04) — closed
 
 Closed on 2026-12-04: `feature/milestone-2-cosmotherm` was fast-forwarded into `main` at `ffbf847`.
