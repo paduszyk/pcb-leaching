@@ -71,8 +71,13 @@ conventions:
       COSMOtherm solves the equilibrium and says so in the table.
     consequence: >-
       With DGfus = 0 the native value is a per-ion-averaged transfer from the pure liquid salt
-      to the solvent; it is not a solubility of a real solid. Whether the shared-chloride case
-      in ChCl DESs triggers the equilibrium branch must be verified natively (untested).
+      to the solvent; it is not a solubility of a real solid. Natively (2026-12-04): the table
+      columns mu(self) and mu(solv) are per formula unit; mu(solv) = sum nu_i Mu_i of the same
+      medium's simple-mixture job (agreement to 1e-5 kJ/mol), with a shared solvent ion (Cl-,
+      Ch+ in the DES) at its finite-x pseudo-chemical potential; the table states "Correction
+      for solvent as part of solute salt applied", which changes only log10(x_solub).
+      log10(x_solub) = 0 means "miscible". A one-component nsalt makes COSMOtherm ignore the
+      salt option (plain solubility with QSPR DGfus), so neutral complexes are not run as salts.
   ionic_liquid_mole_fractions:
     status: manual
     pages: [339, 340, 341, 342]
@@ -86,11 +91,13 @@ conventions:
       COSMOtherm compares the QM level in each COSMO file ($info line) with the parameter set
       and stops with error 35 on a mismatch. 'awps' overrides this; the builder never emits it.
   charge_neutrality:
-    status: manual
+    status: native_verified
     pages: [274]
     statement: >-
       Error 71 stops a job whose mixture is not charge neutral (overridable by IGNORE_CHARGE,
-      which the builder never emits). Whether infinitely dilute ionic solutes count is untested.
+      which the builder never emits). Natively: infinitely dilute ionic solutes in a neutral
+      medium do not trigger it; pure-ion reference mixtures inside gamma/solub jobs only give a
+      warning (pure_ion_reference_not_neutral).
 
 # Native calculation modes (spec 8.2 verification matrix).
 modes:
@@ -110,14 +117,14 @@ modes:
     template: "tk=<T> gamma xg={<solvent fractions>}"
     output: ln(gamma) per compound in .out and .tab.
     reference_state: pure compound for neutral species; ions excluded (see conventions).
-    native_check: untested
+    native_check: native_verified  # ions print 0.0 (gamma_s02_reported_bp_tzvp)
   salt:
     status: manual
     manual_section: "2.3.4 Solubility of Salts, Complexes and Cocrystals (pp. 137-140)"
     template: "tk=<T> solub xs={<solvent fractions>} nsalt={<ions>} salt_n={<nu>}"
     output: log10(x_SOL), w_SOL and related columns in a salt solubility table.
     reference_state: pure liquid stoichiometric salt -> infinite dilution, DGfus = 0.
-    native_check: untested
+    native_check: native_verified  # salt_s02_reported_bp_tzvp, salt_water_353_bp_tzvp
   sigma_profile:
     status: manual
     manual_section: "2.1.4 Additional Tabulated Output Files (p. 30); 5.1 (p. 277)"
@@ -131,7 +138,10 @@ modes:
     status: manual
     manual_section: "2.1.4 (p. 30); 5.2 (p. 277)"
     template: "global 'spot' -> <job>.pot plus a summary table in <job>.tab, per mixture line"
-    native_check: untested
+    output: >-
+      .pot: "# Sigma potential (s [e/nm^2], mu(s) [kJ/mol nm^2]) Settings: T= ... ;" and 61
+      points s = -3.0..3.0 e/nm^2.
+    native_check: native_verified
   activity:
     status: manual
     manual_section: "2.3.18 (finite composition) and 2.3.2 (xg)"
@@ -186,6 +196,61 @@ cosmobase:
     for: formicacid_c0
     gly: glycine_c0
 
+# Warning/note lines seen in native output, by regular expression (case-insensitive). Anything
+# that matches none of these is "unclassified" and must be reviewed before qualification.
+# `effect` says which results the message can touch; `qualification` is the provisional
+# reading, to be confirmed by the user (spec 5.5.4: missing parameters block qualification,
+# harmless warnings are documented with evidence and scope).
+warnings:
+  - id: metal_low_quality_parameters
+    pattern: "Elements with low quality parametrization detected"
+    effect: all COSMO-RS results of the compound (element vdW/radius parameters are guesses)
+    qualification: decision_required
+  - id: perce_element_not_parameterized
+    pattern: "COSMOperce WARNING: element unknown or not parameterized"
+    effect: COSMOtherm's dielectric/refraction estimate for the compound; used by the FINE RDC term
+    qualification: decision_required
+  - id: perce_atom_wrong_charge
+    pattern: "COSMOperce WARNING: single atom molecule has wrong charge"
+    effect: same estimate, for a bare multivalent ion
+    qualification: decision_required
+  - id: molar_refraction_defaults
+    pattern: "Molar refraction: Unparameterized elements treated by defaults"
+    effect: refraction estimate (FINE RDC term)
+    qualification: decision_required
+  - id: gas_energy_estimated
+    pattern: "No gas phase energy .* will be estimated|using single point gas phase energy from cosmo file|E_COSMO-E_GAS is exceptionally large"
+    effect: gas-phase quantities only (log10(p), H_glt); not used
+    qualification: harmless
+  - id: pure_ion_reference_not_neutral
+    pattern: "Mixture +\\d+ is not charge neutral|Total molecular charge of mixture|Relative screening charge of ions"
+    effect: internal pure-compound reference mixtures of ions in gamma/solub jobs (ionic gammas are not used)
+    qualification: harmless
+  - id: salt_fusion_input_ignored
+    pattern: "Insufficient Heat of Fusion input for salt|SALT input will be ignored"
+    effect: DGfus = 0 is used (pure liquid salt reference), as planned
+    qualification: harmless
+  - id: density_estimate
+    pattern: "COSMO-volume is bigger than estimated liquid volume|density estimate may be wrong"
+    effect: molar-scale log10(S) of salt/solubility tables only; not used
+    qualification: harmless
+  - id: conformer_note
+    pattern: "seem to be conformers of the same compound"
+    effect: none; benchmark pairs stay separate compounds (separate Mu printed)
+    qualification: harmless
+  - id: salt_option_ignored
+    pattern: "Low compound number in salt computation|No compounds found in salt computation|SALT option will be ignored|DGfus\\(QSPR\\) temperature dependency"
+    effect: the salt line fell back to plain solubility with QSPR DGfus; the planner no longer writes one-component salts
+    qualification: error
+  - id: fractions_normalized
+    pattern: "The mole fraction concentrations X[GS]?=\\{.*\\} were normalized"
+    effect: none; the 12-digit fractions written by the builder sum to 1 within rounding
+    qualification: harmless
+  - id: output_location
+    pattern: "are tabulated in|will be written to"
+    effect: none
+    qualification: harmless
+
 # Archived native outputs (license lines redacted, machine paths replaced by placeholders).
 native_fixtures:
   - id: probe_wat_bp_tzvp
@@ -205,3 +270,16 @@ native_fixtures:
       - "The BP_TZVP_26.ctd header line reads 'COSMOtherm parameter file ./BP_TZVP_25.ctd for BP-TZVP optimized COSMO files'"
       - "Without .energy files COSMOtherm notes that gas-phase energies are estimated; only gas-phase properties (log10(p), H_glt) depend on that"
       - "Warnings: none"
+  - id: bp_tzvp_pilot_2026_12_04
+    path: tests/fixtures/cosmotherm/2026
+    date: "2026-12-04"
+    program: "BIOVIA COSMOtherm 2026, build 26.0.0 [b3127fd7c5]"
+    level: BP_TZVP
+    confirms:
+      - "All 14 published project files accepted by BP_TZVP_26.ctd (no error 35, no error 44)"
+      - "Activity-coefficient, salt-solubility and sigma-potential table layouts (adapters.py)"
+      - "Salt mu(solv) equals sum nu_i Mu_i from the affinity job (shared ions at finite-x Mu)"
+      - "Benchmarks: project wat vs COSMObase h2o_c0, Mu(298.15 K) 15.21520 vs 15.21525 kJ/mol, same area and volume; project cl vs cl_anion_c0, Mu -23.79477 both"
+    observations:
+      - "Cu and Ag species: 'COSMOperce WARNING: element unknown or not parameterized'; bare Cu2+: 'single atom molecule has wrong charge'; Sn: 'Molar refraction: Unparameterized elements treated by defaults'; every metal species: 'Elements with low quality parametrization detected'"
+      - "One-component salts (salt_cu2_2_cl, salt_sn4_4_cl) were ignored as salts; fixed in the planner"

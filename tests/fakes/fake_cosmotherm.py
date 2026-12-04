@@ -44,9 +44,37 @@ def main() -> int:
         print("error= 35 : ERROR: QM computation level found in a molecule differs")
         return 35
     tab = []
+    n_out = 0
     for n, mix in enumerate(mixtures, start=1):
         t = float(re.search(r"tk=(\S+)", mix).group(1))
-        out += [f" Results for mixture  {n}", " ------", f" Temperature  :  {t:.3f} K"]
+        if " gamma " in f" {mix} ":
+            tab += [
+                f" Property  job {n} : Activity coefficients ln(gamma) ;",
+                f" Settings  job {n} : T= {t:.2f} K ;",
+                " ",
+                "  Nr Compound ln(gamma)",
+            ]
+            tab += [f"{i} {c} {-0.1 * i:.8f}" for i, c in enumerate(compounds, start=1)]
+            tab.append("")
+            continue
+        if "nsalt=" in mix:
+            names = re.search(r"nsalt=\{([^}]*)\}", mix).group(1).split()
+            nus = [int(v) for v in re.search(r"salt_n=\{([^}]*)\}", mix).group(1).split()]
+            comp = dict(zip(names, nus, strict=True))
+            native = "".join(f"{c}[{comp[c]}]" for c in sorted(comp))
+            solv = sum(k * (-1.0 * (compounds.index(c) + 1) - 0.01) for c, k in comp.items())
+            tab += [
+                f" Property  job {n} : Solubility of salt {native} ;",
+                f" Settings  job {n} : T= {t:.2f} K ;",
+                f" General   job {n} : synthetic ;",
+                " ",
+                "  Nr Compound w_solub log10(x_solub) mu(self) mu(solv) DG_fus MolWeight log10(S)",
+                f"   1 {native} 0.5 -1.0 {solv + 3:.8f} {solv:.8f} 0.00000000 100.0 0.1",
+                "",
+            ]
+            continue
+        n_out += 1
+        out += [f" Results for mixture  {n_out}", " ------", f" Temperature  :  {t:.3f} K"]
         tab += [
             f" Property  job {n} : Mixture - compound properties ;",
             f" Settings  job {n} : T= {t:.2f} K ; (synthetic) ;",
@@ -82,7 +110,10 @@ def main() -> int:
             prf += [f"{-1 + 0.1 * k:10.3f}{10.0 * i / 21:10.3f}" for k in range(21)]
         Path(f"{stem}.prf").write_text("\n".join(prf) + "\n")
     if "spot" in globals_:
-        Path(f"{stem}.pot").write_text("synthetic potential\n")
+        t0 = float(re.search(r"tk=(\S+)", mixtures[0]).group(1))
+        pot = [f"# Sigma potential (s [e/nm^2], mu(s) [kJ/mol nm^2]) Settings: T= {t0:.2f} K, ;"]
+        pot += [f"{-3 + 0.1 * k:10.3f}{-1.0 * k:13.3f}" for k in range(61)]
+        Path(f"{stem}.pot").write_text("\n".join(pot) + "\n")
     return 3 if mode == "nonzero" else 0
 
 

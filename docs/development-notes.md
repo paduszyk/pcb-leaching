@@ -10,7 +10,7 @@
 | Recipe materialization, reference media, A/B/C variants | **done** | `compositions/variants.py`. A = dry (crystal water excluded); B = wet recipe without H₂O₂, per mole ChCl, crystal water included; C = the reported composition. S03: A blocked, B/C keep the chosen scenario. Pure water at each formulation temperature |
 | Native protocol registry | **from the manual, untested** | `definitions/cosmotherm_protocols.yaml`, with page references (see `calculation-protocols.md`) |
 | Input builder, planner, runner, .out/.tab readers, extraction | **implemented; .out, ctab and .prf checked against a native output** | 180 unit tests. The first native fixture is `tests/fixtures/cosmotherm/2026/probe_wat_bp_tzvp`. The gamma, salt and .pot readers are still pending Nothing has been checked against native COSMOtherm output |
-| Native reference benchmarks and species probes (spec 5.5.4) | **started** | `BP_TZVP.probe.wat` completed on 2026-12-04 (see "First native COSMOtherm run"). The other 55 jobs are prepared |
+| Native reference benchmarks and species probes (spec 5.5.4) | **BP_TZVP done; FINE pending** | All 28 BP_TZVP jobs completed (see "BP_TZVP pilot set"). Benchmarks for water and chloride agree with COSMObase. Metal qualification needs a decision |
 | Gate (complete input → run → TAB → table → report path) | **open** | Needs a native run, then adapters for the gamma/salt/σ tables, tolerances and the `library qualify` decision |
 
 ### First native COSMOtherm run (2026-12-04)
@@ -33,6 +33,60 @@
   (3 s).
 * `BP_TZVP_26.ctd` calls itself `BP_TZVP_25.ctd` in its header line. This is noted only;
   there is nothing to fix on our side.
+
+### BP_TZVP pilot set (2026-12-04)
+
+All 28 BP_TZVP jobs completed in 69 s in total: 14 probes, 2 benchmarks, and 4 each of the
+affinity, gamma and salt jobs (media: s02 reported, A, B, water at 353.15 K). Seven native jobs
+are archived as redacted fixtures in `tests/fixtures/cosmotherm/2026/`.
+
+* **Level check:** COSMOtherm accepted all 14 published project files under
+  `BP_TZVP_26.ctd`, with no error 35 or 44.
+* **Benchmarks against COSMObase:** project water vs `h2o_c0` gives Mu(298.15 K) of
+  15.21520 vs 15.21525 kJ/mol, with identical area and volume and E_COSMO within
+  0.0012 kJ/mol. Project chloride vs `cl_anion_c0` gives −23.79477 kJ/mol for both. This is
+  strong protocol-equivalence evidence for H, O and Cl at BP_TZVP. The benchmark tolerances
+  are still to be set (proposal: see "Open decisions").
+* **Activity coefficients:** ions print ln γ = 0 (reference: infinite dilution), as the manual
+  says. Neutral values are real, e.g. ln γ(mal) = −3.24 and ln γ(cu2_2_cl) = 4.33 in s02.
+* **Native salt screening:** `mu(solv)` equals Σ ν_i Mu_i from the affinity job of the same
+  medium to within 1e-5 kJ/mol. A shared solvent ion (Cl⁻ or Ch⁺ in the DES) enters at its
+  finite-x pseudo-chemical potential, without RT ln x. This settles the spec 9.3 comparison
+  of native and reconstructed descriptors, which agree under that convention. The table notes
+  "Correction for solvent as part of solute salt applied"; this changes only log10(x_solub).
+  log10(x_solub) = 0 means miscible (e.g. CuCl₂ from bare Cu²⁺).
+* **Planner bug, fixed:** a one-component "salt" (`salt_cu2_2_cl`, `salt_sn4_4_cl`) makes
+  COSMOtherm ignore the salt option and compute a plain solubility of every compound with a
+  QSPR ΔG_fus. The jobs still completed. The planner no longer writes such lines; the neutral
+  complex's descriptor is its own Mu. The validator now rejects the fallback.
+* **Table reader bug, fixed:** a preamble line (`Settings  job 1 : T= …`) could be taken for a
+  header/data pair when two consecutive lines had the same token count. Preamble lines are now
+  always titles.
+* **Native messages** are classified by rules in the registry (`warnings:`) and written to
+  `native_messages.csv`. Unclassified messages are flagged for review:
+
+  | Message | Species | Provisional reading |
+  |---|---|---|
+  | `Elements with low quality parametrization detected` | every Cu, Ag and Sn species | COSMO-RS element parameters (vdW, radius) are guesses: **decision required** |
+  | `COSMOperce WARNING: element unknown or not parameterized` | every Cu and Ag species | dielectric/refraction estimate; enters the FINE residual-dielectric correction: **decision required** |
+  | `single atom molecule has wrong charge` | bare Cu²⁺ | same estimate for a +2 atom: **decision required** |
+  | `Molar refraction: Unparameterized elements treated by defaults` | Sn species | refraction estimate (FINE): **decision required** |
+  | gas-phase energy estimated, pure-ion reference mixtures not neutral, salt ΔG_fus input ignored, density estimate, conformer note, fractions normalized | various | harmless for the planned modes |
+
+### Open decisions (need the user)
+
+1. **Metal qualification.** COSMOtherm itself marks every metal species as having low-quality
+   parameters. Spec 5.5.4 says missing or unsupported parameters block qualification. The
+   options are:
+   (a) keep all metal species `unverified`, so that only solvent components can be validated;
+   (b) validate metal species for *relative* screening only (same species, different solvents,
+       same level), and attach the parameter caveat to every metal result;
+   (c) per metal, after comparing BP_TZVP and FINE trends.
+   Nothing is marked `validated` until this is decided.
+2. **Benchmark tolerances** for protocol equivalence with COSMObase (same species, project vs
+   reference file). Proposal: |ΔMu| ≤ 0.01 kJ/mol, relative area and volume difference ≤ 0.5%,
+   and σ-profile L1 difference ≤ 1% of the area. The observed differences are ≤ 5e-5 kJ/mol
+   and 0.
 
 ### Sources read for this milestone
 

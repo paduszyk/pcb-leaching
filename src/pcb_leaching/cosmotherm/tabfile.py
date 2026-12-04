@@ -56,7 +56,7 @@ def parse_cell(text: str) -> Cell:
     return Cell(t, None, flagged)
 
 
-_META = re.compile(r"^\s*([A-Za-z][A-Za-z ]*?)\s+(?:job\s+(\d+)\s*)?:\s*(.*?)\s*;?\s*$")
+_META = re.compile(r"^\s*([A-Za-z][A-Za-z ]*?)\s*(?:job\s+(\d+)|mu\(\d+\))?\s*:\s*(.*?)\s*;?\s*$")
 
 
 @dataclass
@@ -125,6 +125,12 @@ def parse_tab(path: Path) -> TabFile:
             # (fixture probe_wat_bp_tzvp), so a blank line does not end a pending title.
             i += 1
             continue
+        if _META.match(line) and ":" in line:
+            # Preamble lines ("Settings  job 1 : T= 298.15 K ; ...") carry numbers and could
+            # look like a header/data pair; they are always titles.
+            pending_title.append((i + 1, line))
+            i += 1
+            continue
         nxt = lines[i + 1].split() if i + 1 < n else []
         header_like = not _is_data(fields) or not all(parse_cell(f).is_number for f in fields)
         if (
@@ -138,7 +144,7 @@ def parse_tab(path: Path) -> TabFile:
             j = i + 1
             while j < n:
                 f2 = lines[j].split()
-                if len(f2) != len(fields) or not _is_data(f2):
+                if len(f2) != len(fields) or not _is_data(f2) or ":" in lines[j]:
                     break
                 rows.append([parse_cell(x) for x in f2])
                 j += 1

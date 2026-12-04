@@ -1,0 +1,560 @@
+ ----------------------------------------------------
+ BIOVIA COSMOtherm 2026 (build: 26.0.0 [b3127fd7c5] )
+ ----------------------------------------------------
+
+ Copyright (C) 1999-2025, Dassault Systemes BIOVIA corp, all rights reserved
+
+ Job name   : !! affinity in ref_water 353.15K at BP_TZVP
+ Job date   : 12/04/2026
+ Job time   : 09:29:29
+ Hostname   : unknown
+ OS type    : unknown
+ Executable : Mac os 64-bit
+
+ Reading COSMOtherm parameter file BP_TZVP_26.ctd from directory <COSMOTHERM>/COSMOtherm/CTDATA-FILES/
+ Info: # COSMOtherm parameter file ./BP_TZVP_25.ctd for BP-TZVP optimized COSMO files # 
+
+ [redacted: license information]
+
+ [redacted: license information]
+ [redacted: license information]
+ [redacted: license information]
+ [redacted: license information]
+
+ [redacted: license information]
+ [redacted: license information]
+ ------------------------------------------------------------------------------ 
+ [redacted: license information]
+ [redacted: license information]
+ [redacted: license information]
+ [redacted: license information]
+ [redacted: license information]
+ [redacted: license information]
+ [redacted: license information]
+ [redacted: license information]
+ ------------------------------------------------------------------------------ 
+ Sigma potentials for all mixtures will be written to ./job.pot
+
+ Execution with 1 thread
+ COSMOperce WARNING: single atom molecule has wrong charge: cu2 !
+ COSMOperce WARNING: element unknown or not parameterized: cu2_2_cl !
+ COSMOperce WARNING: element unknown or not parameterized: cu2_4_cl !
+ COSMOperce WARNING: element unknown or not parameterized: cu2_6_wat !
+ COSMOperce WARNING: element unknown or not parameterized: cu2_3_cl_1_wat !
+ COSMOperce WARNING: element unknown or not parameterized: cu2_1_cl_3_wat !
+ COSMOperce WARNING: element unknown or not parameterized: ag1_2_cl !
+ WARNING: Molar refraction: Unparameterized elements treated by defaults for molecule sn4_4_cl
+ WARNING: Molar refraction: Unparameterized elements treated by defaults for molecule sn4_6_cl
+ 
+ Reading COSMO information for compound 1 conformer 1 from file <PROJECT>/library/cosmo/BP_TZVP/wat.cosmo
+ 
+ Reading COSMO information for compound 2 conformer 1 from file <PROJECT>/library/cosmo/BP_TZVP/h2o2.cosmo
+ 
+ Reading COSMO information for compound 3 conformer 1 from file <PROJECT>/library/cosmo/BP_TZVP/mal.cosmo
+ 
+ Reading COSMO information for compound 4 conformer 1 from file <PROJECT>/library/cosmo/BP_TZVP/ch.cosmo
+ 
+ Reading COSMO information for compound 5 conformer 1 from file <PROJECT>/library/cosmo/BP_TZVP/cl.cosmo
+ 
+ Reading COSMO information for compound 6 conformer 1 from file <PROJECT>/library/cosmo/BP_TZVP/cu2.cosmo
+ 
+ Reading COSMO information for compound 7 conformer 1 from file <PROJECT>/library/cosmo/BP_TZVP/cu2_2_cl.cosmo
+ 
+ Reading COSMO information for compound 8 conformer 1 from file <PROJECT>/library/cosmo/BP_TZVP/cu2_4_cl.cosmo
+ 
+ Reading COSMO information for compound 9 conformer 1 from file <PROJECT>/library/cosmo/BP_TZVP/cu2_6_wat.cosmo
+ 
+ Reading COSMO information for compound 10 conformer 1 from file <PROJECT>/library/cosmo/BP_TZVP/cu2_3_cl_1_wat.cosmo
+ 
+ Reading COSMO information for compound 11 conformer 1 from file <PROJECT>/library/cosmo/BP_TZVP/cu2_1_cl_3_wat.cosmo
+ 
+ Reading COSMO information for compound 12 conformer 1 from file <PROJECT>/library/cosmo/BP_TZVP/ag1_2_cl.cosmo
+ 
+ Reading COSMO information for compound 13 conformer 1 from file <PROJECT>/library/cosmo/BP_TZVP/sn4_4_cl.cosmo
+ 
+ Reading COSMO information for compound 14 conformer 1 from file <PROJECT>/library/cosmo/BP_TZVP/sn4_6_cl.cosmo
+
+
+ --- Compound 1 (wat) ---
+
+ Compound Information for compound 1 conformer 1 (COSMO file <PROJECT>/library/cosmo/BP_TZVP/wat.cosmo)
+ Atomic weights         : 111
+ E_COSMO+dE             :    -200792.2629 kJ/mol
+ E_gas                  :    -200768.8547 kJ/mol
+ E_COSMO-E_gas+dE       :        -23.4082 kJ/mol
+ E_diel                 :        -40.1297 kJ/mol
+ Averaging corr dE      :          2.1244 kJ/mol
+ Area                   :          0.4307 nm^2
+ Volume                 :          0.0256 nm^3
+ Molecular Weight       :         18.0153 g/mol
+ Total COSMO charge     :       -119.3440 C/mol
+ Dipole moment (t,x,y,z):          2.4685  1.952472  0.000494  1.510476 Debye                            
+ Polarity moment (|M|,M):          0.0009 -0.000695  0.000007 -0.000542 e^2/A                            
+ Sigma moments (1-6)    :          0.0000 74.862841 12.645048  1.80E+02 71.553624  4.87E+02              
+ H-bond moment (accept) :          5.6944
+ H-bond moment (donor)  :          3.8542
+ 
+ No gas phase energy for compound 1 conformer 1 specified, thus it will be estimated
+
+
+ --- Compound 2 (h2o2) ---
+
+ Compound Information for compound 2 conformer 1 (COSMO file <PROJECT>/library/cosmo/BP_TZVP/h2o2.cosmo)
+ Atomic weights         : 1111
+ E_COSMO+dE             :    -398135.6090 kJ/mol
+ E_gas                  :    -398103.0229 kJ/mol
+ E_COSMO-E_gas+dE       :        -32.5861 kJ/mol
+ E_diel                 :        -43.9988 kJ/mol
+ Averaging corr dE      :          2.7202 kJ/mol
+ Area                   :          0.5819 nm^2
+ Volume                 :          0.0388 nm^3
+ Molecular Weight       :         34.0148 g/mol
+ Total COSMO charge     :         10.2358 C/mol
+ Dipole moment (t,x,y,z):          2.5403  1.419360  2.106834 -0.000232 Debye                            
+ Polarity moment (|M|,M):          0.0014  0.000767  0.001134  0.000000 e^2/A                            
+ Sigma moments (1-6)    :          0.0000 81.248046 -3.24E+01  1.74E+02 -1.38E+02  4.38E+02              
+ H-bond moment (accept) :          1.8973
+ H-bond moment (donor)  :          6.6906
+ 
+ No gas phase energy for compound 2 conformer 1 specified, thus it will be estimated
+
+
+ --- Compound 3 (mal) ---
+
+ Compound Information for compound 3 conformer 1 (COSMO file <PROJECT>/library/cosmo/BP_TZVP/mal.cosmo)
+ Atomic weights         : 11111111111
+ E_COSMO+dE             :   -1097115.2901 kJ/mol
+ E_gas                  :   -1097066.3861 kJ/mol
+ E_COSMO-E_gas+dE       :        -48.9040 kJ/mol
+ E_diel                 :        -70.3387 kJ/mol
+ Averaging corr dE      :          4.3944 kJ/mol
+ Area                   :          1.2615 nm^2
+ Volume                 :          0.1129 nm^3
+ Molecular Weight       :        104.0618 g/mol
+ Total COSMO charge     :        365.7424 C/mol
+ Dipole moment (t,x,y,z):          0.7688 -0.629228 -0.002808 -0.441746 Debye                            
+ Polarity moment (|M|,M):          0.0071  0.005774  0.000005  0.004061 e^2/A                            
+ Sigma moments (1-6)    :          0.0000  1.28E+02 -4.97E+01  2.60E+02 -2.61E+02  7.38E+02              
+ H-bond moment (accept) :          1.6784
+ H-bond moment (donor)  :          9.3432
+ 
+ No gas phase energy for compound 3 conformer 1 specified, thus it will be estimated
+
+
+ --- Compound 4 (ch) ---
+
+ Compound Information for compound 4 conformer 1 (COSMO file <PROJECT>/library/cosmo/BP_TZVP/ch.cosmo)
+ Atomic weights         : 111111111111111111111
+ E_COSMO+dE             :    -863519.5573 kJ/mol
+ E_gas                  :    -863356.7676 kJ/mol
+ E_COSMO-E_gas+dE       :       -162.7897 kJ/mol
+ E_diel                 :       -229.4638 kJ/mol
+ Averaging corr dE      :          2.0431 kJ/mol
+ Area                   :          1.5150 nm^2
+ Volume                 :          0.1535 nm^3
+ Molecular Weight       :        104.1713 g/mol
+ Total COSMO charge     :     -95922.3057 C/mol
+ Dipole moment (t,x,y,z):          0.0000  0.000000  0.000000  0.000000 Debye                            
+ Polarity moment (|M|,M):          0.0047  0.002979  0.000839  0.003592 e^2/A                            
+ Sigma moments (1-6)    :       -100.0000  1.12E+02 -8.87E+01  1.34E+02 -1.19E+02  2.29E+02              
+ H-bond moment (accept) :          0.7796
+ H-bond moment (donor)  :          3.0326
+ 
+ No gas phase energy for compound 4 conformer 1 specified, thus it will be estimated
+
+
+ --- Compound 5 (cl) ---
+
+ Compound Information for compound 5 conformer 1 (COSMO file <PROJECT>/library/cosmo/BP_TZVP/cl.cosmo)
+ Atomic weights         : 1
+ E_COSMO+dE             :   -1208916.9542 kJ/mol
+ E_gas                  :   -1208680.1617 kJ/mol
+ E_COSMO-E_gas+dE       :       -236.7925 kJ/mol
+ E_diel                 :       -338.2281 kJ/mol
+ Averaging corr dE      :         -0.0329 kJ/mol
+ Area                   :          0.5281 nm^2
+ Volume                 :          0.0361 nm^3
+ Molecular Weight       :         35.4532 g/mol
+ Total COSMO charge     :      96473.8827 C/mol
+ Dipole moment (t,x,y,z):          0.0000  0.000000  0.000000  0.000000 Debye                            
+ Polarity moment (|M|,M):          0.0000  0.000000  0.000000  0.000000 e^2/A                            
+ Sigma moments (1-6)    :        100.0000  1.89E+02  3.59E+02  6.79E+02  1.29E+03  2.43E+03              
+ H-bond moment (accept) :         36.6278
+ H-bond moment (donor)  :          0.0000
+ 
+ No gas phase energy for compound 5 conformer 1 specified, thus it will be estimated
+ Molecule cl is an atom
+
+
+ --- Compound 6 (cu2) ---
+
+ Compound Information for compound 6 conformer 1 (COSMO file <PROJECT>/library/cosmo/BP_TZVP/cu2.cosmo)
+ Atomic weights         : 1
+ E_COSMO+dE             :   -4306225.1448 kJ/mol
+ E_gas                  :   -4305351.5288 kJ/mol
+ E_COSMO-E_gas+dE       :       -873.6160 kJ/mol
+ E_diel                 :      -1248.0400 kJ/mol
+ Averaging corr dE      :          0.0120 kJ/mol
+ Area                   :          0.6210 nm^2
+ Volume                 :          0.0460 nm^3
+ Molecular Weight       :         63.5463 g/mol
+ Total COSMO charge     :    -192970.3145 C/mol
+ Dipole moment (t,x,y,z):          0.0000  0.000000  0.000000  0.000000 Debye                            
+ Polarity moment (|M|,M):          0.0000  0.000000  0.000000  0.000002 e^2/A                            
+ Sigma moments (1-6)    :       -200.0000  6.44E+02 -2.08E+03  6.70E+03 -2.16E+04  6.98E+04              
+ H-bond moment (accept) :          0.0000
+ H-bond moment (donor)  :          0.0000
+ 
+ Note: Elements with low quality parametrization detected in compound 6 conformer 1
+ No gas phase energy for compound 6 conformer 1 specified, thus it will be estimated
+ Molecule cu2 is an atom
+
+
+ --- Compound 7 (cu2_2_cl) ---
+
+ Compound Information for compound 7 conformer 1 (COSMO file <PROJECT>/library/cosmo/BP_TZVP/cu2_2_cl.cosmo)
+ Atomic weights         : 111
+ E_COSMO+dE             :   -6724934.5750 kJ/mol
+ E_gas                  :   -6724926.1350 kJ/mol
+ E_COSMO-E_gas+dE       :         -8.4399 kJ/mol
+ E_diel                 :        -10.6014 kJ/mol
+ Averaging corr dE      :          0.6678 kJ/mol
+ Area                   :          1.0834 nm^2
+ Volume                 :          0.0928 nm^3
+ Molecular Weight       :        134.4527 g/mol
+ Total COSMO charge     :        116.8826 C/mol
+ Dipole moment (t,x,y,z):          0.0023 -0.000169 -0.000660 -0.002157 Debye                            
+ Polarity moment (|M|,M):          0.0000  0.000000 -0.000003 -0.000003 e^2/A                            
+ Sigma moments (1-6)    :          0.0000 18.679277 -4.075262  5.974709 -2.262492  2.320513              
+ H-bond moment (accept) :          0.0000
+ H-bond moment (donor)  :          0.0000
+ 
+ Note: Elements with low quality parametrization detected in compound 7 conformer 1
+ No gas phase energy for compound 7 conformer 1 specified, thus it will be estimated
+
+
+ --- Compound 8 (cu2_4_cl) ---
+
+ Compound Information for compound 8 conformer 1 (COSMO file <PROJECT>/library/cosmo/BP_TZVP/cu2_4_cl.cosmo)
+ Atomic weights         : 11111
+ E_COSMO+dE             :   -9142927.7549 kJ/mol
+ E_gas                  :   -9142358.0950 kJ/mol
+ E_COSMO-E_gas+dE       :       -569.6599 kJ/mol
+ E_diel                 :       -814.0472 kJ/mol
+ Averaging corr dE      :          0.1731 kJ/mol
+ Area                   :          1.5773 nm^2
+ Volume                 :          0.1528 nm^3
+ Molecular Weight       :        205.3591 g/mol
+ Total COSMO charge     :     192701.9065 C/mol
+ Dipole moment (t,x,y,z):          0.0000  0.000000  0.000000  0.000000 Debye                            
+ Polarity moment (|M|,M):          0.0002 -0.000070 -0.000156  0.000097 e^2/A                            
+ Sigma moments (1-6)    :        200.0000  2.62E+02  3.52E+02  4.82E+02  6.70E+02  9.46E+02              
+ H-bond moment (accept) :         22.5656
+ H-bond moment (donor)  :          0.0000
+ 
+ Note: Elements with low quality parametrization detected in compound 8 conformer 1
+ No gas phase energy for compound 8 conformer 1 specified, thus it will be estimated
+
+
+ --- Compound 9 (cu2_6_wat) ---
+
+ Compound Information for compound 9 conformer 1 (COSMO file <PROJECT>/library/cosmo/BP_TZVP/cu2_6_wat.cosmo)
+ Atomic weights         : 1111111111111111111
+ E_COSMO+dE             :   -5511867.5923 kJ/mol
+ E_gas                  :   -5511289.4217 kJ/mol
+ E_COSMO-E_gas+dE       :       -578.1706 kJ/mol
+ E_diel                 :       -833.6009 kJ/mol
+ Averaging corr dE      :          5.3501 kJ/mol
+ Area                   :          1.6864 nm^2
+ Volume                 :          0.1626 nm^3
+ Molecular Weight       :        171.6382 g/mol
+ Total COSMO charge     :    -192668.1060 C/mol
+ Dipole moment (t,x,y,z):          0.0000  0.000000  0.000000  0.000000 Debye                            
+ Polarity moment (|M|,M):          0.0002 -0.000040  0.000000  0.000169 e^2/A                            
+ Sigma moments (1-6)    :       -200.0000  3.88E+02 -6.91E+02  1.37E+03 -2.69E+03  5.48E+03              
+ H-bond moment (accept) :          0.0813
+ H-bond moment (donor)  :         62.9582
+ 
+ Note: Elements with low quality parametrization detected in compound 9 conformer 1
+ No gas phase energy for compound 9 conformer 1 specified, thus it will be estimated
+
+
+ --- Compound 10 (cu2_3_cl_1_wat) ---
+
+ Compound Information for compound 10 conformer 1 (COSMO file <PROJECT>/library/cosmo/BP_TZVP/cu2_3_cl_1_wat.cosmo)
+ Atomic weights         : 1111111
+ E_COSMO+dE             :   -8134796.1491 kJ/mol
+ E_gas                  :   -8134595.3443 kJ/mol
+ E_COSMO-E_gas+dE       :       -200.8048 kJ/mol
+ E_diel                 :       -291.3164 kJ/mol
+ Averaging corr dE      :          3.1167 kJ/mol
+ Area                   :          1.4756 nm^2
+ Volume                 :          0.1409 nm^3
+ Molecular Weight       :        187.9212 g/mol
+ Total COSMO charge     :      96510.8938 C/mol
+ Dipole moment (t,x,y,z):          0.0000  0.000000  0.000000  0.000000 Debye                            
+ Polarity moment (|M|,M):          0.0025 -0.000016 -0.002095  0.001343 e^2/A                            
+ Sigma moments (1-6)    :        100.0000  1.80E+02 95.336835  3.09E+02 38.756773  6.47E+02              
+ H-bond moment (accept) :          5.6994
+ H-bond moment (donor)  :          5.9701
+ 
+ Note: Elements with low quality parametrization detected in compound 10 conformer 1
+ No gas phase energy for compound 10 conformer 1 specified, thus it will be estimated
+
+
+ --- Compound 11 (cu2_1_cl_3_wat) ---
+
+ Compound Information for compound 11 conformer 1 (COSMO file <PROJECT>/library/cosmo/BP_TZVP/cu2_1_cl_3_wat.cosmo)
+ Atomic weights         : 11111111111
+ E_COSMO+dE             :   -6118476.2154 kJ/mol
+ E_gas                  :   -6118252.5333 kJ/mol
+ E_COSMO-E_gas+dE       :       -223.6821 kJ/mol
+ E_diel                 :       -327.7730 kJ/mol
+ Averaging corr dE      :          5.7590 kJ/mol
+ Area                   :          1.3429 nm^2
+ Volume                 :          0.1228 nm^3
+ Molecular Weight       :        153.0455 g/mol
+ Total COSMO charge     :     -95411.3503 C/mol
+ Dipole moment (t,x,y,z):          0.0000  0.000000  0.000000  0.000000 Debye                            
+ Polarity moment (|M|,M):          0.0191 -0.018427  0.000244  0.004925 e^2/A                            
+ Sigma moments (1-6)    :       -100.0000  2.51E+02 -4.31E+02  9.08E+02 -1.82E+03  3.81E+03              
+ H-bond moment (accept) :          0.0012
+ H-bond moment (donor)  :         39.5494
+ 
+ Note: Elements with low quality parametrization detected in compound 11 conformer 1
+ No gas phase energy for compound 11 conformer 1 specified, thus it will be estimated
+
+
+ --- Compound 12 (ag1_2_cl) ---
+
+ Compound Information for compound 12 conformer 1 (COSMO file <PROJECT>/library/cosmo/BP_TZVP/ag1_2_cl.cosmo)
+ Atomic weights         : 111
+ E_COSMO+dE             :   -2803744.1453 kJ/mol
+ E_gas                  :   -2803578.1208 kJ/mol
+ E_COSMO-E_gas+dE       :       -166.0246 kJ/mol
+ E_diel                 :       -238.1827 kJ/mol
+ Averaging corr dE      :          0.7033 kJ/mol
+ Area                   :          1.1527 nm^2
+ Volume                 :          0.0990 nm^3
+ Molecular Weight       :        178.7746 g/mol
+ Total COSMO charge     :      96392.4989 C/mol
+ Dipole moment (t,x,y,z):          0.0000  0.000000  0.000000  0.000000 Debye                            
+ Polarity moment (|M|,M):          0.0000 -0.000026  0.000000 -0.000003 e^2/A                            
+ Sigma moments (1-6)    :        100.0000  1.12E+02  1.33E+02  1.62E+02  1.99E+02  2.48E+02              
+ H-bond moment (accept) :          4.9066
+ H-bond moment (donor)  :          0.0000
+ 
+ Note: Elements with low quality parametrization detected in compound 12 conformer 1
+ No gas phase energy for compound 12 conformer 1 specified, thus it will be estimated
+ Molecule ag1_2_cl is linear
+
+
+ --- Compound 13 (sn4_4_cl) ---
+
+ Compound Information for compound 13 conformer 1 (COSMO file <PROJECT>/library/cosmo/BP_TZVP/sn4_4_cl.cosmo)
+ Atomic weights         : 11111
+ E_COSMO+dE             :   -4843047.4167 kJ/mol
+ E_gas                  :   -4843040.5586 kJ/mol
+ E_COSMO-E_gas+dE       :         -6.8581 kJ/mol
+ E_diel                 :         -9.9914 kJ/mol
+ Averaging corr dE      :          1.7359 kJ/mol
+ Area                   :          1.6079 nm^2
+ Volume                 :          0.1574 nm^3
+ Molecular Weight       :        260.5235 g/mol
+ Total COSMO charge     :        100.5044 C/mol
+ Dipole moment (t,x,y,z):          0.0086  0.007628 -0.001508 -0.003739 Debye                            
+ Polarity moment (|M|,M):          0.0000  0.000038 -0.000011 -0.000013 e^2/A                            
+ Sigma moments (1-6)    :          0.0000 20.489566 -1.01E+01 10.944665 -9.145603  8.469311              
+ H-bond moment (accept) :          0.0000
+ H-bond moment (donor)  :          0.0000
+ 
+ Note: Elements with low quality parametrization detected in compound 13 conformer 1
+ No gas phase energy for compound 13 conformer 1 specified, thus it will be estimated
+
+
+ --- Compound 14 (sn4_6_cl) ---
+
+ Compound Information for compound 14 conformer 1 (COSMO file <PROJECT>/library/cosmo/BP_TZVP/sn4_6_cl.cosmo)
+ Atomic weights         : 1111111
+ E_COSMO+dE             :   -7261038.3357 kJ/mol
+ E_gas                  :   -7260521.0600 kJ/mol
+ E_COSMO-E_gas+dE       :       -517.2757 kJ/mol
+ E_diel                 :       -739.5316 kJ/mol
+ Averaging corr dE      :          0.3965 kJ/mol
+ Area                   :          1.9832 nm^2
+ Volume                 :          0.2220 nm^3
+ Molecular Weight       :        331.4299 g/mol
+ Total COSMO charge     :     192664.5339 C/mol
+ Dipole moment (t,x,y,z):          0.0000  0.000000  0.000000  0.000000 Debye                            
+ Polarity moment (|M|,M):          0.0000  0.000051  0.000039 -0.000006 e^2/A                            
+ Sigma moments (1-6)    :        200.0000  2.12E+02  2.34E+02  2.63E+02  3.01E+02  3.48E+02              
+ H-bond moment (accept) :          4.9772
+ H-bond moment (donor)  :          0.0000
+ 
+ Note: Elements with low quality parametrization detected in compound 14 conformer 1
+ No gas phase energy for compound 14 conformer 1 specified, thus it will be estimated
+
+
+ Total number of processed compounds: 14
+----------------
+ START job     1
+----------------
+ Note: E_COSMO-E_GAS is exceptionally large for compound 6
+
+
+ Results for mixture 1
+ ---------------------
+ Temperature          :    353.150 K
+ Compound Nr.         :         1         2         3         4         5         6         7         8         9        10        11        12        13        14
+ Compound             :       wat      h2o2       mal        ch        cl       cu2  cu2_2_cl  cu2_4_cl cu2_6_wat cu2_3_cl_ cu2_1_cl_  ag1_2_cl  sn4_4_cl  sn4_6_cl
+ Mole Fraction        :    1.0000    0.0000    0.0000    0.0000    0.0000    0.0000    0.0000    0.0000    0.0000    0.0000    0.0000    0.0000    0.0000    0.0000
+
+ Compound: 1  (wat)
+ Chemical potential of the compound in the mixture :        21.91010 kJ/mol
+ Log10(partial pressure [kPa])                     :         1.77842
+ Free energy of molecule in mix (E_COSMO+dE+Mu)    :   -200770.35284 kJ/mol
+ Total mean interaction energy in the mix (H_int)  :       -18.58561 kJ/mol
+ Misfit interaction energy in the mix (H_MF)       :         1.59372 kJ/mol
+ H-Bond interaction energy in the mix (H_HB)       :       -20.44627 kJ/mol
+ VdW interaction energy in the mix (H_vdW)         :        -3.89291 kJ/mol
+ Gas liquid transition energy in the mix (H_glt)   :         4.15986 kJ/mol
+
+ Compound: 2  (h2o2)
+ Chemical potential of the compound in the mixture :        23.44309 kJ/mol
+ Log10(partial pressure [kPa])                     :         0.64768
+ Free energy of molecule in mix (E_COSMO+dE+Mu)    :   -398112.16594 kJ/mol
+ Total mean interaction energy in the mix (H_int)  :       -34.73494 kJ/mol
+ Misfit interaction energy in the mix (H_MF)       :         3.47923 kJ/mol
+ H-Bond interaction energy in the mix (H_HB)       :       -34.54456 kJ/mol
+ VdW interaction energy in the mix (H_vdW)         :        -7.82947 kJ/mol
+ Gas liquid transition energy in the mix (H_glt)   :         4.15986 kJ/mol
+
+ Compound: 3  (mal)
+ Chemical potential of the compound in the mixture :        28.95872 kJ/mol
+ Log10(partial pressure [kPa])                     :        -0.95006
+ Free energy of molecule in mix (E_COSMO+dE+Mu)    :  -1097086.33135 kJ/mol
+ Total mean interaction energy in the mix (H_int)  :       -49.34006 kJ/mol
+ Misfit interaction energy in the mix (H_MF)       :         9.18403 kJ/mol
+ H-Bond interaction energy in the mix (H_HB)       :       -44.71055 kJ/mol
+ VdW interaction energy in the mix (H_vdW)         :       -17.97341 kJ/mol
+ Gas liquid transition energy in the mix (H_glt)   :         4.15986 kJ/mol
+
+ Compound: 4  (ch)
+ Chemical potential of the compound in the mixture :        48.81320 kJ/mol
+ Log10(partial pressure [kPa])                     :       -14.85801
+ Free energy of molecule in mix (E_COSMO+dE+Mu)    :   -863470.74409 kJ/mol
+ Total mean interaction energy in the mix (H_int)  :       -25.77801 kJ/mol
+ Misfit interaction energy in the mix (H_MF)       :        13.42287 kJ/mol
+ H-Bond interaction energy in the mix (H_HB)       :       -17.79758 kJ/mol
+ VdW interaction energy in the mix (H_vdW)         :       -25.56316 kJ/mol
+ Gas liquid transition energy in the mix (H_glt)   :         4.15986 kJ/mol
+
+ Compound: 5  (cl)
+ Chemical potential of the compound in the mixture :        -1.21928 kJ/mol
+ Log10(partial pressure [kPa])                     :       -33.20380
+ Free energy of molecule in mix (E_COSMO+dE+Mu)    :  -1208918.17349 kJ/mol
+ Total mean interaction energy in the mix (H_int)  :       -94.53105 kJ/mol
+ Misfit interaction energy in the mix (H_MF)       :         5.20678 kJ/mol
+ H-Bond interaction energy in the mix (H_HB)       :       -89.02276 kJ/mol
+ VdW interaction energy in the mix (H_vdW)         :       -12.23515 kJ/mol
+ Gas liquid transition energy in the mix (H_glt)   :         1.52008 kJ/mol
+
+ Compound: 6  (cu2)
+ Chemical potential of the compound in the mixture :       173.23961 kJ/mol
+ Log10(partial pressure [kPa])                     :      -101.59112
+ Free energy of molecule in mix (E_COSMO+dE+Mu)    :  -4306051.90517 kJ/mol
+ Total mean interaction energy in the mix (H_int)  :        39.40569 kJ/mol
+ Misfit interaction energy in the mix (H_MF)       :        49.35199 kJ/mol
+ H-Bond interaction energy in the mix (H_HB)       :         0.00000 kJ/mol
+ VdW interaction energy in the mix (H_vdW)         :       -11.46639 kJ/mol
+ Gas liquid transition energy in the mix (H_glt)   :         1.52008 kJ/mol
+
+ Compound: 7  (cu2_2_cl)
+ Chemical potential of the compound in the mixture :        32.88781 kJ/mol
+ Log10(partial pressure [kPa])                     :         5.61603
+ Free energy of molecule in mix (E_COSMO+dE+Mu)    :  -6724901.68716 kJ/mol
+ Total mean interaction energy in the mix (H_int)  :        -7.30931 kJ/mol
+ Misfit interaction energy in the mix (H_MF)       :        10.92030 kJ/mol
+ H-Bond interaction energy in the mix (H_HB)       :         0.00000 kJ/mol
+ VdW interaction energy in the mix (H_vdW)         :       -22.38947 kJ/mol
+ Gas liquid transition energy in the mix (H_glt)   :         4.15986 kJ/mol
+
+ Compound: 8  (cu2_4_cl)
+ Chemical potential of the compound in the mixture :        -9.81384 kJ/mol
+ Log10(partial pressure [kPa])                     :       -83.70868
+ Free energy of molecule in mix (E_COSMO+dE+Mu)    :  -9142937.56872 kJ/mol
+ Total mean interaction energy in the mix (H_int)  :      -118.45743 kJ/mol
+ Misfit interaction energy in the mix (H_MF)       :         5.33182 kJ/mol
+ H-Bond interaction energy in the mix (H_HB)       :       -91.86399 kJ/mol
+ VdW interaction energy in the mix (H_vdW)         :       -36.08512 kJ/mol
+ Gas liquid transition energy in the mix (H_glt)   :         4.15986 kJ/mol
+
+ Compound: 9  (cu2_6_wat)
+ Chemical potential of the compound in the mixture :        38.48893 kJ/mol
+ Log10(partial pressure [kPa])                     :       -77.82312
+ Free energy of molecule in mix (E_COSMO+dE+Mu)    :  -5511829.10332 kJ/mol
+ Total mean interaction energy in the mix (H_int)  :      -143.48716 kJ/mol
+ Misfit interaction energy in the mix (H_MF)       :        17.71456 kJ/mol
+ H-Bond interaction energy in the mix (H_HB)       :      -152.42315 kJ/mol
+ VdW interaction energy in the mix (H_vdW)         :       -12.93843 kJ/mol
+ Gas liquid transition energy in the mix (H_glt)   :         4.15986 kJ/mol
+
+ Compound: 10  (cu2_3_cl_1_wat)
+ Chemical potential of the compound in the mixture :        10.05539 kJ/mol
+ Log10(partial pressure [kPa])                     :       -26.21333
+ Free energy of molecule in mix (E_COSMO+dE+Mu)    :  -8134786.09374 kJ/mol
+ Total mean interaction energy in the mix (H_int)  :       -63.38866 kJ/mol
+ Misfit interaction energy in the mix (H_MF)       :         6.75254 kJ/mol
+ H-Bond interaction energy in the mix (H_HB)       :       -44.96937 kJ/mol
+ VdW interaction energy in the mix (H_vdW)         :       -29.33169 kJ/mol
+ Gas liquid transition energy in the mix (H_glt)   :         4.15986 kJ/mol
+
+ Compound: 11  (cu2_1_cl_3_wat)
+ Chemical potential of the compound in the mixture :        23.73228 kJ/mol
+ Log10(partial pressure [kPa])                     :       -27.57413
+ Free energy of molecule in mix (E_COSMO+dE+Mu)    :  -6118452.48308 kJ/mol
+ Total mean interaction energy in the mix (H_int)  :       -89.23791 kJ/mol
+ Misfit interaction energy in the mix (H_MF)       :        10.16627 kJ/mol
+ H-Bond interaction energy in the mix (H_HB)       :       -87.03066 kJ/mol
+ VdW interaction energy in the mix (H_vdW)         :       -16.53338 kJ/mol
+ Gas liquid transition energy in the mix (H_glt)   :         4.15986 kJ/mol
+
+ Compound: 12  (ag1_2_cl)
+ Chemical potential of the compound in the mixture :        17.35717 kJ/mol
+ Log10(partial pressure [kPa])                     :       -19.98907
+ Free energy of molecule in mix (E_COSMO+dE+Mu)    :  -2803726.78815 kJ/mol
+ Total mean interaction energy in the mix (H_int)  :       -47.47419 kJ/mol
+ Misfit interaction energy in the mix (H_MF)       :         6.08132 kJ/mol
+ H-Bond interaction energy in the mix (H_HB)       :       -28.67197 kJ/mol
+ VdW interaction energy in the mix (H_vdW)         :       -25.69875 kJ/mol
+ Gas liquid transition energy in the mix (H_glt)   :         0.81521 kJ/mol
+
+ Compound: 13  (sn4_4_cl)
+ Chemical potential of the compound in the mixture :        33.24985 kJ/mol
+ Log10(partial pressure [kPa])                     :         5.90355
+ Free energy of molecule in mix (E_COSMO+dE+Mu)    :  -4843014.16680 kJ/mol
+ Total mean interaction energy in the mix (H_int)  :       -12.87306 kJ/mol
+ Misfit interaction energy in the mix (H_MF)       :        16.42638 kJ/mol
+ H-Bond interaction energy in the mix (H_HB)       :         0.00000 kJ/mol
+ VdW interaction energy in the mix (H_vdW)         :       -33.45929 kJ/mol
+ Gas liquid transition energy in the mix (H_glt)   :         4.15986 kJ/mol
+
+ Compound: 14  (sn4_6_cl)
+ Chemical potential of the compound in the mixture :         6.83139 kJ/mol
+ Log10(partial pressure [kPa])                     :       -73.49869
+ Free energy of molecule in mix (E_COSMO+dE+Mu)    :  -7261031.50432 kJ/mol
+ Total mean interaction energy in the mix (H_int)  :       -74.42793 kJ/mol
+ Misfit interaction energy in the mix (H_MF)       :         8.68127 kJ/mol
+ H-Bond interaction energy in the mix (H_HB)       :       -42.57153 kJ/mol
+ VdW interaction energy in the mix (H_vdW)         :       -44.69753 kJ/mol
+ Gas liquid transition energy in the mix (H_glt)   :         4.15986 kJ/mol
+
+
+
+ Note: Compound properties are tabulated in ./job.tab
+----------------
+ END job       1
+----------------
+
+ Note: Sigma-potentials are tabulated in ./job.tab
+

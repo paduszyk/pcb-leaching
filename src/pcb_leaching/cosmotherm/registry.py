@@ -80,6 +80,13 @@ class NativeFixture(_Strict):
     observations: list[str] = Field(default_factory=list)
 
 
+class WarningRule(_Strict):
+    id: str
+    pattern: str
+    effect: str
+    qualification: Literal["harmless", "decision_required", "error"]
+
+
 class RegistryFile(_Strict):
     schema_version: Literal[1]
     manual: Manual
@@ -89,6 +96,7 @@ class RegistryFile(_Strict):
     modes: dict[str, Mode]
     error_codes: ErrorCodes
     cosmobase: Cosmobase
+    warnings: list[WarningRule] = Field(default_factory=list)
     native_fixtures: list[NativeFixture] = Field(default_factory=list)
 
 
@@ -118,6 +126,15 @@ class CosmothermRegistry:
             if code in table:
                 return table[code]
         return None
+
+
+def classify_message(registry: CosmothermRegistry, line: str) -> WarningRule | None:
+    import re
+
+    for rule in registry.data.warnings:
+        if re.search(rule.pattern, line, re.I):
+            return rule
+    return None
 
 
 def load_cosmotherm_registry(path: Path | Traversable | None = None) -> CosmothermRegistry:

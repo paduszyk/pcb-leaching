@@ -1,0 +1,7 @@
+ctd=BP_TZVP_26.ctd cdir="<COSMOTHERM>/COSMOtherm/CTDATA-FILES" ldir="<COSMOTHERM>/licensefiles"
+unit=SI wtln notempty sprf
+!! benchmark cl vs COSMObase cl_anion_c0
+f="wat.cosmo" fdir="<PROJECT>/library/cosmo/BP_TZVP" comp=wat
+f="cl.cosmo" fdir="<PROJECT>/library/cosmo/BP_TZVP" comp=cl
+f="cl_anion_c0.cosmo" fdir="<COSMOTHERM>/COSMOtherm/DATABASE-COSMO/BP-TZVP-COSMO/c" comp=ref_cl
+tk=298.15 x={1.0 0.0 0.0} ctab  # benchmark

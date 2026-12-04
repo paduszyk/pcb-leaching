@@ -462,10 +462,17 @@ def plan_native(
                     )
                 else:
                     salts = []
+                    neutral = []
                     for salt in sorted(lib.salts.values(), key=lambda s: s.salt_id):
                         if salt.metal_species not in usable or salt.selection == "deferred":
                             continue
                         if not all(c in usable for c in salt.components):
+                            continue
+                        if len(salt.components) == 1:
+                            # A one-component "salt" makes COSMOtherm ignore the salt option
+                            # and fall back to plain solubility with a QSPR DGfus (native
+                            # 2026 output). The neutral complex's descriptor is its own Mu.
+                            neutral.append(salt.salt_id)
                             continue
                         deck.mixtures.append(
                             salt_solubility(
@@ -488,6 +495,7 @@ def plan_native(
                         blocked(kind, jid, "no salt with all components usable", medium=m)
                         continue
                     expect["salts"] = salts
+                    expect["neutral_salts_from_affinity"] = neutral
                 job = PlannedNativeJob(jid, kind, level, None, m, "ready", "", deck, fl, expect)
                 # A medium job runs only after every compound in it passed its probe.
                 job.depends_on = [f"{level}.probe.{c.name}" for c in deck.compounds]

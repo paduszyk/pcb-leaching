@@ -9,20 +9,26 @@ pairs with the same species, level and temperature:
 * ``composition_effects.csv``: Mu(B) - Mu(A) (water) and Mu(C) - Mu(B) (peroxide) (spec 9.5);
 * ``benchmarks.csv``: Mu(project file) - Mu(COSMObase file) in water (spec 5.5.4).
 
-Every row carries ``scope``: ``diagnostic`` for qualification runs or unverified files, which
-must never enter production rankings. Salt, activity-coefficient, sigma-profile and
-sigma-potential tables are listed as pending until a native .tab/.prf/.pot fixture has fixed
-their layout; their native files stay in the attempt directories.
+Further datasets: activity coefficients (neutral species only usable), native salt screening
+with a check that mu(solv) equals sum(nu_i * Mu_i) from the affinity job, salt transfer
+relative to water, sigma profiles and potentials, and every native warning/note classified by
+the registry's warning rules (``native_messages.csv``). Every row carries ``scope``:
+``diagnostic`` for qualification runs or unverified files, which must never enter production
+rankings.
 """
 
 from __future__ import annotations
 
 import csv
 import json
+import math
 import re
 from pathlib import Path
 
+from pcb_leaching.cosmotherm.adapters import read_gamma, read_pot, read_salts
+from pcb_leaching.cosmotherm.outfile import parse_out
 from pcb_leaching.cosmotherm.planner import BACKEND
+from pcb_leaching.cosmotherm.registry import CosmothermRegistry, classify_message
 from pcb_leaching.cosmotherm.tabfile import parse_tab
 from pcb_leaching.execution.manifest import Manifest
 from pcb_leaching.library.loader import Library
@@ -30,11 +36,7 @@ from pcb_leaching.library.loader import Library
 MU_PROPERTY = "Chemical potential of the compound in the mixture"
 REFERENCE_STATE = "pseudo-chemical potential (mu - RT ln x), mole-fraction scale"
 OUT_HALF_ULP = 0.5e-5  # .out prints five decimals (manual Example 4-2)
-PENDING = {
-    "gamma": "activity-coefficient table layout not yet confirmed by a native .tab fixture",
-    "salt": "salt-solubility table layout not yet confirmed by a native .tab fixture",
-    "sigma_potential": ".pot layout not yet confirmed by a native fixture",
-}
+SALT_RECON_TOL_KJ = 2e-5  # mu(solv) has 8 decimals, ctab Mu 5 decimals
 
 
 def _half_ulp(text: str) -> float:
@@ -179,13 +181,62 @@ def _write(path: Path, rows: list[dict]) -> None:
     tmp.replace(path)
 
 
-def extract(run_dir: Path, manifest: Manifest, lib: Library, run_name: str) -> dict:
+_MSG_COMPOUND = re.compile(r"(?:parameterized|wrong charge|for molecule)\s*:?\s*([a-z0-9_]+)")
+
+
+def _messages(adir: Path, meta: dict, job_id: str, registry: CosmothermRegistry) -> list[dict]:
+    out_path = adir / "job.out"
+    if not out_path.is_file():
+        return []
+    out = parse_out(out_path)
+    rows = []
+    for text in sorted(set(out.warnings + out.notes)):
+        rule = classify_message(registry, text)
+        if (
+            rule is not None
+            and rule.qualification == "harmless"
+            and rule.id == "gas_energy_estimated"
+        ):
+            continue  # one line per compound; documented in the registry
+        m = _MSG_COMPOUND.search(text)
+        comp = m.group(1) if m else None
+        if comp is None and (mc := re.search(r"in compound (\d+)", text)):
+            idx = int(mc.group(1)) - 1
+            comp = meta["files"][idx]["compound"] if idx < len(meta["files"]) else None
+        rows.append(
+            {
+                "job_id": job_id,
+                "level": meta["level"],
+                "kind": meta["kind"],
+                "compound": comp,
+                "rule": rule.id if rule else "unclassified",
+                "qualification": rule.qualification if rule else "review",
+                "message": text,
+            }
+        )
+    return rows
+
+
+def extract(
+    run_dir: Path,
+    manifest: Manifest,
+    lib: Library,
+    run_name: str,
+    registry: CosmothermRegistry | None = None,
+) -> dict:
+    from pcb_leaching.cosmotherm.registry import load_cosmotherm_registry
+
+    registry = registry or load_cosmotherm_registry()
     jobs = manifest.jobs(BACKEND)
     mu_rows: list[dict] = []
     profiles: list[dict] = []
     profile_problems: list[dict] = []
     failures: list[dict] = []
-    pending: dict[str, list[str]] = {}
+    gamma_rows: list[dict] = []
+    salt_rows: list[dict] = []
+    pot_rows: list[dict] = []
+    messages: list[dict] = []
+    adapter_problems: list[dict] = []
     for j in jobs:
         if j.status != "completed":
             failures.append(
@@ -193,8 +244,18 @@ def extract(run_dir: Path, manifest: Manifest, lib: Library, run_name: str) -> d
             )
             continue
         meta = json.loads((run_dir / j.workdir / "metadata.json").read_text("utf-8"))
-        if j.kind in ("gamma", "salt"):
-            pending.setdefault(j.kind, []).append(j.job_id)
+        meta.setdefault("kind", j.kind)
+        adir = run_dir / j.result["attempt_dir"]
+        messages.extend(_messages(adir, meta, j.job_id, registry))
+        try:
+            if j.kind == "gamma":
+                gamma_rows.extend(_gamma(adir, meta, j.job_id, lib))
+            if j.kind == "salt":
+                salt_rows.extend(_salts(adir, meta, j.job_id))
+            if meta["expect"].get("sigma_potential"):
+                pot_rows.extend(_pot(adir, meta, j.job_id))
+        except ValueError as exc:
+            adapter_problems.append({"job_id": j.job_id, "problem": str(exc)})
         if meta["expect"].get("sigma_profile"):
             adir = run_dir / j.result["attempt_dir"]
             try:
@@ -204,12 +265,9 @@ def extract(run_dir: Path, manifest: Manifest, lib: Library, run_name: str) -> d
             profiles.extend(prof_rows)
             if prof_problem:
                 profile_problems.append({"job_id": j.job_id, "problem": prof_problem})
-        if meta["expect"].get("sigma_potential"):
-            pending.setdefault("sigma_potential", []).append(j.job_id)
         mus = j.result.get("mu_kj_mol")
         if not mus:
             continue
-        adir = run_dir / j.result["attempt_dir"]
         tab_mus, tab_note = _tab_mu(adir / "job.tab", len(mus))
         medium = meta.get("medium") or {}
         files = {f["compound"]: f for f in meta["files"]}
@@ -269,6 +327,13 @@ def extract(run_dir: Path, manifest: Manifest, lib: Library, run_name: str) -> d
     _write(out_dir / "benchmarks.csv", bench)
     _write(out_dir / "failures.csv", failures)
     _write(out_dir / "sigma_profiles.csv", profiles)
+    _write(out_dir / "activity_coefficients.csv", gamma_rows)
+    _reconstruct_salts(salt_rows, mu_rows)
+    _write(out_dir / "salt_affinities.csv", salt_rows)
+    salt_transfer = _salt_transfer(salt_rows)
+    _write(out_dir / "salt_transfer_gibbs_energies.csv", salt_transfer)
+    _write(out_dir / "sigma_potentials.csv", pot_rows)
+    _write(out_dir / "native_messages.csv", messages)
     disagree = [r for r in mu_rows if r["tab_crosscheck"].startswith("DISAGREE")]
     report = {
         "chemical_potentials": len(mu_rows),
@@ -283,7 +348,17 @@ def extract(run_dir: Path, manifest: Manifest, lib: Library, run_name: str) -> d
             "disagree": len(disagree),
             "not_checked": sum(r["tab_crosscheck"].startswith("not checked") for r in mu_rows),
         },
-        "pending_adapters": {k: {"jobs": v, "why": PENDING[k]} for k, v in pending.items()},
+        "activity_coefficients": len(gamma_rows),
+        "salt_affinities": len(salt_rows),
+        "salt_transfer": len(salt_transfer),
+        "salt_reconstruction": {
+            "agree": sum(r["reconstruction_check"] == "agree" for r in salt_rows),
+            "disagree": sum(r["reconstruction_check"].startswith("DISAGREE") for r in salt_rows),
+            "not_checked": sum(r["reconstruction_check"].startswith("not") for r in salt_rows),
+        },
+        "sigma_potentials": len({r["job_id"] for r in pot_rows}),
+        "adapter_problems": adapter_problems,
+        "messages": _count_messages(messages),
         "scope": sorted({r["scope"] for r in mu_rows}),
     }
     (out_dir / "extraction_report.json").write_text(json.dumps(report, indent=1) + "\n", "utf-8")
@@ -382,3 +457,176 @@ def _derived(rows: list[dict]) -> tuple[list[dict], list[dict], list[dict]]:
                 }
             )
     return transfer, effects, bench
+
+
+# --- property adapters --------------------------------------------------------------------------
+
+
+def _medium(meta: dict) -> dict:
+    return meta.get("medium") or {}
+
+
+def _gamma(adir: Path, meta: dict, job_id: str, lib: Library) -> list[dict]:
+    values = read_gamma(adir / "job.tab", 1)
+    medium = _medium(meta)
+    fractions = medium.get("mole_fractions", {})
+    files = {f["compound"]: f for f in meta["files"]}
+    if set(values) != set(files):
+        raise ValueError(f"ln(gamma) compounds {sorted(values)} != input {sorted(files)}")
+    rows = []
+    for comp, lng in values.items():
+        sid = files[comp]["species_id"]
+        charge = lib.species[sid].charge if sid in lib.species else None
+        x = fractions.get(comp, 0.0)
+        if charge:
+            ref, usable = (
+                "infinite dilution in the solvent (manual 2.3.2): 0 by construction",
+                False,
+            )
+        else:
+            ref = "pure compound (manual 2.3.2)"
+            usable = True
+        rows.append(
+            {
+                "job_id": job_id,
+                "scope": scope_of(meta),
+                "level": meta["level"],
+                "medium_id": medium.get("id"),
+                "medium_status": medium.get("status"),
+                "temperature_k": medium.get("temperature_k"),
+                "compound": comp,
+                "species_id": sid,
+                "charge": charge,
+                "mole_fraction": x,
+                "concentration": "infinite_dilution" if x == 0 else "finite",
+                "ln_gamma": lng,
+                "activity": (x * math.exp(lng)) if (usable and x > 0 and lng is not None) else None,
+                "reference_state": ref,
+                "usable": usable,
+            }
+        )
+    return rows
+
+
+def _salts(adir: Path, meta: dict, job_id: str) -> list[dict]:
+    got = read_salts(adir / "job.tab")
+    medium = _medium(meta)
+    rows = []
+    for n, planned in enumerate(meta["expect"].get("salts", []), start=1):
+        r = got.get(n)
+        if r is None or r.components != planned["components"]:
+            raise ValueError(f"salt job {n}: expected {planned['salt_id']}")
+        v = r.values
+        rows.append(
+            {
+                "job_id": job_id,
+                "scope": scope_of(meta),
+                "level": meta["level"],
+                "medium_id": medium.get("id"),
+                "medium_kind": medium.get("kind"),
+                "medium_status": medium.get("status"),
+                "temperature_k": medium.get("temperature_k"),
+                "salt_id": planned["salt_id"],
+                "native_name": r.native_name,
+                "components": ";".join(f"{c}:{k}" for c, k in sorted(r.components.items())),
+                "shared_with_solvent": ";".join(planned.get("shared_with_solvent", [])),
+                "mu_self_kj_mol": v["mu(self)"],
+                "mu_solv_kj_mol": v["mu(solv)"],
+                "dg_fus_kj_mol": v["DG_fus"],
+                "log10_x_solub_native": v["log10(x_solub)"],
+                "miscible_flag": v["log10(x_solub)"] == 0.0,
+                "w_solub_native": v["w_solub"],
+                "convention": "per formula unit; mu(solv) = sum nu_i Mu_i (pseudo-chemical "
+                "potentials; a shared solvent ion enters at its finite-x Mu, without RT ln x); "
+                "mu(self) = pure liquid stoichiometric salt; DG_fus = 0",
+                "note": "log10(x_solub) is not a solid solubility (DG_fus = 0); 0 means miscible",
+            }
+        )
+    return rows
+
+
+def _reconstruct_salts(salt_rows: list[dict], mu_rows: list[dict]) -> None:
+    """Check native mu(solv) against sum(nu_i * Mu_i) from the same medium's affinity job."""
+    mu = {
+        (r["level"], r["medium_id"], r["compound"]): r["value"]
+        for r in mu_rows
+        if r["job_kind"] == "affinity" and r["file_origin"] == "project"
+    }
+    for r in salt_rows:
+        comps = dict(c.split(":") for c in r["components"].split(";"))
+        terms = [mu.get((r["level"], r["medium_id"], c)) for c in comps]
+        if any(t is None for t in terms):
+            r["mu_solv_reconstructed_kj_mol"] = None
+            r["reconstruction_check"] = "not checked: affinity values missing"
+            continue
+        recon = sum(int(k) * t for k, t in zip(comps.values(), terms, strict=True))
+        r["mu_solv_reconstructed_kj_mol"] = recon
+        diff = abs(recon - r["mu_solv_kj_mol"])
+        tol = SALT_RECON_TOL_KJ * sum(int(k) for k in comps.values()) + 1e-12
+        r["reconstruction_check"] = "agree" if diff <= tol else f"DISAGREE ({diff:.2e})"
+
+
+def _salt_transfer(salt_rows: list[dict]) -> list[dict]:
+    ref = {
+        (r["level"], r["temperature_k"], r["salt_id"]): r
+        for r in salt_rows
+        if r["medium_kind"] == "reference"
+    }
+    out = []
+    for r in salt_rows:
+        if r["medium_kind"] == "reference":
+            continue
+        w = ref.get((r["level"], r["temperature_k"], r["salt_id"]))
+        if w is None:
+            continue
+        out.append(
+            {
+                "level": r["level"],
+                "salt_id": r["salt_id"],
+                "medium_id": r["medium_id"],
+                "medium_status": r["medium_status"],
+                "reference_medium_id": w["medium_id"],
+                "temperature_k": r["temperature_k"],
+                "delta_tr_mu_salt_kj_mol": r["mu_solv_kj_mol"] - w["mu_solv_kj_mol"],
+                "per": "formula unit (one metal atom)",
+                "convention": r["convention"],
+                "shared_with_solvent": r["shared_with_solvent"],
+                "scope": "diagnostic" if "diagnostic" in (r["scope"], w["scope"]) else r["scope"],
+                "source_jobs": f"{r['job_id']};{w['job_id']}",
+            }
+        )
+    return out
+
+
+def _pot(adir: Path, meta: dict, job_id: str) -> list[dict]:
+    settings, pts = read_pot(adir / "job.pot")
+    medium = _medium(meta)
+    t = medium.get("temperature_k")
+    m = re.search(r"T=\s*([0-9.]+)\s*K", settings)
+    if t is None or m is None or abs(float(m.group(1)) - t) > 0.01:
+        raise ValueError(f".pot settings {settings!r} do not match T={t}")
+    return [
+        {
+            "job_id": job_id,
+            "scope": scope_of(meta),
+            "level": meta["level"],
+            "medium_id": medium.get("id"),
+            "medium_status": medium.get("status"),
+            "temperature_k": t,
+            "sigma_e_per_nm2": s,
+            "mu_sigma_kj_per_mol_nm2": v,
+        }
+        for s, v in pts
+    ]
+
+
+def _count_messages(rows: list[dict]) -> dict:
+    out: dict[str, dict] = {}
+    for r in rows:
+        d = out.setdefault(r["rule"], {"qualification": r["qualification"], "compounds": set()})
+        if r["compound"]:
+            d["compounds"].add(r["compound"])
+    return {
+        k: {"qualification": v["qualification"], "compounds": sorted(v["compounds"])}
+        for k, v in sorted(out.items())
+    }

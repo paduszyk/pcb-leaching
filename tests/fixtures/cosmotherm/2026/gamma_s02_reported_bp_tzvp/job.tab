@@ -1,0 +1,20 @@
+
+ Property  job 1 : Activity coefficients ln(gamma) ;
+ Settings  job 1 : T= 353.15 K ; x(1)= 0.0817 x(2)= 0.0817 x(3)= 0.0266 x(4)= 0.0817 x(5)= 0.7283 ;
+ Units     job 1 : Concentrations x : mole fraction ;
+ 
+  Nr Compound                      ln(gamma)
+   1 ch                           0.00000000
+   2 cl                           0.00000000
+   3 h2o2                        -2.57132111
+   4 mal                         -3.24316246
+   5 wat                         -0.11271320
+   6 cu2                          0.00000000
+   7 cu2_2_cl                     4.32615093
+   8 cu2_4_cl                     0.00000000
+   9 cu2_6_wat                    0.00000000
+  10 cu2_3_cl_1_wat               0.00000000
+  11 cu2_1_cl_3_wat               0.00000000
+  12 ag1_2_cl                     0.00000000
+  13 sn4_4_cl                     6.83819847
+  14 sn4_6_cl                     0.00000000

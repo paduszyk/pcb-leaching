@@ -1,0 +1,56 @@
+{
+ "job_id": "BP_TZVP.benchmark.cl",
+ "kind": "benchmark",
+ "level": "BP_TZVP",
+ "purpose": "qualification",
+ "species_id": "cl",
+ "medium": null,
+ "files": [
+  {
+   "compound": "wat",
+   "species_id": "wat",
+   "path": "<PROJECT>/library/cosmo/BP_TZVP/wat.cosmo",
+   "sha256": "4613580a51619f286b86d3763a0f4331b8c1b8f6029374b802a309c51108d268",
+   "readiness_at_plan": "unverified",
+   "origin": "project"
+  },
+  {
+   "compound": "cl",
+   "species_id": "cl",
+   "path": "<PROJECT>/library/cosmo/BP_TZVP/cl.cosmo",
+   "sha256": "50651eebc2b555029f1418d575b13a4f9faedb88278fe02ac47a513b07f3e36b",
+   "readiness_at_plan": "unverified",
+   "origin": "project"
+  },
+  {
+   "compound": "ref_cl",
+   "species_id": "cl",
+   "path": "<COSMOTHERM>/COSMOtherm/DATABASE-COSMO/BP-TZVP-COSMO/c/cl_anion_c0.cosmo",
+   "sha256": "d4e2b2b5987a3ac36b46cf3a9237cf21d2a34f560ed3797c122af52a19b221ec",
+   "readiness_at_plan": "reference",
+   "origin": "cosmobase"
+  }
+ ],
+ "expect": {
+  "mixtures": [
+   {
+    "T_K": 298.15,
+    "compounds": [
+     "wat",
+     "cl",
+     "ref_cl"
+    ]
+   }
+  ],
+  "pair": [
+   "cl",
+   "ref_cl"
+  ],
+  "reference": "cl_anion_c0",
+  "sigma_profile": true
+ },
+ "depends_on": [
+  "BP_TZVP.probe.cl"
+ ],
+ "fingerprint": "c4d1514b0e8e3ffd82edf0ee84c8d2182ed9d53220fccef66e4ae35c6fa41cb1"
+}

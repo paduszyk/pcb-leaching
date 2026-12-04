@@ -194,7 +194,13 @@ def _run_cfg(purpose="qualification", **kw):
         levels=["BP_TZVP"],
         solvents={"formulations": ["s02_mal"], "include_generated_variants": True},
         species={"ids": ["wat", "ch", "cl", "mal", "h2o2", "cu2"]},
-        modes={"affinity": True, "transfer": True, "sigma_potential": True},
+        modes={
+            "affinity": True,
+            "transfer": True,
+            "sigma_potential": True,
+            "idac": True,
+            "salt": True,
+        },
         references=["water"],
         composition_study={"dry": True, "hydrated": True, "hydrogen_peroxide": True},
         allow_provisional_compositions=True,
@@ -296,6 +302,15 @@ def test_end_to_end_with_synthetic_executable(tmp_path, lib, resolver):
     assert report["tab_crosscheck"]["agree"] == report["chemical_potentials"]
     assert report["scope"] == ["diagnostic"]
     assert report["sigma_profiles"] > 0 and report["sigma_profile_problems"] == []
+    assert report["adapter_problems"] == []
+    assert report["activity_coefficients"] > 0 and report["sigma_potentials"] == 4
+    assert report["salt_affinities"] > 0
+    assert report["salt_reconstruction"]["disagree"] == 0
+    assert report["salt_reconstruction"]["agree"] == report["salt_affinities"]
+    assert report["salt_transfer"] > 0
+    assert report["messages"]["unclassified"]["qualification"] == "review"
+    gam = (run_dir / "cosmo-rs/extracted/activity_coefficients.csv").read_text()
+    assert "infinite dilution in the solvent" in gam  # ions flagged as not usable
     assert report["transfer"] > 0 and report["composition_effects"] > 0
     effects = (run_dir / "cosmo-rs/extracted/composition_effects.csv").read_text()
     assert "water_effect" in effects and "peroxide_effect" in effects
@@ -477,3 +492,82 @@ def test_native_job_status_and_full_validation(tmp_path):
     )
     status, reason, _ = validate_attempt(adir, meta, 0, REG)
     assert status == "invalid_output" and "job status" in reason
+
+
+# --- native adapters (BP_TZVP pilot outputs, 2026-12-04) ------------------------------------
+
+FIX = NATIVE.parent
+
+
+def test_native_tables_parse_completely():
+    for d in sorted(FIX.iterdir()):
+        tab = parse_tab(d / "job.tab")
+        assert tab.unparsed == [], d.name
+        assert all(
+            b.job_index is not None or "Sigma" in b.meta.get("property", "") for b in tab.blocks
+        ), d.name
+
+
+def test_native_gamma_ions_zero_neutrals_not():
+    from pcb_leaching.cosmotherm.adapters import read_gamma
+
+    g = read_gamma(FIX / "gamma_s02_reported_bp_tzvp" / "job.tab", 1)
+    assert g["ch"] == g["cl"] == g["cu2_4_cl"] == 0.0  # ions: reference is infinite dilution
+    assert g["mal"] == pytest.approx(-3.24316246)
+    assert g["cu2_2_cl"] == pytest.approx(4.32615093)
+
+
+def test_native_salt_mu_solv_equals_sum_of_affinity_mu():
+    from pcb_leaching.cosmotherm.adapters import read_salts
+    from pcb_leaching.cosmotherm.extract import _tab_mu
+
+    for salt_dir, aff_dir in (
+        ("salt_s02_reported_bp_tzvp", "affinity_s02_reported_bp_tzvp"),
+        ("salt_water_353_bp_tzvp", "affinity_water_353_bp_tzvp"),
+    ):
+        salts = read_salts(FIX / salt_dir / "job.tab")
+        (mu,), _ = _tab_mu(FIX / aff_dir / "job.tab", 1)
+        assert len(salts) == 7  # the two one-component "salts" produced no salt table
+        for r in salts.values():
+            recon = sum(k * mu[c][0] for c, k in r.components.items())
+            assert recon == pytest.approx(r.values["mu(solv)"], abs=3e-5), r.native_name
+    s = read_salts(FIX / "salt_s02_reported_bp_tzvp" / "job.tab")
+    assert s[6].components == {"ch": 2, "cu2_4_cl": 1}
+    assert "Correction for solvent as part of solute salt applied" in s[6].general
+
+
+def test_native_old_salt_job_with_one_component_salt_is_rejected():
+    from pcb_leaching.cosmotherm.runner import validate_attempt
+
+    d = FIX / "salt_s02_reported_bp_tzvp"
+    meta = json.loads((d / "metadata.json").read_text())
+    status, reason, _ = validate_attempt(d, meta, 0, REG)
+    assert status == "invalid_output" and "salt computation" in reason
+
+
+def test_native_affinity_and_gamma_validate(tmp_path):
+    from pcb_leaching.cosmotherm.runner import validate_attempt
+
+    for name in (
+        "affinity_s02_reported_bp_tzvp",
+        "gamma_s02_reported_bp_tzvp",
+        "probe_cu2_bp_tzvp",
+        "benchmark_cl_bp_tzvp",
+    ):
+        meta = json.loads((FIX / name / "metadata.json").read_text())
+        status, reason, result = validate_attempt(FIX / name, meta, 0, REG)
+        assert (status, reason) == ("completed", ""), name
+    assert result["mu_kj_mol"][0]["cl"] == result["mu_kj_mol"][0]["ref_cl"] == -23.79477
+
+
+def test_native_pot_and_message_rules():
+    from pcb_leaching.cosmotherm.adapters import read_pot
+    from pcb_leaching.cosmotherm.registry import classify_message
+
+    settings, pts = read_pot(FIX / "affinity_s02_reported_bp_tzvp" / "job.pot")
+    assert settings.startswith("T= 353.15 K") and len(pts) == 61
+    assert pts[0] == (-3.0, -228.523)
+    for name in sorted(p.name for p in FIX.iterdir()):
+        out = parse_out(FIX / name / "job.out")
+        for line in out.warnings + out.notes:
+            assert classify_message(REG, line) is not None, (name, line)

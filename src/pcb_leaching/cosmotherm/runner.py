@@ -229,6 +229,38 @@ def validate_attempt(
                 return "invalid_output", f"energy units {sorted(units)}, expected kJ/mol", result
             mus.append({c: got.mu[c][0] for c in exp["compounds"]})
         result["mu_kj_mol"] = mus
+    from pcb_leaching.cosmotherm.adapters import read_gamma, read_salts
+    from pcb_leaching.cosmotherm.registry import classify_message
+
+    fatal = [
+        ln
+        for ln in out.warnings + out.notes
+        if (r := classify_message(registry, ln)) is not None and r.qualification == "error"
+    ]
+    if fatal:
+        return "invalid_output", f"COSMOtherm message: {fatal[0]}", result
+    tab_path = attempt_dir / f"{stem}.tab"
+    try:
+        if meta["kind"] == "gamma" and tab_path.is_file():
+            read_gamma(tab_path, 1)
+        if meta["kind"] == "salt" and tab_path.is_file():
+            got = read_salts(tab_path)
+            planned = meta["expect"].get("salts", [])
+            if sorted(got) != list(range(1, len(planned) + 1)):
+                return (
+                    "invalid_output",
+                    f"salt tables for jobs {sorted(got)}, planned {len(planned)}",
+                    result,
+                )
+            for n, salt in enumerate(planned, start=1):
+                if got[n].components != salt["components"]:
+                    return (
+                        "invalid_output",
+                        f"salt job {n} is {got[n].native_name}, planned {salt['salt_id']}",
+                        result,
+                    )
+    except ValueError as exc:
+        return "invalid_output", f"table layout: {exc}", result
     wanted = {"out": ".out"}
     if meta["kind"] in ("affinity", "gamma", "salt"):
         wanted["tab"] = ".tab"

@@ -1,0 +1,26 @@
+ctd=BP_TZVP_26.ctd cdir="<COSMOTHERM>/COSMOtherm/CTDATA-FILES" ldir="<COSMOTHERM>/licensefiles"
+unit=SI wtln notempty
+!! salt in ref_water 353.15K at BP_TZVP
+f="wat.cosmo" fdir="<PROJECT>/library/cosmo/BP_TZVP" comp=wat
+f="h2o2.cosmo" fdir="<PROJECT>/library/cosmo/BP_TZVP" comp=h2o2
+f="mal.cosmo" fdir="<PROJECT>/library/cosmo/BP_TZVP" comp=mal
+f="ch.cosmo" fdir="<PROJECT>/library/cosmo/BP_TZVP" comp=ch
+f="cl.cosmo" fdir="<PROJECT>/library/cosmo/BP_TZVP" comp=cl
+f="cu2.cosmo" fdir="<PROJECT>/library/cosmo/BP_TZVP" comp=cu2
+f="cu2_2_cl.cosmo" fdir="<PROJECT>/library/cosmo/BP_TZVP" comp=cu2_2_cl
+f="cu2_4_cl.cosmo" fdir="<PROJECT>/library/cosmo/BP_TZVP" comp=cu2_4_cl
+f="cu2_6_wat.cosmo" fdir="<PROJECT>/library/cosmo/BP_TZVP" comp=cu2_6_wat
+f="cu2_3_cl_1_wat.cosmo" fdir="<PROJECT>/library/cosmo/BP_TZVP" comp=cu2_3_cl_1_wat
+f="cu2_1_cl_3_wat.cosmo" fdir="<PROJECT>/library/cosmo/BP_TZVP" comp=cu2_1_cl_3_wat
+f="ag1_2_cl.cosmo" fdir="<PROJECT>/library/cosmo/BP_TZVP" comp=ag1_2_cl
+f="sn4_4_cl.cosmo" fdir="<PROJECT>/library/cosmo/BP_TZVP" comp=sn4_4_cl
+f="sn4_6_cl.cosmo" fdir="<PROJECT>/library/cosmo/BP_TZVP" comp=sn4_6_cl
+tk=353.15 solub xs={1.0 0.0 0.0 0.0 0.0 0.0 0.0 0.0 0.0 0.0 0.0 0.0 0.0 0.0} nsalt={ag1_2_cl ch} salt_n={1 1}  # salt_ag1_2_cl
+tk=353.15 solub xs={1.0 0.0 0.0 0.0 0.0 0.0 0.0 0.0 0.0 0.0 0.0 0.0 0.0 0.0} nsalt={cu2 cl} salt_n={1 2}  # salt_cu2
+tk=353.15 solub xs={1.0 0.0 0.0 0.0 0.0 0.0 0.0 0.0 0.0 0.0 0.0 0.0 0.0 0.0} nsalt={cu2_1_cl_3_wat cl} salt_n={1 1}  # salt_cu2_1_cl_3_wat
+tk=353.15 solub xs={1.0 0.0 0.0 0.0 0.0 0.0 0.0 0.0 0.0 0.0 0.0 0.0 0.0 0.0} nsalt={cu2_2_cl} salt_n={1}  # salt_cu2_2_cl
+tk=353.15 solub xs={1.0 0.0 0.0 0.0 0.0 0.0 0.0 0.0 0.0 0.0 0.0 0.0 0.0 0.0} nsalt={cu2_3_cl_1_wat ch} salt_n={1 1}  # salt_cu2_3_cl_1_wat
+tk=353.15 solub xs={1.0 0.0 0.0 0.0 0.0 0.0 0.0 0.0 0.0 0.0 0.0 0.0 0.0 0.0} nsalt={cu2_4_cl ch} salt_n={1 2}  # salt_cu2_4_cl
+tk=353.15 solub xs={1.0 0.0 0.0 0.0 0.0 0.0 0.0 0.0 0.0 0.0 0.0 0.0 0.0 0.0} nsalt={cu2_6_wat cl} salt_n={1 2}  # salt_cu2_6_wat
+tk=353.15 solub xs={1.0 0.0 0.0 0.0 0.0 0.0 0.0 0.0 0.0 0.0 0.0 0.0 0.0 0.0} nsalt={sn4_4_cl} salt_n={1}  # salt_sn4_4_cl
+tk=353.15 solub xs={1.0 0.0 0.0 0.0 0.0 0.0 0.0 0.0 0.0 0.0 0.0 0.0 0.0 0.0} nsalt={sn4_6_cl ch} salt_n={1 2}  # salt_sn4_6_cl

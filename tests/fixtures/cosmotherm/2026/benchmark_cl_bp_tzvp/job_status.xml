@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<job>
+  <name>job</name>
+  <input_file>job.inp</input_file>
+  <compounds>
+    <status>finished</status>
+    <number>3</number>
+    <number_read>3</number_read>
+  </compounds>
+  <properties>
+    <status>finished</status>
+    <number>1</number>
+    <number_finished>1</number_finished>
+    <property>
+      <type>simple_mix</type>
+      <status>finished</status>
+      <number_mix_calc>1</number_mix_calc>
+    </property>
+  </properties>
+</job>

@@ -1,0 +1,183 @@
+{
+ "job_id": "BP_TZVP.affinity.s02_mal-reported",
+ "kind": "affinity",
+ "level": "BP_TZVP",
+ "purpose": "qualification",
+ "species_id": null,
+ "medium": {
+  "id": "s02_mal.reported",
+  "status": "provisional",
+  "kind": "formulation",
+  "formulation_id": "s02_mal",
+  "variant": null,
+  "scenario": null,
+  "temperature_k": 353.15,
+  "mole_fractions": {
+   "ch": 0.0816778864664366,
+   "cl": 0.0816778864664366,
+   "h2o2": 0.02663440513122214,
+   "mal": 0.0816778864664366,
+   "wat": 0.7283319354694681
+  },
+  "assumptions": [
+   "100 g final nominal mixture. Listed wt% values are taken as pure H2O2, explicitly listed added water and listed additives on that total; the remainder is the dry/hydrate HBA+HBD reagent mass at the stated molar ratio. No separate H2O2 carrier water is added. This is a modeling assumption, not a known preparation procedure."
+  ]
+ },
+ "files": [
+  {
+   "compound": "ch",
+   "species_id": "ch",
+   "path": "<PROJECT>/library/cosmo/BP_TZVP/ch.cosmo",
+   "sha256": "4a66c84c482ed06ae9575ea4014386edffcce2b241e8843d22c17e293c9e7fd2",
+   "readiness_at_plan": "unverified",
+   "origin": "project"
+  },
+  {
+   "compound": "cl",
+   "species_id": "cl",
+   "path": "<PROJECT>/library/cosmo/BP_TZVP/cl.cosmo",
+   "sha256": "50651eebc2b555029f1418d575b13a4f9faedb88278fe02ac47a513b07f3e36b",
+   "readiness_at_plan": "unverified",
+   "origin": "project"
+  },
+  {
+   "compound": "h2o2",
+   "species_id": "h2o2",
+   "path": "<PROJECT>/library/cosmo/BP_TZVP/h2o2.cosmo",
+   "sha256": "cb97bf6ea86b6e8494cf3d05ec4772e01af5250befb0ee3514563525947a3fba",
+   "readiness_at_plan": "unverified",
+   "origin": "project"
+  },
+  {
+   "compound": "mal",
+   "species_id": "mal",
+   "path": "<PROJECT>/library/cosmo/BP_TZVP/mal.cosmo",
+   "sha256": "9a0eadde98c206aa2bba63c8555790ba84cc6e9ce5435917271e669ff8082409",
+   "readiness_at_plan": "unverified",
+   "origin": "project"
+  },
+  {
+   "compound": "wat",
+   "species_id": "wat",
+   "path": "<PROJECT>/library/cosmo/BP_TZVP/wat.cosmo",
+   "sha256": "4613580a51619f286b86d3763a0f4331b8c1b8f6029374b802a309c51108d268",
+   "readiness_at_plan": "unverified",
+   "origin": "project"
+  },
+  {
+   "compound": "cu2",
+   "species_id": "cu2",
+   "path": "<PROJECT>/library/cosmo/BP_TZVP/cu2.cosmo",
+   "sha256": "fbcca0c780c20564a70ff2aa455eab775debfa0e4d0720fa7cd2b9288ad5a6ee",
+   "readiness_at_plan": "unverified",
+   "origin": "project"
+  },
+  {
+   "compound": "cu2_2_cl",
+   "species_id": "cu2_2_cl",
+   "path": "<PROJECT>/library/cosmo/BP_TZVP/cu2_2_cl.cosmo",
+   "sha256": "baac09f4df4993d3c19ef27c51103ee7f2ff63eb2fc0ef7e6bb8b8cfba114179",
+   "readiness_at_plan": "unverified",
+   "origin": "project"
+  },
+  {
+   "compound": "cu2_4_cl",
+   "species_id": "cu2_4_cl",
+   "path": "<PROJECT>/library/cosmo/BP_TZVP/cu2_4_cl.cosmo",
+   "sha256": "4bf30110f6bd64ea0017023edefb0eb258b6db4cc88a75411276a35cad60a3f4",
+   "readiness_at_plan": "unverified",
+   "origin": "project"
+  },
+  {
+   "compound": "cu2_6_wat",
+   "species_id": "cu2_6_wat",
+   "path": "<PROJECT>/library/cosmo/BP_TZVP/cu2_6_wat.cosmo",
+   "sha256": "f2c7aef87a431767b6c2ebde8e334bc5f111683897ec1dcea78d9b7e2d2d3c88",
+   "readiness_at_plan": "unverified",
+   "origin": "project"
+  },
+  {
+   "compound": "cu2_3_cl_1_wat",
+   "species_id": "cu2_3_cl_1_wat",
+   "path": "<PROJECT>/library/cosmo/BP_TZVP/cu2_3_cl_1_wat.cosmo",
+   "sha256": "16ef6882334ace644ab5c9683a2f6b2004ff3a5361af2ce02838bb636d4a3d0f",
+   "readiness_at_plan": "unverified",
+   "origin": "project"
+  },
+  {
+   "compound": "cu2_1_cl_3_wat",
+   "species_id": "cu2_1_cl_3_wat",
+   "path": "<PROJECT>/library/cosmo/BP_TZVP/cu2_1_cl_3_wat.cosmo",
+   "sha256": "414d4e99c830394d26a64c7b18e6a4554b3954102f8cab8f4121af83fd3fad8e",
+   "readiness_at_plan": "unverified",
+   "origin": "project"
+  },
+  {
+   "compound": "ag1_2_cl",
+   "species_id": "ag1_2_cl",
+   "path": "<PROJECT>/library/cosmo/BP_TZVP/ag1_2_cl.cosmo",
+   "sha256": "d91c6ac4656156236c590d2c0fdb2fa03dc8f761db714122dfa83af4fb4c6583",
+   "readiness_at_plan": "unverified",
+   "origin": "project"
+  },
+  {
+   "compound": "sn4_4_cl",
+   "species_id": "sn4_4_cl",
+   "path": "<PROJECT>/library/cosmo/BP_TZVP/sn4_4_cl.cosmo",
+   "sha256": "a5bc7c1d6c803226f62ec29bd949b540f508868ac186f7e323b3bb4b2521e88c",
+   "readiness_at_plan": "unverified",
+   "origin": "project"
+  },
+  {
+   "compound": "sn4_6_cl",
+   "species_id": "sn4_6_cl",
+   "path": "<PROJECT>/library/cosmo/BP_TZVP/sn4_6_cl.cosmo",
+   "sha256": "40d25a5423461d2af8cb9678d5da342ca6b751c337ed8e8fb2d5a553b46141d0",
+   "readiness_at_plan": "unverified",
+   "origin": "project"
+  }
+ ],
+ "expect": {
+  "medium": "s02_mal.reported",
+  "T_K": 353.15,
+  "mixtures": [
+   {
+    "T_K": 353.15,
+    "compounds": [
+     "ch",
+     "cl",
+     "h2o2",
+     "mal",
+     "wat",
+     "cu2",
+     "cu2_2_cl",
+     "cu2_4_cl",
+     "cu2_6_wat",
+     "cu2_3_cl_1_wat",
+     "cu2_1_cl_3_wat",
+     "ag1_2_cl",
+     "sn4_4_cl",
+     "sn4_6_cl"
+    ]
+   }
+  ],
+  "sigma_potential": true
+ },
+ "depends_on": [
+  "BP_TZVP.probe.ch",
+  "BP_TZVP.probe.cl",
+  "BP_TZVP.probe.h2o2",
+  "BP_TZVP.probe.mal",
+  "BP_TZVP.probe.wat",
+  "BP_TZVP.probe.cu2",
+  "BP_TZVP.probe.cu2_2_cl",
+  "BP_TZVP.probe.cu2_4_cl",
+  "BP_TZVP.probe.cu2_6_wat",
+  "BP_TZVP.probe.cu2_3_cl_1_wat",
+  "BP_TZVP.probe.cu2_1_cl_3_wat",
+  "BP_TZVP.probe.ag1_2_cl",
+  "BP_TZVP.probe.sn4_4_cl",
+  "BP_TZVP.probe.sn4_6_cl"
+ ],
+ "fingerprint": "ff3745eb2a622cf266c6bf4518605b263fe0336db99f741e5da17a637675dfc3"
+}

@@ -255,14 +255,18 @@ license lines redacted) confirms the following:
 * The header line of `BP_TZVP_26.ctd` calls the file `BP_TZVP_25.ctd`. The file name, size and
   hash are as installed; this is noted, not corrected.
 
+### Confirmed by the BP_TZVP pilot set (2026-12-04)
+
+* The activity-coefficient, salt-solubility and σ-potential layouts (`cosmotherm/adapters.py`).
+* Salt `mu(solv)` = Σ ν_i Mu_i of the same medium (shared ions at finite-x Mu, no RT ln x).
+  The native and reconstructed descriptors therefore agree under this convention.
+* A one-component `nsalt` is not a salt for COSMOtherm. The planner no longer writes one.
+* Infinitely dilute ions in a neutral medium do not trigger error 71.
+* Water and chloride agree with their COSMObase counterparts (see development notes).
+
 ### Still unverified
 
-* The layouts of activity-coefficient, salt-solubility and σ-potential tables (no native
-  sample yet). The extraction lists them as pending.
-* Whether a mixture with infinitely dilute ionic solutes passes the error-71 neutrality check.
-* Whether the shared-chloride salt case triggers COSMOtherm's equilibrium branch, and what
-  that means for the salt descriptor (spec 9.3).
-* Which warnings COSMOtherm prints for Cu, Ag and Sn (guessed vdW parameters, radii), and
-  whether they are acceptable.
-* The COSMObase file names for choline, malonic acid and H₂O₂ (none is named in the examples).
-* The exact text that marks normal termination of the .out file.
+* The FINE level (no native run yet).
+* Metal qualification: COSMOtherm flags every Cu, Ag and Sn species as having low-quality
+  parameters. This is a decision for the user (development notes, "Open decisions").
+* The COSMObase file names for choline, malonic acid and H₂O₂.

@@ -1,0 +1,105 @@
+
+ Property  job 1 : Solubility of salt ch[1]ag1_2_cl[1] ;
+ Compounds job 1 : wat (1) ;
+ Settings  job 1 : T= 353.15 K ; x(1)= 1.0000 ;
+ Units     job 1 : Energies in kJ/mol ; Volume in nm^3 ; Temperature in K ; Concentrations x : mole fraction ;
+ General   job 1 : Mass fraction solubility w_solub is in g/g (solution) ; x_solub IL in laboratory frame ; Volume based solubility is in log10(mol/l (solution)) ; Solvent density =  846.507 g/l ;
+ 
+  Nr Compound                     w_solub      log10(x_solub)           mu(self)          mu(solv)            DG_fus         MolWeight          log10(S)
+   1 ch[1]ag1_2_cl[1]          0.77323576         -0.74865315        59.15371960       66.17036975        0.00000000          282.9459        0.54399585
+
+ Property  job 2 : Solubility of salt cl[2]cu2[1] ;
+ Compounds job 2 : wat (1) ;
+ Settings  job 2 : T= 353.15 K ; x(1)= 1.0000 ;
+ Units     job 2 : Energies in kJ/mol ; Volume in nm^3 ; Temperature in K ; Concentrations x : mole fraction ;
+ General   job 2 : Mass fraction solubility w_solub is in g/g (solution) ; x_solub IL in laboratory frame ; Volume based solubility is in log10(mol/l (solution)) ; Solvent density =  846.507 g/l ; Note: log10(x_solub)=0 means salt is miscible with solvent ;
+ 
+  Nr Compound                w_solub      log10(x_solub)           mu(self)          mu(solv)            DG_fus         MolWeight          log10(S)
+   1 cl[2]cu2[1]                  NA          0.00000000       265.53139276      170.80105112        0.00000000          134.4527        0.00000000
+
+ Property  job 3 : Solubility of salt cl[1]cu2_1_cl_3_wat[1] ;
+ Compounds job 3 : wat (1) ;
+ Settings  job 3 : T= 353.15 K ; x(1)= 1.0000 ;
+ Units     job 3 : Energies in kJ/mol ; Volume in nm^3 ; Temperature in K ; Concentrations x : mole fraction ;
+ General   job 3 : Mass fraction solubility w_solub is in g/g (solution) ; x_solub IL in laboratory frame ; Volume based solubility is in log10(mol/l (solution)) ; Solvent density =  846.507 g/l ;
+ 
+  Nr Compound                           w_solub      log10(x_solub)           mu(self)          mu(solv)            DG_fus         MolWeight          log10(S)
+   1 cl[1]cu2_1_cl_3_wat[1]          0.73640497         -0.67626377        16.31613344       22.51300489        0.00000000          188.4987        0.78631252
+
+ Property  job 4 : Solubility ;
+ Settings  job 4 : T= 353.15 K ; x(1)= 1.0000 ;
+ Units     job 4 : Energies in kJ/mol ; Volume in nm^3 ; Temperature in K ; Molecular weights in g/mol ; Concentrations x : mole fraction ;
+ General   job 4 : Mass fraction solubility w_solub is in g/g (solution) ; Volume based solubility S is in log10(mol/l (solution)) ; Solvent density =  846.507 g/l ; DGfus(QSPR) temperature dependency approximated by Walden Rule ; Note: log10(x_solub)=0 means compound is miscible with solvent ;
+ 
+  Nr Compound                  log10(x_solub)           mu(self)          mu(solv)            DG_fus         mu(water)    N_Ring            Volume   N_Amino         MolWeight            w_solub          log10(S)  Exp-State      Tmelt            DH_fus
+   1 wat                           0.00000000        21.91009666       21.91009666        0.00000000       15.21519566         0            0.0256         0           18.0153                 NA        0.00000000     liquid     273.15        6.00098986
+   2 h2o2                         -0.32124911        26.31321138       23.44309021        5.04207643       14.45186110         0            0.0388         0           34.0148       0.6328657147        1.28492066    unknown         NA                NA
+   3 mal                          -0.40898499        29.93956528       28.95871993        3.74598016       17.03416039         0            0.1129         0          104.0618       0.7868871922        0.95881462    unknown         NA                NA
+   4 ch                            0.00000000        48.81319631       48.81319631        0.00000000       41.81679513         0            0.1535         0          104.1713                 NA        0.00000000    unknown         NA                NA
+   5 cl                            0.00000000        -1.21927851       -1.21927851       27.17289439      -23.79476543         0            0.0361         0           35.4532                 NA        0.00000000    unknown         NA                NA
+   6 cu2                           0.00000000       173.23960814      173.23960814        0.00000000      180.88228735         0            0.0460         0           63.5463                 NA        0.00000000    unknown         NA                NA
+   7 cu2_2_cl                     -3.05888496        12.20678528       32.88781146        0.00000000       26.14401108         0            0.0928         0          134.4527       0.0064803483       -1.38807618    unknown         NA                NA
+   8 cu2_4_cl                      0.00000000        -9.81384454       -9.81384454       32.45424824      -32.37832972         0            0.1528         0          205.3591                 NA        0.00000000    unknown         NA                NA
+   9 cu2_6_wat                     0.00000000        38.48892814       38.48892814        6.00177073       13.36704492         0            0.1626         0          171.6382                 NA        0.00000000    unknown         NA                NA
+  10 cu2_3_cl_1_wat                0.00000000        10.05539485       10.05539485       15.43262786       -3.02657424         0            0.1409         0          187.9212                 NA        0.00000000    unknown         NA                NA
+  11 cu2_1_cl_3_wat                0.00000000        23.73228340       23.73228340       10.50655762        5.40028059         0            0.1228         0          153.0455                 NA        0.00000000    unknown         NA                NA
+  12 ag1_2_cl                      0.00000000        17.35717344       17.35717344       10.23052291        5.76676460         0            0.0990         0          178.7746                 NA        0.00000000    unknown         NA                NA
+  13 sn4_4_cl                     -4.70169588         1.46182754       33.24984728        0.00000000       24.82915768         0            0.1574         0          260.5235       0.0002873378       -3.02975014    unknown         NA                NA
+  14 sn4_6_cl                      0.00000000         6.83139317        6.83139317       17.72537682       -6.61184320         0            0.2220         0          331.4299                 NA        0.00000000    unknown         NA                NA
+
+ Property  job 5 : Solubility of salt ch[1]cu2_3_cl_1_wat[1] ;
+ Compounds job 5 : wat (1) ;
+ Settings  job 5 : T= 353.15 K ; x(1)= 1.0000 ;
+ Units     job 5 : Energies in kJ/mol ; Volume in nm^3 ; Temperature in K ; Concentrations x : mole fraction ;
+ General   job 5 : Mass fraction solubility w_solub is in g/g (solution) ; x_solub IL in laboratory frame ; Volume based solubility is in log10(mol/l (solution)) ; Solvent density =  846.507 g/l ;
+ 
+  Nr Compound                           w_solub      log10(x_solub)           mu(self)          mu(solv)            DG_fus         MolWeight          log10(S)
+   1 ch[1]cu2_3_cl_1_wat[1]          0.86683003         -0.54293344        54.11833031       58.86859116        0.00000000          292.0925        0.58961183
+
+ Property  job 6 : Solubility of salt ch[2]cu2_4_cl[1] ;
+ Compounds job 6 : wat (1) ;
+ Settings  job 6 : T= 353.15 K ; x(1)= 1.0000 ;
+ Units     job 6 : Energies in kJ/mol ; Volume in nm^3 ; Temperature in K ; Concentrations x : mole fraction ;
+ General   job 6 : Mass fraction solubility w_solub is in g/g (solution) ; x_solub IL in laboratory frame ; Volume based solubility is in log10(mol/l (solution)) ; Solvent density =  846.507 g/l ; Note: log10(x_solub)=0 means salt is miscible with solvent ;
+ 
+  Nr Compound                     w_solub      log10(x_solub)           mu(self)          mu(solv)            DG_fus         MolWeight          log10(S)
+   1 ch[2]cu2_4_cl[1]                  NA          0.00000000       105.25896609       87.81254809        0.00000000          413.7017        0.00000000
+
+ Property  job 7 : Solubility of salt cl[2]cu2_6_wat[1] ;
+ Compounds job 7 : wat (1) ;
+ Settings  job 7 : T= 353.15 K ; x(1)= 1.0000 ;
+ Units     job 7 : Energies in kJ/mol ; Volume in nm^3 ; Temperature in K ; Concentrations x : mole fraction ;
+ General   job 7 : Mass fraction solubility w_solub is in g/g (solution) ; x_solub IL in laboratory frame ; Volume based solubility is in log10(mol/l (solution)) ; Solvent density =  846.507 g/l ;
+ 
+  Nr Compound                      w_solub      log10(x_solub)           mu(self)          mu(solv)            DG_fus         MolWeight          log10(S)
+   1 cl[2]cu2_6_wat[1]          0.46709907         -1.21377942        20.09283546       36.05037112        0.00000000          242.5446        0.32903610
+
+ Property  job 8 : Solubility ;
+ Settings  job 8 : T= 353.15 K ; x(1)= 1.0000 ;
+ Units     job 8 : Energies in kJ/mol ; Volume in nm^3 ; Temperature in K ; Molecular weights in g/mol ; Concentrations x : mole fraction ;
+ General   job 8 : Mass fraction solubility w_solub is in g/g (solution) ; Volume based solubility S is in log10(mol/l (solution)) ; Solvent density =  846.507 g/l ; DGfus(QSPR) temperature dependency approximated by Walden Rule ; Note: log10(x_solub)=0 means compound is miscible with solvent ;
+ 
+  Nr Compound                  log10(x_solub)           mu(self)          mu(solv)            DG_fus         mu(water)    N_Ring            Volume   N_Amino         MolWeight            w_solub          log10(S)  Exp-State      Tmelt            DH_fus
+   1 wat                           0.00000000        21.91009666       21.91009666        0.00000000       15.21519566         0            0.0256         0           18.0153                 NA        0.00000000     liquid     273.15        6.00098986
+   2 h2o2                         -0.32124911        26.31321138       23.44309021        5.04207643       14.45186110         0            0.0388         0           34.0148       0.6328657147        1.28492066    unknown         NA                NA
+   3 mal                          -0.40898499        29.93956528       28.95871993        3.74598016       17.03416039         0            0.1129         0          104.0618       0.7868871922        0.95881462    unknown         NA                NA
+   4 ch                            0.00000000        48.81319631       48.81319631        0.00000000       41.81679513         0            0.1535         0          104.1713                 NA        0.00000000    unknown         NA                NA
+   5 cl                            0.00000000        -1.21927851       -1.21927851       27.17289439      -23.79476543         0            0.0361         0           35.4532                 NA        0.00000000    unknown         NA                NA
+   6 cu2                           0.00000000       173.23960814      173.23960814        0.00000000      180.88228735         0            0.0460         0           63.5463                 NA        0.00000000    unknown         NA                NA
+   7 cu2_2_cl                     -3.05888496        12.20678528       32.88781146        0.00000000       26.14401108         0            0.0928         0          134.4527       0.0064803483       -1.38807618    unknown         NA                NA
+   8 cu2_4_cl                      0.00000000        -9.81384454       -9.81384454       32.45424824      -32.37832972         0            0.1528         0          205.3591                 NA        0.00000000    unknown         NA                NA
+   9 cu2_6_wat                     0.00000000        38.48892814       38.48892814        6.00177073       13.36704492         0            0.1626         0          171.6382                 NA        0.00000000    unknown         NA                NA
+  10 cu2_3_cl_1_wat                0.00000000        10.05539485       10.05539485       15.43262786       -3.02657424         0            0.1409         0          187.9212                 NA        0.00000000    unknown         NA                NA
+  11 cu2_1_cl_3_wat                0.00000000        23.73228340       23.73228340       10.50655762        5.40028059         0            0.1228         0          153.0455                 NA        0.00000000    unknown         NA                NA
+  12 ag1_2_cl                      0.00000000        17.35717344       17.35717344       10.23052291        5.76676460         0            0.0990         0          178.7746                 NA        0.00000000    unknown         NA                NA
+  13 sn4_4_cl                     -4.70169588         1.46182754       33.24984728        0.00000000       24.82915768         0            0.1574         0          260.5235       0.0002873378       -3.02975014    unknown         NA                NA
+  14 sn4_6_cl                      0.00000000         6.83139317        6.83139317       17.72537682       -6.61184320         0            0.2220         0          331.4299                 NA        0.00000000    unknown         NA                NA
+
+ Property  job 9 : Solubility of salt ch[2]sn4_6_cl[1] ;
+ Compounds job 9 : wat (1) ;
+ Settings  job 9 : T= 353.15 K ; x(1)= 1.0000 ;
+ Units     job 9 : Energies in kJ/mol ; Volume in nm^3 ; Temperature in K ; Concentrations x : mole fraction ;
+ General   job 9 : Mass fraction solubility w_solub is in g/g (solution) ; x_solub IL in laboratory frame ; Volume based solubility is in log10(mol/l (solution)) ; Solvent density =  846.507 g/l ;
+ 
+  Nr Compound                     w_solub      log10(x_solub)           mu(self)          mu(solv)            DG_fus         MolWeight          log10(S)
+   1 ch[2]sn4_6_cl[1]          0.75001132         -1.04086655        91.55021143      104.45778579        0.00000000          539.7725        0.23016497

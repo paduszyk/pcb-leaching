@@ -1,0 +1,41 @@
+{
+ "job_id": "BP_TZVP.probe.cu2",
+ "kind": "probe",
+ "level": "BP_TZVP",
+ "purpose": "qualification",
+ "species_id": "cu2",
+ "medium": null,
+ "files": [
+  {
+   "compound": "wat",
+   "species_id": "wat",
+   "path": "<PROJECT>/library/cosmo/BP_TZVP/wat.cosmo",
+   "sha256": "4613580a51619f286b86d3763a0f4331b8c1b8f6029374b802a309c51108d268",
+   "readiness_at_plan": "unverified",
+   "origin": "project"
+  },
+  {
+   "compound": "cu2",
+   "species_id": "cu2",
+   "path": "<PROJECT>/library/cosmo/BP_TZVP/cu2.cosmo",
+   "sha256": "fbcca0c780c20564a70ff2aa455eab775debfa0e4d0720fa7cd2b9288ad5a6ee",
+   "readiness_at_plan": "unverified",
+   "origin": "project"
+  }
+ ],
+ "expect": {
+  "mixtures": [
+   {
+    "T_K": 298.15,
+    "compounds": [
+     "wat",
+     "cu2"
+    ]
+   }
+  ],
+  "probe_sha256": "fbcca0c780c20564a70ff2aa455eab775debfa0e4d0720fa7cd2b9288ad5a6ee",
+  "sigma_profile": true
+ },
+ "depends_on": [],
+ "fingerprint": "460563ee62e04809d626d26366fe95b2256ce21e159052813b4ef7b1a3d346a0"
+}

@@ -365,5 +365,5 @@ def cosmors_extract(app: AppContext, run, as_json) -> None:
         return
     click.echo(json.dumps(report, indent=1))
     click.echo(f"datasets: {run_dir / 'cosmo-rs' / 'extracted'}")
-    if report["tab_crosscheck"]["disagree"]:
+    if report["tab_crosscheck"]["disagree"] or report["salt_reconstruction"]["disagree"]:
         sys.exit(EXIT_FAILED)
