@@ -308,7 +308,7 @@ def test_end_to_end_with_synthetic_executable(tmp_path, lib, resolver):
     assert report["salt_reconstruction"]["disagree"] == 0
     assert report["salt_reconstruction"]["agree"] == report["salt_affinities"]
     assert report["salt_transfer"] > 0
-    assert report["messages"]["unclassified"]["qualification"] == "review"
+    assert report["messages"]["BP_TZVP"]["unclassified"]["qualification"] == "review"
     gam = (run_dir / "cosmo-rs/extracted/activity_coefficients.csv").read_text()
     assert "infinite dilution in the solvent" in gam  # ions flagged as not usable
     assert report["transfer"] > 0 and report["composition_effects"] > 0

@@ -228,6 +228,22 @@ warnings:
     pattern: "Molar refraction: Unparameterized elements treated by defaults"
     effect: refraction estimate (FINE RDC term)
     qualification: decision_required
+  - id: fine_epsilon_default_for_ions
+    pattern: "Estimation of EPSILON not possible for Ions|The chosen parameterization requires the dielectric constant|Please use experimental values whenever possible"
+    effect: FINE only; the residual-dielectric correction uses a default dielectric constant for every ion, including the solvent ions Ch+ and Cl-
+    qualification: decision_required
+  - id: fine_epsilon_estimate_failed
+    pattern: "Estimation of epsilon fails using default value"
+    effect: FINE only; default dielectric constant for a neutral compound whose estimate failed (seen for cu2_2_cl)
+    qualification: decision_required
+  - id: fine_potentials_without_vdw
+    pattern: "The potentials on FINE level do not include Van der Waals energy"
+    effect: FINE sigma potentials miss the vdW term; COSMOtherm advises TZVP potentials for interpretation, so FINE potentials are flagged in sigma_potentials.csv
+    qualification: harmless
+  - id: crystal_solvent_correction_not_applied
+    pattern: "Crystal solvent correction could not be applied"
+    effect: log10(x_solub) of that salt line only (not used); mu(self) and mu(solv) are unaffected
+    qualification: harmless
   - id: gas_energy_estimated
     pattern: "No gas phase energy .* will be estimated|using single point gas phase energy from cosmo file|E_COSMO-E_GAS is exceptionally large"
     effect: gas-phase quantities only (log10(p), H_glt); not used

@@ -189,7 +189,10 @@ def _write(path: Path, rows: list[dict]) -> None:
     tmp.replace(path)
 
 
-_MSG_COMPOUND = re.compile(r"(?:parameterized|wrong charge|for molecule)\s*:?\s*([a-z0-9_]+)")
+_MSG_COMPOUND = (
+    re.compile(r"for molecule\s+([a-z0-9_]+)"),
+    re.compile(r"(?:not parameterized|wrong charge)\s*:\s*([a-z0-9_]+)"),
+)
 
 
 def _messages(adir: Path, meta: dict, job_id: str, registry: CosmothermRegistry) -> list[dict]:
@@ -206,9 +209,12 @@ def _messages(adir: Path, meta: dict, job_id: str, registry: CosmothermRegistry)
             and rule.id == "gas_energy_estimated"
         ):
             continue  # one line per compound; documented in the registry
-        m = _MSG_COMPOUND.search(text)
-        comp = m.group(1) if m else None
-        if comp is None and (mc := re.search(r"in compound (\d+)", text)):
+        comp = None
+        for rx in _MSG_COMPOUND:
+            if (m := rx.search(text)) and m.group(1) not in ("compound", "elements"):
+                comp = m.group(1)
+                break
+        if comp is None and (mc := re.search(r"(?:in|molecule) compound (\d+)", text)):
             idx = int(mc.group(1)) - 1
             comp = meta["files"][idx]["compound"] if idx < len(meta["files"]) else None
         rows.append(
@@ -627,20 +633,27 @@ def _pot(adir: Path, meta: dict, job_id: str) -> list[dict]:
             "temperature_k": t,
             "sigma_e_per_nm2": s,
             "mu_sigma_kj_per_mol_nm2": v,
+            "note": "FINE potentials exclude vdW; COSMOtherm advises TZVP potentials"
+            if "FINE" in meta["level"]
+            else None,
         }
         for s, v in pts
     ]
 
 
 def _count_messages(rows: list[dict]) -> dict:
-    out: dict[str, dict] = {}
+    """Per level: rule -> qualification, compounds named, and jobs affected."""
+    out: dict[str, dict[str, dict]] = {}
     for r in rows:
-        d = out.setdefault(r["rule"], {"qualification": r["qualification"], "compounds": set()})
+        d = out.setdefault(r["level"], {}).setdefault(
+            r["rule"], {"qualification": r["qualification"], "compounds": set(), "jobs": 0}
+        )
+        d["jobs"] += 1
         if r["compound"]:
             d["compounds"].add(r["compound"])
     return {
-        k: {"qualification": v["qualification"], "compounds": sorted(v["compounds"])}
-        for k, v in sorted(out.items())
+        lv: {k: {**v, "compounds": sorted(v["compounds"])} for k, v in sorted(rules.items())}
+        for lv, rules in sorted(out.items())
     }
 
 

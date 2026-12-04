@@ -73,6 +73,31 @@ are archived as redacted fixtures in `tests/fixtures/cosmotherm/2026/`.
   | `Molar refraction: Unparameterized elements treated by defaults` | Sn species | refraction estimate (FINE): **decision required** |
   | gas-phase energy estimated, pure-ion reference mixtures not neutral, salt ΔG_fus input ignored, density estimate, conformer note, fractions normalized | various | harmless for the planned modes |
 
+### Full pilot, both levels (2026-12-04)
+
+All 56 jobs completed (28 BP_TZVP, 28 BP_TZVPD_FINE). Mu is cross-checked between .out and .tab
+for all 176 rows, and salt `mu(solv)` agrees with the reconstruction for all 56 salt rows.
+
+* **The FINE benchmarks fail on Mu**, although the surfaces agree:
+  * water: Mu 15.71027 (project) vs 15.72254 kJ/mol (COSMObase), Δ = −0.0123 kJ/mol;
+  * chloride: Mu 33.87194 vs 33.65604 kJ/mol, Δ = +0.216 kJ/mol.
+
+  In both cases area, volume and σ-profile agree (L1 ≤ 0.2% of the area), and E_COSMO+dE
+  differs by less than 0.001 kJ/mol. For water, COSMObase supplies a gas-phase energy in the
+  COSMO file, while ours is estimated (E_gas differs by 1.03 kJ/mol), and H_glt differs. For
+  chloride both gas energies are estimated and identical, yet Mu differs by 0.22 kJ/mol. The
+  cause is therefore in the COSMO files beyond the printed summary. The files have to be
+  compared directly. **FINE is not qualified** until this is explained.
+* **The metal warnings are identical at both levels.** "Low quality parametrization" appears
+  for all nine Cu, Ag and Sn species, the COSMOperce warnings for Cu and Ag, and the refraction
+  defaults for Sn. They are not specific to BP_TZVP.
+* **FINE-only messages.** The residual-dielectric correction needs a dielectric constant.
+  COSMOtherm uses a default for every ion, including the solvent ions Ch⁺ and Cl⁻, and its
+  estimate fails for neutral `cu2_2_cl`. COSMOtherm also warns that FINE σ-potentials exclude
+  vdW and advises TZVP potentials, so FINE potentials are flagged in `sigma_potentials.csv`.
+* "Crystal solvent correction could not be applied" (one salt line in the dry medium at
+  BP_TZVP) affects only log10(x_solub).
+
 ### Open decisions (need the user)
 
 1. **Metal qualification.** COSMOtherm itself marks every metal species as having low-quality
@@ -82,7 +107,9 @@ are archived as redacted fixtures in `tests/fixtures/cosmotherm/2026/`.
    (b) validate metal species for *relative* screening only (same species, different solvents,
        same level), and attach the parameter caveat to every metal result;
    (c) per metal, after comparing BP_TZVP and FINE trends.
-   Nothing is marked `validated` until this is decided.
+   Nothing is marked `validated` until this is decided. The FINE run shows that the metal
+   warnings are the same at both levels, and that FINE adds default dielectric constants for
+   all ions.
 2. **Benchmark tolerances: decided 2026-12-04.** For protocol equivalence with COSMObase
    (same species, project vs reference file, same level and conditions): |ΔMu| ≤ 0.01 kJ/mol,
    relative area and volume difference ≤ 0.5%, and σ-profile L1 difference ≤ 1% of the area.
