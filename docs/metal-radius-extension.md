@@ -45,7 +45,7 @@ uv run pcb-leaching turbomole collect radius-probe
 # check: grep -A2 '\$coord_rad' library/cosmo/BP_TZVP_KR/cu2_6_wat.cosmo  (Cu radius 1.98)
 uv run pcb-leaching cosmo-rs plan radius-probe
 uv run pcb-leaching cosmo-rs prepare radius-probe
-uv run pcb-leaching cosmo-rs run radius-probe --progress
+uv run pcb-leaching cosmo-rs run radius-probe
 uv run pcb-leaching cosmo-rs extract radius-probe
 ```
 
