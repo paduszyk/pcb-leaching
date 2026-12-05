@@ -56,7 +56,9 @@ RETRYABLE_CATEGORIES = (
 RESTARTABLE_CATEGORIES = ("geometry_not_converged", "process_interrupted", "interrupted")
 # Job-spec keys recorded for provenance but excluded from the job fingerprint, so adding
 # unrelated reference jobs or re-harvesting does not invalidate completed calculations.
-PROVENANCE_ONLY = {"evidence_store_fingerprint", "block_sources"}
+# radius_set and geometry_source describe where the radii and coordinates came from; the
+# values themselves are in the control and coord inputs, which the fingerprint covers.
+PROVENANCE_ONLY = {"evidence_store_fingerprint", "block_sources", "radius_set", "geometry_source"}
 
 
 @dataclass
