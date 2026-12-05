@@ -1,0 +1,32 @@
+# Metal-radius extension, step R1 (plan: claude/metal-radius-extension-plan.md in the project).
+# Sensitivity protocol BP_TZVP_KR: one TURBOMOLE single point per species on the published
+# BP_TZVP geometry, with the kalvoda metal radius (Cu2+ 1.98 A) in $cosmo_atoms. Check:
+#   1. the .cosmo files of cu2 and cu2_6_wat record the new Cu radius;
+#   2. COSMOtherm runs on them, and which warnings it prints (expected: the
+#      "differs from the default COSMOradius" class already seen for Au).
+# Never production: the COSMOtherm planner blocks sensitivity levels unless
+# purpose: qualification. The solvent constituents carry no metal, so their files are the
+# BP_TZVP ones up to SCF noise; the conformer ensembles are reused through conformer_sets.
+name: radius-probe
+description: R1 probe of the literature metal radii (BP_TZVP_KR) on Cu(II).
+levels: [BP_TZVP_KR]
+purpose: qualification
+conformer_sets:
+  mal: library/conformers/BP_TZVP/mal
+  ch: library/conformers/BP_TZVP/ch
+solvents:
+  source: builtin
+  formulations: [s02_mal]
+  include_generated_variants: false
+species:
+  ids: [wat, h2o2, mal, ch, cl, cu2, cu2_6_wat]
+modes:
+  affinity: true
+  salt: true
+  transfer: true
+references: [water]
+allow_provisional_compositions: true
+execution:
+  workers: 2
+  progress: true
+  resume: true

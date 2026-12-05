@@ -120,8 +120,16 @@ def build_stage_input(
     charge: int,
     multiplicity: int,
     monatomic: bool,
+    radius_override: dict[str, float] | None = None,
+    radius_override_label: str = "",
 ) -> StageInput:
+    """Native inputs for one stage.
+
+    ``radius_override`` (element -> radius in A) replaces the vendor COSMO radius of those
+    elements; it is used only by sensitivity protocols (literature metal radii).
+    """
     spec = stage.spec
+    radius_override = radius_override or {}
     if spec.method != "dft":
         raise InputBlocked(f"{stage.key}: method {spec.method!r} is not supported by this backend")
     problems: list[str] = []
@@ -158,6 +166,10 @@ def build_stage_input(
                 sources[f"ecp {el} {spec.ecp}"] = list(ref.sources)
                 ecp_names[el] = spec.ecp
                 ncore[el] = ref.block.ncore or 0
+        if el in radius_override:
+            radii[el] = radius_override[el]
+            quality[el] = radius_override_label or "override"
+            continue
         r = store.radius(el)
         if r is None:
             problems.append(store.radius_problem(el) or "unknown")

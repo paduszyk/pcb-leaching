@@ -968,3 +968,31 @@ def test_au_radius_note_is_classified_but_held():
     assert rule is not None and rule.id == "cosmo_radius_differs_from_default"
     # No policy entry: affected files stay unverified (held until BIOVIA answers).
     assert rule.id not in load_policy().data.message_rules
+
+
+def test_sensitivity_level_runs_only_in_qualification_runs(tmp_path, lib, resolver):
+    files = {"BP_TZVP_KR": dict(_files(tmp_path, "unverified")["BP_TZVP"])}
+    sw = Software(
+        **{
+            **_software(tmp_path).__dict__,
+            "ctd": {"BP_TZVP_KR": "BP_TZVP_26.ctd"},
+            "ctd_sha256": {"BP_TZVP_KR": "y"},
+        }
+    )
+    ids = ["wat", "ch", "cl", "mal", "h2o2", "cu2"]
+    for purpose in ("production", "qualification"):
+        plan = plan_native(
+            run_cfg=_run_cfg(purpose).model_copy(update={"levels": ["BP_TZVP_KR"]}),
+            lib=lib,
+            resolver=resolver,
+            registry=REG,
+            software=sw,
+            files=files,
+            species_ids=ids,
+            levels=["BP_TZVP_KR"],
+        )
+        if purpose == "production":
+            assert plan.jobs and all(j.status == "blocked" for j in plan.jobs)
+            assert any("sensitivity level" in j.reason for j in plan.jobs)
+        else:
+            assert any(j.status == "ready" for j in plan.jobs)

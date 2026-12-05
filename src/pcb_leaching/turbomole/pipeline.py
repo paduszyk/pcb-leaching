@@ -34,7 +34,9 @@ from pcb_leaching.structures.geometry import from_xyz
 from pcb_leaching.turbomole.basisdata import EvidenceStore
 from pcb_leaching.turbomole.environment import TurbomoleEnvironment
 from pcb_leaching.turbomole.inputs import InputBlocked, StageInput, build_stage_input
+from pcb_leaching.turbomole.native import NativeFormatError, parse_coord
 from pcb_leaching.turbomole.protocols import LoadedRegistry, ResolvedStage
+from pcb_leaching.turbomole.radii import load_metal_radii
 from pcb_leaching.turbomole.validate import validate_stage
 
 BACKEND = "turbomole"
@@ -54,7 +56,9 @@ RETRYABLE_CATEGORIES = (
 RESTARTABLE_CATEGORIES = ("geometry_not_converged", "process_interrupted", "interrupted")
 # Job-spec keys recorded for provenance but excluded from the job fingerprint, so adding
 # unrelated reference jobs or re-harvesting does not invalidate completed calculations.
-PROVENANCE_ONLY = {"evidence_store_fingerprint", "block_sources"}
+# radius_set and geometry_source describe where the radii and coordinates came from; the
+# values themselves are in the control and coord inputs, which the fingerprint covers.
+PROVENANCE_ONLY = {"evidence_store_fingerprint", "block_sources", "radius_set", "geometry_source"}
 
 
 @dataclass
@@ -118,9 +122,11 @@ def plan_jobs(
     blocked_structures: dict[str, str],
     registry: LoadedRegistry,
     store: EvidenceStore,
+    library_dir: Path | None = None,
 ) -> Plan:
     plan = Plan(run_name)
     common = registry.registry.common
+    base_entries: dict[str, dict] = {}
     for sid in species_ids:
         sp = lib.species[sid]
         for level in levels:
@@ -134,9 +140,42 @@ def plan_jobs(
                 )
                 continue
             final_key = registry.resolve(level, proto.final_stage).key
+            chain0 = registry.chain(level)
+            first = chain0[0].spec
+            source: GeometrySource | None = None
+            override: dict[str, float] = {}
+            label = ""
+            if first.geometry_from_level:
+                source, why = _geometry_source(
+                    library_dir, first.geometry_from_level, sid, candidates[sid], base_entries
+                )
+                if source is None:
+                    plan.blocked_species[(sid, level)] = why
+                    continue
+            if (
+                first.radius_set
+                and sp.metal
+                and load_metal_radii().data.sets[first.radius_set].override
+            ):
+                why = load_metal_radii().unconfirmed_reason(sp.metal, sp.oxidation_state or 0)
+                if why:
+                    plan.blocked_species[(sid, level)] = why
+                    continue
+                try:
+                    override = {
+                        sp.metal: load_metal_radii().radius(
+                            first.radius_set, sp.metal, sp.oxidation_state or 0
+                        )
+                    }
+                except PcbLeachingError as exc:
+                    plan.blocked_species[(sid, level)] = str(exc)
+                    continue
+                label = f"literature ({first.radius_set})"
             targets = plan.targets.setdefault((sid, level), [])
             for lc in candidates[sid]:
                 c = lc.candidate
+                if source is not None and c.candidate_id != source.candidate_id:
+                    continue  # only the candidate selected at the geometry's level
                 monatomic = c.kind == "monatomic"
                 chain = registry.chain(level)
                 if monatomic:
@@ -161,11 +200,15 @@ def plan_jobs(
                                 common=common,
                                 store=store,
                                 title=jid,
-                                atoms=None if dependent else lc.atoms,
+                                atoms=None
+                                if dependent
+                                else (source.atoms if source and not monatomic else lc.atoms),
                                 elements=c.elements,
                                 charge=sp.charge,
                                 multiplicity=c.multiplicity,
                                 monatomic=monatomic,
+                                radius_override=override,
+                                radius_override_label=label,
                             )
                         except InputBlocked as exc:
                             reason = str(exc)
@@ -180,6 +223,10 @@ def plan_jobs(
                         dependency_fingerprint=prev.fingerprint if prev else None,
                         store=store,
                     )
+                    if rs.spec.radius_set:
+                        spec["radius_set"] = load_metal_radii().provenance(rs.spec.radius_set)
+                    if source is not None and not dependent:
+                        spec["geometry_source"] = source.provenance()
                     fp_payload = {
                         "schema": JOB_SCHEMA,
                         # Provenance of the evidence does not define the calculation: the
@@ -214,6 +261,76 @@ def plan_jobs(
                     if rs.key == final_key:
                         targets.append(jid)
     return plan
+
+
+@dataclass(frozen=True)
+class GeometrySource:
+    """Final coordinates of a published library entry, reused by a sensitivity protocol."""
+
+    level: str
+    candidate_id: str
+    atoms: list
+    coord_sha256: str
+    cosmo_sha256: str
+    source: dict
+
+    def provenance(self) -> dict:
+        return {
+            "level": self.level,
+            "candidate_id": self.candidate_id,
+            "coord_sha256": self.coord_sha256,
+            "cosmo_sha256": self.cosmo_sha256,
+            "source": self.source,
+        }
+
+
+def _geometry_source(
+    library_dir: Path | None,
+    level: str,
+    sid: str,
+    cands: list[LoadedCandidate],
+    cache: dict[str, dict],
+) -> tuple[GeometrySource | None, str]:
+    """The published entry of ``sid`` at ``level`` and its final geometry, or a reason."""
+    if library_dir is None:
+        return None, f"geometry from {level} needs the library directory"
+    if level not in cache:
+        mpath = library_dir / "cosmo" / level / "manifest.json"
+        cache[level] = (
+            json.loads(mpath.read_text(encoding="utf-8")).get("entries", {})
+            if mpath.is_file()
+            else {}
+        )
+    entry = cache[level].get(sid)
+    if entry is None:
+        return None, f"no published {level} library entry to take the geometry from"
+    cid = entry.get("candidate_id")
+    cand = next((lc for lc in cands if lc.candidate.candidate_id == cid), None)
+    if cand is None:
+        return None, f"the published {level} candidate {cid!r} is not among the current seeds"
+    if cand.candidate.kind == "monatomic":
+        return GeometrySource(
+            level, cid, cand.atoms, "", entry.get("cosmo_sha256", ""), entry.get("source", {})
+        ), ""
+    name = entry.get("coord_file")
+    path = library_dir / "cosmo" / level / name if name else None
+    if path is None or not path.is_file():
+        return None, f"published {level} entry has no final coordinate file"
+    digest = sha256_file(path)
+    if entry.get("final_coord_sha256") and digest != entry["final_coord_sha256"]:
+        return None, f"{path.name} changed since publication (sha256 mismatch)"
+    try:
+        atoms = parse_coord(path.read_text(encoding="utf-8"))
+    except NativeFormatError as exc:
+        return None, f"{path.name}: {exc}"
+    if [a.element for a in atoms] != list(cand.candidate.elements):
+        return None, f"{path.name}: atom order differs from candidate {cid!r}"
+    return (
+        GeometrySource(
+            level, cid, atoms, digest, entry.get("cosmo_sha256", ""), entry.get("source", {})
+        ),
+        "",
+    )
 
 
 def _job_spec(
@@ -875,6 +992,9 @@ def _publish(
             "registry_sha256": registry.sha256,
             "evidence": job["evidence"],
             "evidence_store_fingerprint": job["evidence_store_fingerprint"],
+            "status": proto.status,
+            "radius_set": job.get("radius_set"),
+            "geometry_source": job.get("geometry_source"),
         },
         "turbomole": {
             "version": res.get("turbomole_version"),
@@ -908,7 +1028,12 @@ def _publish(
         ),
         "static_validation": "passed",
         "readiness": "unverified",
-        "readiness_note": "native COSMOtherm qualification pending (spec 5.5.4, Milestone 2)",
+        "readiness_note": (
+            "sensitivity protocol (literature metal radii): diagnostic use only, never "
+            "production (spec 5.5 exception, user decision 2026-12-05)"
+            if proto.status == "sensitivity"
+            else "native COSMOtherm qualification pending (spec 5.5.4, Milestone 2)"
+        ),
         "published": now(),
     }
     old = data["entries"].get(sp.id)
