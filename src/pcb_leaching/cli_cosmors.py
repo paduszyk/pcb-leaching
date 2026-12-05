@@ -479,6 +479,35 @@ def library_qualify(app: AppContext, run, as_json) -> None:
     click.echo(f"matrix: {lib_dir / 'compatibility' / 'compatibility.csv'}")
 
 
+@library.command("add-conformers")
+@click.argument("species_id")
+@click.argument("folder", type=click.Path(path_type=Path, exists=True, file_okay=False))
+@click.option("--level", default="BP_TZVP", show_default=True)
+@click.option("--source", required=True, help="How the files were made (e.g. COSMOconf template).")
+@click.pass_obj
+@_run_safely
+def library_add_conformers(app: AppContext, species_id, folder, level, source) -> None:
+    """Publish FOLDER's <species>_c<k>.cosmo files as the species' conformer set at LEVEL.
+
+    The files must match the published library file (program line, COSMO settings, radii),
+    the species' formula and its charge. The set replaces the single file in planning and
+    starts unverified: run the qualification run and 'library qualify' before production.
+    Never starts a native program.
+    """
+    from pcb_leaching.library.conformers import add_ensemble
+
+    lib_dir = _library_dir(app)
+    mpath = lib_dir / "cosmo" / level / "manifest.json"
+    entries = json.loads(mpath.read_text("utf-8")).get("entries", {}) if mpath.is_file() else {}
+    if species_id not in entries:
+        raise PcbLeachingError(f"{species_id} has no published file at {level} to replace")
+    rec = add_ensemble(lib_dir, level, species_id, folder, entries[species_id], source)
+    click.echo(
+        f"{species_id} @ {level}: {rec['kind']} of {len(rec['conformers'])} file(s), "
+        f"digest {rec['cosmo_sha256'][:12]}; unverified until qualified"
+    )
+
+
 @library.command("compatibility")
 @click.option("--json", "as_json", is_flag=True)
 @click.pass_obj

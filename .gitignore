@@ -22,6 +22,9 @@ licensefiles/
 # Generated runs, logs and large/proprietary outputs
 runs/
 library/cosmo/**
+# Published conformer ensembles (Milestone 5): local COSMOconf files and their manifest, like the
+# TURBOMOLE library above. Re-publish with `pcb-leaching library add-conformers`.
+library/conformers/**
 # Compatibility matrix: derived from local native runs and the generated library.
 library/compatibility/
 library/structures/generated/

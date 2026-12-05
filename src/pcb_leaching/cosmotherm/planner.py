@@ -234,7 +234,12 @@ def project_files(readiness: dict[str, dict[str, dict]], library_dir: Path) -> d
     out: dict[str, dict[str, CosmoFile]] = {}
     for level, entries in readiness.items():
         for sid, e in entries.items():
-            path = library_dir / "cosmo" / level / e["cosmo_file"]
+            if e.get("ensemble"):  # a published conformer set (Milestone 5)
+                path = library_dir / e["cosmo_file"]
+                conformers = tuple(library_dir / p for p in e.get("conformers", []))
+            else:
+                path = library_dir / "cosmo" / level / e["cosmo_file"]
+                conformers = ()
             out.setdefault(level, {})[sid] = CosmoFile(
                 sid,
                 level,
@@ -244,14 +249,17 @@ def project_files(readiness: dict[str, dict[str, dict]], library_dir: Path) -> d
                 "project",
                 e.get("validated_scope"),
                 e.get("qualified_ctd_sha256"),
+                conformers,
             )
     return out
 
 
 def conformer_set_sha256(paths) -> str:
-    """Digest of a conformer set: file names and contents, in block order."""
-    text = "\n".join(f"{Path(p).name}:{sha256_file(Path(p))}" for p in paths)
-    return sha256_bytes(text.encode("utf-8"))
+    """Digest of a conformer set: file names and contents, in block order (one file: its
+    own hash). Shared with the published ensembles of pcb_leaching.library.conformers."""
+    from pcb_leaching.library.conformers import ensemble_sha256
+
+    return ensemble_sha256(paths)
 
 
 def _conformer_number(p: Path, sid: str) -> int | None:
