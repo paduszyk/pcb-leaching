@@ -144,3 +144,45 @@ Production (vendor radii) vs kalvoda vs kalvoda_m10, reported media, 353.15 K (S
 - New control level `BP_TZVP_KR0` (radius set `vendor`): the same single point with the vendor
   radii. Its difference from production is the SCF-path effect alone (as for `fe2_2_cl_4_wat`);
   subtracting it from KR/KR10 leaves the radius effect. Run configuration `configs/radius-kr0.yaml`.
+
+## R5, final (all metals, with the vendor-radius control; 2026-12-05)
+
+`python tools/metal_radius_robustness.py` (CSV files `library/analysis/radius_robustness_*.csv`).
+Runs: production (P), `radius-kr0` (KR0, vendor radii), `radius-kr` (KR), `radius-kr10` (KR10);
+93 species per level, all metals. Robust = same sign in KR0, KR and KR10 and |value| > RT in each.
+
+**SCF control.** KR0 reproduces production for every species within 0.5 kJ/mol except three:
+`ni2_4_cl` (KR0 +17.4 kJ/mol; KR and KR10 agree with production), `fe2_2_cl_4_wat` (+8.27 in all
+three single points) and `ni2_2_cl` (+2.85). These single points reach other SCF solutions of the
+same spin; reactions that contain them are excluded from the robust counts (264 of 1368 values).
+Non-metal transfer values: KR0 vs production within 0.084 kJ/mol.
+
+**Metal exposure after the change of radius:** 21 covered at vendor radii, 27 with kalvoda,
+30 with kalvoda_m10 (smaller radii bury more metals).
+
+**Milestone 5 conclusions:**
+- Preferred medium per metal species (S01/S02/S03): identical in all four runs for 65 of 68
+  (19/19 anions, 17/17 neutral forms, 29/32 cations). The three changes (`cu2_1_cl`, `fe3_2_cl`,
+  bare `sn2`) are exposed cations whose margin is below RT. Conclusion 4 holds.
+- Same-metal exchange order: identical for 50 of 52 reactions (exceptions `exchange_ag1_2_wat` in
+  KR and `exchange_sn2_3_wat` in KR10). Conclusions 1-2 hold.
+
+**Cross-metal exchange, DES minus water** (A-X + B-Y -> A-Y + B-X). Pairs of different oxidation
+state mix a change of charge distribution into the value, so only same-oxidation-state pairs are
+read as metal effects:
+- Cu(II), Fe(II), Ni(II): 1 robust value of 132 (Cu/Fe 1/36, Cu/Ni 0/20, Fe/Ni 0/76). At this
+  level of theory the DESs do not distinguish the first-row divalent metals.
+- Pb(II) shifts toward its chloro complexes more than Cu(II) (39 of 43 robust values), Fe(II)
+  (19/23) and Ni(II) (8/8). The opposite values are the CuCl3-/CuCl2 step (Cu takes the third
+  chloride more readily) and its analogues.
+- Sn(II) more than Cu(II) (16/20) and Fe(II) (12/17); Pb(II) more than Sn(II) (7/7).
+  Divalent order of the DES-induced shift toward chloro complexes: Pb > Sn > {Cu, Fe, Ni}.
+- Au(I) more than Ag(I) (12/12 robust of 32).
+- Fe(III) more than Al(III) (23 of 31 robust of 76); Au(III) vs Al(III) or Fe(III): none robust.
+- Of the 144 values whose four species are all covered (radius-independent by construction), 80
+  are robust; they involve Al, Fe(II), Fe(III) and Ni octahedra.
+
+Caveats: every Pb, Ag and Au species and most Sn(II) species are exposed; Kalvoda et al. (2024)
+found that COSMO-RS with one explicit shell gets the Pb(II) hydration number wrong; the Ag and Au
+radii are extrapolated (Au from Ahrens). The values are solvation contributions only, not
+equilibrium constants, and are diagnostic (sensitivity levels).
