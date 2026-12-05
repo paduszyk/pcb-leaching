@@ -68,3 +68,93 @@ Until then:
   chlorides.
 * Adopting ensembles in production would need the conformer files qualified (probe and
   message rules per file). That is a later step, once all constituent ensembles are in hand.
+
+# Extension: all flexible medium constituents (run `ensemble-test`, 2026-12-05)
+
+The malonic acid test did not meet the decision rule, so the ensembles were extended, as
+the plan says. Run `ensemble-test` (qualification, diagnostic) is compared with
+`initial-screening`. All COSMOconf files (template `BP-TZVP-COSMO+GAS_18`) have the same
+protocol settings and charges as the library files.
+
+| Constituent | COSMOconf result | Lowest conformer vs library structure |
+|---|---|---|
+| `mal` | 4 conformers | −12.1 kJ/mol |
+| `ch` | 2 conformers | c0 is the library structure (0.02 Å, +0.13 kJ/mol); c1 +5.9 |
+| `hmal` | 3 conformers | **−39.9 kJ/mol**, compact (427 vs 443 Å²): the intramolecular H-bond |
+| `glyzw` | 1 conformer, used as a replacement structure | −5.6 kJ/mol, 0.73 Å |
+
+**Checks:** all 1408 `.out`/`.tab` pairs and 780 salt reconstructions agree, and there are no
+unclassified messages. The native output confirms each block, for example `hmal` as
+compound 5 with conformers 1–3. The σ-profile area check now handles conformer sets: each
+conformer's profile is checked against its own COSMO area, and all match. The 0.8 % flag of
+the first run was an extractor artefact: it compared c0's profile with the
+conformer-averaged area.
+
+## Changes against single structures
+
+**Transfer values from water** (RT = 2.94 kJ/mol):
+
+| Medium | Metal species | Change, kJ/mol | > RT |
+|---|---:|---|---:|
+| S01 | 204 | −1.1 to +1.1 | 0 |
+| S04 | 204 | −0.9 to +1.0 | 0 |
+| S02 | 204 | −3.7 to +0.8 | 7 |
+| S03 | 136 | −1.3 to +38.0 | 27 |
+
+In S03 reported, the change grows with charge:
+
+| Charge | Change, kJ/mol |
+|---|---|
+| −2 to 0 | ≤ 1.3 |
+| +1 | up to 2.6 |
+| +2 | up to 6.9 |
+| +3 | 3.8–17.7 |
+| +4 (`sn4_6_wat`) | 37.3 |
+
+The compact, internally H-bonded hydrogen malonate solvates highly charged cations far less
+than the open library structure did.
+
+**Exchange contributions** (ΔΔ_r,solv + ligand term): 112 of 416 rows change by more than RT.
+
+| Medium | Change, kJ/mol |
+|---|---|
+| S01 | −0.1 to +0.5 |
+| S04 | −0.1 to +0.5 |
+| S02 | −5.5 to +0.3 (mainly the malonic acid effect) |
+| S03 | −43.5 to −1.2: every chloride exchange becomes less unfavourable |
+
+## Which conclusions hold
+
+The variants compared are single structures, the malonic acid ensemble, all ensembles, and
+the second S03 hypothesis.
+
+**Robust in every variant**
+
+* **S02 is the real medium most favourable to chloro complexes:** 48/48 chloride exchanges
+  in every variant.
+* **S03 is the least favourable:** 47/48 with all ensembles. The exception is
+  `fe3_1_cl_5_wat`, where S03 − S01 = −1.06 kJ/mol, a tie. With all ensembles, S03 − S02 is
+  0.9–29.7 kJ/mol (median 13.4), against 7.6–67.7 (median 19.6) with single structures.
+* **Anionic chloro complexes are favoured over pure water** in S01, S02 and S04: 57/57.
+* **Cations do best in S03, apart from ties.** Bare `fe3` moves to S02 (+3.96 kJ/mol).
+
+**Not robust (revised)**
+
+* **"Anions do best in S01" (Milestone 4)** was never resolved. Every anion's S01 − S02
+  margin is below 2.1 kJ/mol, before and after, and 13 of 19 change sign with the ensembles.
+  Corrected statement: anions do equally well in S01 and S02.
+* **The size of the S03 effects** depends on the conformer treatment (up to 38 kJ/mol for
+  transfers and 44 for exchanges) and on the composition hypothesis (up to 13). S03 numbers
+  are qualitative only.
+
+## Decision
+
+The decision rule is not met (single structures are not adequate in S02 or S03). All the
+flexible constituents now have ensembles, so the plan's extension is complete.
+
+* **Recommendation:** the ensembles are lower in energy and physically more sound, so adopt
+  them for the medium constituents in production.
+* **That needs qualification of the conformer files.** Each file needs a probe and the
+  message rules. The pipeline also needs to support qualifying conformer sets in the library
+  and compatibility matrix, which it doesn't yet.
+* **Until then,** conclusions are stated at the robustness level above.

@@ -149,32 +149,57 @@ def _profiles(adir: Path, meta: dict, job_id: str, scope: str) -> tuple[list[dic
     problems: list[str] = []
     for f in meta["files"]:
         comp = f["compound"]
-        sec = sections.get(f["path"])
-        if sec is None:
-            problems.append(f"{comp}: no profile for {f['path']}")
-            continue
-        total = sum(p for _, p in sec)
-        area = areas.get(comp)
-        if area is None:
-            problems.append(f"{comp}: no Area in .tab")
-        elif abs(total - 100 * area) > PRF_AREA_REL_TOL * 100 * area:
-            problems.append(f"{comp}: sum p(s) {total:.3f} vs area {100 * area:.3f} A^2")
-        for sig, p in sec:
-            rows.append(
-                {
-                    "job_id": job_id,
-                    "level": meta["level"],
-                    "compound": comp,
-                    "species_id": f["species_id"],
-                    "file_origin": f["origin"],
-                    "cosmo_sha256": f["sha256"],
-                    "sigma_e_per_nm2": sig,
-                    "p_area_A2_per_bin": p,
-                    "bin_width_e_per_nm2": 0.1,
-                    "scope": scope,
-                }
-            )
+        # A conformer set (Milestone 5) has one native profile per conformer file. Each is
+        # checked against that file's own surface area: the .tab Area of the compound is the
+        # conformer-weighted average and fits none of them.
+        parts = [(c["path"], c["sha256"], Path(c["path"]).name) for c in f.get("conformers", [])]
+        for path, sha, conformer in parts or [(f["path"], f["sha256"], None)]:
+            label = f"{comp} ({conformer})" if conformer else comp
+            sec = sections.get(path)
+            if sec is None:
+                problems.append(f"{label}: no profile for {path}")
+                continue
+            total = sum(p for _, p in sec)
+            ref_a2 = _cosmo_area_a2(Path(path)) if conformer else None
+            area = areas.get(comp) if conformer is None else None
+            if conformer and ref_a2 is None:
+                problems.append(f"{label}: no area in the COSMO file")
+            elif conformer and abs(total - ref_a2) > PRF_AREA_REL_TOL * ref_a2:
+                problems.append(f"{label}: sum p(s) {total:.3f} vs COSMO area {ref_a2:.3f} A^2")
+            elif not conformer and area is None:
+                problems.append(f"{comp}: no Area in .tab")
+            elif not conformer and abs(total - 100 * area) > PRF_AREA_REL_TOL * 100 * area:
+                problems.append(f"{comp}: sum p(s) {total:.3f} vs area {100 * area:.3f} A^2")
+            for sig, p in sec:
+                rows.append(
+                    {
+                        "job_id": job_id,
+                        "level": meta["level"],
+                        "compound": comp,
+                        "species_id": f["species_id"],
+                        "file_origin": f["origin"],
+                        "cosmo_sha256": sha,
+                        "conformer": conformer,
+                        "sigma_e_per_nm2": sig,
+                        "p_area_A2_per_bin": p,
+                        "bin_width_e_per_nm2": 0.1,
+                        "scope": scope,
+                    }
+                )
     return rows, "; ".join(problems) or None
+
+
+BOHR2_TO_A2 = 0.529177210903**2
+
+
+def _cosmo_area_a2(path: Path) -> float | None:
+    """Surface area of a native COSMO file in Angstrom^2 (``$cosmo_data area=`` is in bohr^2:
+    mal_c0 436.65 bohr^2 = 122.28 A^2, its native profile sum)."""
+    try:
+        m = re.search(r"\barea=\s*([0-9.]+)", path.read_text("utf-8", errors="replace"))
+    except OSError:
+        return None
+    return float(m.group(1)) * BOHR2_TO_A2 if m else None
 
 
 def _write(path: Path, rows: list[dict]) -> None:
@@ -722,6 +747,8 @@ def _judge_benchmarks(
     tol = registry.data.benchmark_tolerances
     prof: dict[tuple[str, str], dict[float, float]] = {}
     for r in profiles:
+        if r.get("conformer"):
+            continue  # a conformer set has no single profile to compare
         prof.setdefault((r["job_id"], r["compound"]), {})[r["sigma_e_per_nm2"]] = r[
             "p_area_A2_per_bin"
         ]

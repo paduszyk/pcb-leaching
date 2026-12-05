@@ -87,8 +87,47 @@ def test_apply_conformer_sets(tmp_path):
         apply_conformer_sets(
             files, _run_cfg("production", conformer_sets={"mal": rel}), tmp_path
         )
-    with pytest.raises(ConfigError, match="fewer than two"):
+    with pytest.raises(ConfigError, match="no mal_c"):
         apply_conformer_sets(files, _run_cfg(conformer_sets={"mal": "nowhere"}), tmp_path)
+    one = tmp_path / "one"
+    one.mkdir()
+    (one / "mal_c0.cosmo").write_text("single\n")
+    out = apply_conformer_sets(files, _run_cfg(conformer_sets={"mal": "one"}), tmp_path)
+    f = out["BP_TZVP"]["mal"]
+    assert f.conformers == () and f.path.name == "mal_c0.cosmo"
+    assert f.sha256 == sha256_file(f.path) and f.readiness == "unverified"
+
+
+def test_conformer_profiles_checked_against_own_areas(tmp_path):
+    from pcb_leaching.cosmotherm.extract import _profiles
+
+    a, b = tmp_path / "mal_c0.cosmo", tmp_path / "mal_c1.cosmo"
+    a.write_text("$cosmo_data\n  area=  436.65\n")  # 122.27 A^2
+    b.write_text("$cosmo_data\n  area=  449.46\n")  # 125.86 A^2
+    grid = [round(-3 + 0.1 * i, 1) for i in range(61)]
+
+    def section(path, total):
+        head = f"# Sigma profile (s [e/nm^2], p(s)) for {path}"
+        return [head] + [f"{g} {total if i == 30 else 0.0}" for i, g in enumerate(grid)]
+
+    (tmp_path / "job.prf").write_text("\n".join(section(a, 122.28) + section(b, 100.0)) + "\n")
+    meta = {
+        "level": "BP_TZVP",
+        "files": [
+            {
+                "compound": "mal",
+                "species_id": "mal",
+                "origin": "project",
+                "path": str(a),
+                "sha256": "set",
+                "conformers": [{"path": str(a), "sha256": "x"}, {"path": str(b), "sha256": "y"}],
+            }
+        ],
+    }
+    rows, problem = _profiles(tmp_path, meta, "j", "diagnostic")
+    assert {r["conformer"] for r in rows} == {"mal_c0.cosmo", "mal_c1.cosmo"}
+    assert len(rows) == 2 * 61
+    assert "mal (mal_c1.cosmo)" in problem and "mal_c0" not in problem
 
 
 def test_gate_rechecks_every_conformer(tmp_path):

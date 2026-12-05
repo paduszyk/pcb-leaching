@@ -280,10 +280,13 @@ def apply_conformer_sets(files: dict, run_cfg: RunConfig, project_root: Path) ->
             if (n := _conformer_number(p, sid)) is not None
         ]
         paths = tuple(p for _, p in sorted(found))
-        if len(paths) < 2:
-            raise ConfigError(
-                f"conformer set for {sid!r}: fewer than two {sid}_c<k>.cosmo in {base}"
+        if not paths:
+            raise ConfigError(f"conformer set for {sid!r}: no {sid}_c<k>.cosmo in {base}")
+        if len(paths) == 1:  # one conformer: a replacement structure, not a conformer block
+            out.setdefault(level, {})[sid] = CosmoFile(
+                sid, level, paths[0], sha256_file(paths[0]), "unverified", "project"
             )
+            continue
         out.setdefault(level, {})[sid] = CosmoFile(
             sid, level, paths[0], conformer_set_sha256(paths), "unverified", "project", None,
             None, paths,
