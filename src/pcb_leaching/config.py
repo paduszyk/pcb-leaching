@@ -48,6 +48,8 @@ LEVEL_ALIASES: dict[str, str] = {
     "kr": "BP_TZVP_KR",
     "BP_TZVP_KR10": "BP_TZVP_KR10",
     "kr10": "BP_TZVP_KR10",
+    "BP_TZVP_KR0": "BP_TZVP_KR0",
+    "kr0": "BP_TZVP_KR0",
 }
 CANDIDATE_CTD = {
     "BP_SVP_AM1": "BP_SVP_AM1_26.ctd",
@@ -55,9 +57,10 @@ CANDIDATE_CTD = {
     "BP_TZVPD_FINE": "BP_TZVPD_FINE_26.ctd",
     "BP_TZVP_KR": "BP_TZVP_26.ctd",
     "BP_TZVP_KR10": "BP_TZVP_26.ctd",
+    "BP_TZVP_KR0": "BP_TZVP_26.ctd",
 }
 # Levels whose files may only be used by qualification (diagnostic) COSMOtherm runs.
-SENSITIVITY_LEVELS = frozenset({"BP_TZVP_KR", "BP_TZVP_KR10"})
+SENSITIVITY_LEVELS = frozenset({"BP_TZVP_KR", "BP_TZVP_KR10", "BP_TZVP_KR0"})
 
 
 def canonical_level(name: str) -> str:

@@ -150,7 +150,11 @@ def plan_jobs(
                 if source is None:
                     plan.blocked_species[(sid, level)] = why
                     continue
-            if first.radius_set and sp.metal:
+            if (
+                first.radius_set
+                and sp.metal
+                and load_metal_radii().data.sets[first.radius_set].override
+            ):
                 why = load_metal_radii().unconfirmed_reason(sp.metal, sp.oxidation_state or 0)
                 if why:
                     plan.blocked_species[(sid, level)] = why

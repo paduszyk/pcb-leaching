@@ -14,10 +14,13 @@
 # vendor value. Files made with them belong to a sensitivity protocol and are never production
 # files (spec 5.5 exception recorded in the plan).
 #
-# The CR values were read from an OCR copy of Shannon (1976) Table 1 and must be checked
-# against a clean copy (`checked_against_clean_copy`) before the first native run.
+# The CR values were first read from an OCR copy of Shannon (1976) Table 1. On 2026-12-05 every
+# value used here was checked against the page images of the published table (pp. 752-753;
+# 400 dpi render of the user's PDF): Ag+ VI 1.29, Al3+ VI .675, Au+ VI 1.51 (A), Au3+ VI .99 (A),
+# Fe3+ VI HS .785, Sn4+ VI .830; Cu2+, Fe2+, Ni2+ and Pb2+ are also confirmed by Kalvoda Table S2.
+# The table has no Sn2+ entry (text p. 758).
 schema: 1
-checked_against_clean_copy: false
+checked_against_clean_copy: true
 
 sources:
   shannon1976: "R. D. Shannon, Acta Cryst. A32 (1976) 751-767, Table 1. doi:10.1107/S0567739476001551"
@@ -32,6 +35,12 @@ sets:
   kalvoda:
     scale: 1.0
     description: Shannon CN 6 crystal radius scaled to Zn2+ = 2.00 A (Kalvoda et al. 2024).
+  vendor:
+    scale: 1.0
+    override: false
+    description: >-
+      Control: no metal radius is changed (vendor radii.cosmo values). A single point on the same
+      geometry as the other sets separates SCF-path effects from radius effects.
   kalvoda_m10:
     scale: 0.9
     description: >-

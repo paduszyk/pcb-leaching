@@ -134,3 +134,13 @@ Production (vendor radii) vs kalvoda vs kalvoda_m10, reported media, 353.15 K (S
    DES shifts Pb(II) toward its chloro complexes more than Cu(II), Fe(II) or Ni(II) (by 4-15
    kJ/mol), and more than Sn(II) for PbCl4 2- vs PbCl2. Among Cu(II), Fe(II) and Ni(II) no
    difference is robust: values stay below RT or change sign with the radius.
+
+## Shannon check and control level (2026-12-05)
+
+- Every Shannon crystal radius in `metal_radii.yaml` was checked against page images of the
+  published Table 1 (pp. 752-753): Ag+ VI 1.29, Al3+ VI .675, Au+ VI 1.51 and Au3+ VI .99
+  (both from Ahrens, flag A), Fe3+ VI HS .785, Sn4+ VI .830. All agree; the table has no Sn2+
+  entry. `checked_against_clean_copy` is now true, so every metal can run.
+- New control level `BP_TZVP_KR0` (radius set `vendor`): the same single point with the vendor
+  radii. Its difference from production is the SCF-path effect alone (as for `fe2_2_cl_4_wat`);
+  subtracting it from KR/KR10 leaves the radius effect. Run configuration `configs/radius-kr0.yaml`.

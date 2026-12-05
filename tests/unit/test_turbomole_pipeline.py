@@ -598,3 +598,20 @@ def test_metal_radius_sensitivity_protocol(project):
     assert e["cosmo_radii_a"]["Cu"] == 1.98
     # The production level is untouched.
     assert json.loads((lib / "BP_TZVP" / "manifest.json").read_text())["entries"] == base
+
+
+def test_vendor_radius_control_keeps_every_radius(project):
+    """BP_TZVP_KR0: the same single point with the vendor radii (SCF-path control)."""
+    setup_evidence(project)
+    invoke(project, "turbomole", "prepare", RUN, "--level", "BP_TZVP")
+    invoke(project, "turbomole", "run", RUN, "--level", "BP_TZVP", "--no-progress")
+    invoke(project, "turbomole", "collect", RUN, "--level", "BP_TZVP")
+    base = json.loads((project / "library/cosmo/BP_TZVP/manifest.json").read_text())["entries"]
+    (project / "configs" / "kr0.yaml").write_text(
+        yaml.safe_dump({"name": "kr0", "levels": ["BP_TZVP_KR0"], "species": {"ids": ["cu2_2_cl"]}})
+    )
+    invoke(project, "turbomole", "prepare", "kr0")
+    jid = f"cu2_2_cl__{base['cu2_2_cl']['candidate_id']}__BP_TZVP_KR0.kr_sp"
+    job = json.loads((project / "runs/kr0/turbomole/jobs" / jid / "input/job.json").read_text())
+    assert job["radii"] == base["cu2_2_cl"]["cosmo_radii_a"]
+    assert job["radius_set"]["set"] == "vendor" and job["mode"] == "single_point"

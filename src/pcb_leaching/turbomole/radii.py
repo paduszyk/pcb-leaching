@@ -35,6 +35,7 @@ class Scaling(_Strict):
 class RadiusSet(_Strict):
     scale: float
     description: str
+    override: bool = True  # False: control set, vendor radii kept
 
 
 class Ion(_Strict):

@@ -69,7 +69,11 @@ sets: {kalvoda: {scale: 1.0, description: x}}
 def test_sensitivity_protocols_in_registry():
     reg = load_registry()
     base = reg.protocol("BP_TZVP").stages["tzvp_cosmo"]
-    for level, rset in (("BP_TZVP_KR", "kalvoda"), ("BP_TZVP_KR10", "kalvoda_m10")):
+    for level, rset in (
+        ("BP_TZVP_KR", "kalvoda"),
+        ("BP_TZVP_KR10", "kalvoda_m10"),
+        ("BP_TZVP_KR0", "vendor"),
+    ):
         p = reg.protocol(level)
         assert p.status == "sensitivity" and p.opt_in and p.ctd == "BP_TZVP_26.ctd"
         (stage,) = reg.chain(level)
@@ -97,8 +101,8 @@ def test_unchecked_shannon_values_are_gated(monkeypatch):
     # Ions in Kalvoda Table S2 are independently confirmed; fixed radii need no check.
     assert m.unconfirmed_reason("Cu", 2) is None
     assert m.unconfirmed_reason("Sn", 2) is None
-    if not m.data.checked_against_clean_copy:
-        assert "clean copy" in m.unconfirmed_reason("Fe", 3)
+    unchecked = m.data.model_copy(update={"checked_against_clean_copy": False})
+    assert "clean copy" in type(m)(unchecked, m.sha256).unconfirmed_reason("Fe", 3)
     checked = m.data.model_copy(update={"checked_against_clean_copy": True})
     assert type(m)(checked, m.sha256).unconfirmed_reason("Fe", 3) is None
 

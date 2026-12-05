@@ -231,3 +231,19 @@ protocols:
       kr_sp:
         <<: *kr_sp
         radius_set: kalvoda_m10
+
+  BP_TZVP_KR0:
+    ctd: BP_TZVP_26.ctd
+    status: sensitivity
+    opt_in: true
+    description: >-
+      Control for BP_TZVP_KR/KR10: the same single point on the published BP_TZVP geometry with
+      the vendor radii unchanged. Differences from production are SCF-path effects only.
+    final_stage: kr_sp
+    sensitivity_notes:
+      - Vendor radii kept; reruns the final COSMO single point only.
+      - Results are diagnostic (radius-sensitivity control); never production.
+    stages:
+      kr_sp:
+        <<: *kr_sp
+        radius_set: vendor
