@@ -151,6 +151,7 @@ def _build_plan(app: AppContext, run: str, level, species, collection):
         blocked_structures=blocked,
         registry=registry,
         store=store,
+        library_dir=_library_dir(app),
     )
     return run_cfg, lib, registry, plan
 

@@ -69,6 +69,11 @@ class Stage(_Strict):
     jobex_arguments: tuple[str, ...] = ()
     cosmo_out: str | None = None
     require_fine_cavity: bool = False
+    # Sensitivity protocols (metal-radius extension): the geometry is the published final
+    # coordinate file of another level's library entry, and metal COSMO radii come from a set
+    # in definitions/metal_radii.yaml (one radius per metal and oxidation state).
+    geometry_from_level: str | None = None
+    radius_set: str | None = None
     deviations: tuple[str, ...] = ()
 
     @model_validator(mode="after")
@@ -83,17 +88,25 @@ class Stage(_Strict):
                 raise ValueError(f"stage lacks {missing}")
             if self.geometry == "optimize" and not self.jobex_arguments:
                 raise ValueError("optimization stage needs jobex_arguments")
+            if self.geometry_from_level and self.geometry != "single_point":
+                raise ValueError("geometry_from_level needs a single_point stage")
+            if self.geometry_from_level and self.requires:
+                raise ValueError("geometry_from_level and requires are exclusive")
         return self
 
 
 class Protocol(_Strict):
     ctd: str
-    status: Literal["native_evidence", "blocked"]
+    # sensitivity: a documented deviation from the vendor protocol (spec 5.5 exception, user
+    # decision 2026-12-05). Its files go to their own library level, are never qualified for
+    # production and may be used only by qualification (diagnostic) COSMOtherm runs.
+    status: Literal["native_evidence", "blocked", "sensitivity"]
     opt_in: bool
     description: str
     final_stage: str
     stages: dict[str, Stage]
     blocked_reasons: tuple[str, ...] = ()
+    sensitivity_notes: tuple[str, ...] = ()
 
     @model_validator(mode="after")
     def _final(self) -> Protocol:
@@ -101,6 +114,11 @@ class Protocol(_Strict):
             raise ValueError(f"final_stage {self.final_stage!r} not among stages")
         if self.status == "blocked" and not self.blocked_reasons:
             raise ValueError("a blocked protocol must give reasons")
+        if self.status == "sensitivity":
+            if not self.opt_in or not self.sensitivity_notes:
+                raise ValueError("a sensitivity protocol must be opt-in and give notes")
+            if not any(st.radius_set for st in self.stages.values()):
+                raise ValueError("a sensitivity protocol must name a radius_set")
         return self
 
 
@@ -177,4 +195,16 @@ def load_registry() -> LoadedRegistry:
                 src = st.evidence.split("#", 1)[0]
                 if src not in reg.evidence_sources:
                     raise DefinitionError(f"{pid}.{sid}: unknown evidence source {src!r}")
+            if st.geometry_from_level:
+                base = reg.protocols.get(st.geometry_from_level)
+                if base is None or base.status != "native_evidence":
+                    raise DefinitionError(
+                        f"{pid}.{sid}: geometry_from_level {st.geometry_from_level!r} is not a "
+                        "native_evidence protocol"
+                    )
+            if st.radius_set:
+                from pcb_leaching.turbomole.radii import load_metal_radii
+
+                if st.radius_set not in load_metal_radii().data.sets:
+                    raise DefinitionError(f"{pid}.{sid}: unknown radius_set {st.radius_set!r}")
     return LoadedRegistry(reg, sha256_bytes(raw))

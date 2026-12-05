@@ -29,7 +29,7 @@ from pathlib import Path
 
 from pcb_leaching.compositions.resolver import CompositionResolver
 from pcb_leaching.compositions.variants import Medium, matched_variants, water_reference
-from pcb_leaching.config import RunConfig
+from pcb_leaching.config import SENSITIVITY_LEVELS, RunConfig
 from pcb_leaching.cosmotherm.inputs import (
     CompoundLine,
     InputDeck,
@@ -402,6 +402,12 @@ def plan_native(
         ctd_problem = None
         if level in BLOCKED_LEVELS:
             ctd_problem = BLOCKED_LEVELS[level]
+        elif level in SENSITIVITY_LEVELS and purpose != "qualification":
+            # Metal-radius sensitivity files are never production files (spec 5.5 exception,
+            # user decision 2026-12-05); they run only in diagnostic qualification runs.
+            ctd_problem = (
+                f"{level} is a sensitivity level: allowed only with purpose: qualification"
+            )
         elif level not in software.ctd_sha256:
             ctd_problem = f"parameter file {software.ctd.get(level)} not found"
         excluded: dict[str, str] = {}

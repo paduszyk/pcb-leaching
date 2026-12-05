@@ -1,0 +1,63 @@
+# Literature COSMO cavity radii for metal ions (metal-radius extension, approved by the user
+# 2026-12-05; plan: claude/metal-radius-extension-plan.md in the project).
+#
+# Scheme: the radius of a metal ion is its Shannon (1976) crystal radius (CR, column "CR" of
+# Table 1: effective ionic radius + 0.14 A) for six-coordination, multiplied by 2.00/0.88 so
+# that Zn2+ (CR 0.88 A) gets 2.00 A. This reproduces every value in Table S2 of Kalvoda et al.
+# (2024) to 0.005 A (there, Ca2+ uses its seven-coordinate CR); the paper itself states only
+# "Shannon radii scaled to Zn2+ = 2.00 A", so the rule is a reconstruction checked by the tests.
+# One radius per metal and oxidation state, used for every species of that ion (user decision).
+#
+# Radii are derived in code (pcb_leaching.turbomole.radii): CR x 2.00/0.88 x scale, rounded
+# half-up to 0.01 A. An ion without a Shannon radius uses `fixed_radius_a` x scale, rounded
+# half-up to 0.001 A. These radii replace only the metal radius; every other element keeps the
+# vendor value. Files made with them belong to a sensitivity protocol and are never production
+# files (spec 5.5 exception recorded in the plan).
+#
+# The CR values were read from an OCR copy of Shannon (1976) Table 1 and must be checked
+# against a clean copy (`checked_against_clean_copy`) before the first native run.
+schema: 1
+checked_against_clean_copy: false
+
+sources:
+  shannon1976: "R. D. Shannon, Acta Cryst. A32 (1976) 751-767, Table 1. doi:10.1107/S0567739476001551"
+  kalvoda2024: "T. Kalvoda et al., J. Chem. Phys. 160 (2024) 084308, SI Table S2. doi:10.1063/5.0192024"
+
+scaling:
+  reference_ion: Zn2+
+  reference_cr_a: 0.88
+  reference_radius_a: 2.00
+
+sets:
+  kalvoda:
+    scale: 1.0
+    description: Shannon CN 6 crystal radius scaled to Zn2+ = 2.00 A (Kalvoda et al. 2024).
+  kalvoda_m10:
+    scale: 0.9
+    description: >-
+      The kalvoda radii reduced by 10 %: Shannon radii come mainly from oxides and fluorides,
+      and bonds to chloride are shorter (Shannon 1976, covalence), so kalvoda is likely an
+      upper bound for chloro complexes.
+
+# element, oxidation state -> Shannon CR at CN 6 (A). `kalvoda_table_s2_a` is given where
+# Kalvoda et al. list the ion and is checked by a unit test.
+ions:
+  - {element: Ag, oxidation_state: 1, shannon_cr_a: 1.29, shannon_cn: 6, note: "real species are 2-4 coordinate; CN 6 by the one-radius rule"}
+  - {element: Al, oxidation_state: 3, shannon_cr_a: 0.675, shannon_cn: 6}
+  - {element: Au, oxidation_state: 1, shannon_cr_a: 1.51, shannon_cn: 6, note: "Shannon value taken from Ahrens (1952), not derived from structures"}
+  - {element: Au, oxidation_state: 3, shannon_cr_a: 0.99, shannon_cn: 6, note: "Shannon value taken from Ahrens (1952), not derived from structures"}
+  - {element: Cu, oxidation_state: 2, shannon_cr_a: 0.87, shannon_cn: 6, kalvoda_table_s2_a: 1.98}
+  - {element: Fe, oxidation_state: 2, shannon_cr_a: 0.92, shannon_cn: 6, spin: high, kalvoda_table_s2_a: 2.09}
+  - {element: Fe, oxidation_state: 3, shannon_cr_a: 0.785, shannon_cn: 6, spin: high}
+  - {element: Ni, oxidation_state: 2, shannon_cr_a: 0.83, shannon_cn: 6, kalvoda_table_s2_a: 1.89}
+  - {element: Pb, oxidation_state: 2, shannon_cr_a: 1.33, shannon_cn: 6, kalvoda_table_s2_a: 3.02}
+  - {element: Sn, oxidation_state: 4, shannon_cr_a: 0.83, shannon_cn: 6}
+  - {element: Sn, oxidation_state: 2, fixed_radius_a: 2.223, note: "Shannon defines no Sn2+ radius (irregular coordination); the TURBOMOLE placeholder is kept and only scaled"}
+
+# Ions of Kalvoda Table S2 outside the project inventory, kept to test the reconstruction.
+reconstruction_check:
+  - {ion: Ca2+, shannon_cr_a: 1.20, shannon_cn: 7, kalvoda_table_s2_a: 2.73}
+  - {ion: Cd2+, shannon_cr_a: 1.09, shannon_cn: 6, kalvoda_table_s2_a: 2.48}
+  - {ion: Hg2+, shannon_cr_a: 1.16, shannon_cn: 6, kalvoda_table_s2_a: 2.64}
+  - {ion: Mg2+, shannon_cr_a: 0.86, shannon_cn: 6, kalvoda_table_s2_a: 1.95}
+  - {ion: Zn2+, shannon_cr_a: 0.88, shannon_cn: 6, kalvoda_table_s2_a: 2.00}

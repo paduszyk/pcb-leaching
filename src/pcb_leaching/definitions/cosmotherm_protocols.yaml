@@ -189,6 +189,10 @@ cosmobase:
     BP_SVP_AM1: BP-SVP-AM1
     BP_TZVP: BP-TZVP-COSMO
     BP_TZVPD_FINE: BP-TZVPD-FINE
+    # Metal-radius sensitivity levels: same parameter file and quantum protocol as BP_TZVP for
+    # every non-metal element, so the BP_TZVP COSMObase benchmarks (wat, cl) apply unchanged.
+    BP_TZVP_KR: BP-TZVP-COSMO
+    BP_TZVP_KR10: BP-TZVP-COSMO
   references:
     wat: h2o_c0
     cl: cl_anion_c0

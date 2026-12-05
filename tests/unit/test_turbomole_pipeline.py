@@ -536,3 +536,65 @@ def test_collect_refreshes_provenance_for_identical_bytes(project):
     assert sel["status"] == "published"  # same bytes, new source attempt
     man = json.loads((project / "library" / "cosmo" / "BP_TZVP" / "manifest.json").read_text())
     assert man["entries"]["cu2"]["source"]["attempt_dir"].endswith("attempts/0002")
+
+
+def test_metal_radius_sensitivity_protocol(project):
+    """BP_TZVP_KR: single point on the published BP_TZVP geometry with literature metal radii."""
+    setup_evidence(project)
+    invoke(project, "turbomole", "prepare", RUN, "--level", "BP_TZVP")
+    invoke(project, "turbomole", "run", RUN, "--level", "BP_TZVP", "--no-progress")
+    invoke(project, "turbomole", "collect", RUN, "--level", "BP_TZVP")
+    lib = project / "library" / "cosmo"
+    base = json.loads((lib / "BP_TZVP" / "manifest.json").read_text())["entries"]
+
+    kr = "kr-test"
+    (project / "configs" / f"{kr}.yaml").write_text(
+        yaml.safe_dump(
+            {
+                "name": kr,
+                "levels": ["BP_TZVP_KR"],
+                "species": {"ids": ["cu2", "ag1", "cu2_2_cl", "wat", "sn4"]},
+            }
+        )
+    )
+    res = invoke(project, "turbomole", "plan", kr, "--json")
+    plan = json.loads(res.stdout)
+    detail = {j["job_id"]: j for j in plan["jobs_detail"]}
+    # Only the candidate selected at BP_TZVP is planned, as one single point without a
+    # dependency; a species without a published BP_TZVP entry is not planned.
+    cid = base["cu2_2_cl"]["candidate_id"]
+    kr_ids = [j for j in detail if j.startswith("cu2_2_cl__")]
+    assert kr_ids == [f"cu2_2_cl__{cid}__BP_TZVP_KR.kr_sp"]
+    assert detail[kr_ids[0]]["depends_on"] == []
+    assert not any(j.startswith("sn4__") and detail[j]["status"] == "ready" for j in detail)
+
+    invoke(project, "turbomole", "prepare", kr)
+    jobs = project / "runs" / kr / "turbomole" / "jobs"
+    ctrl = (jobs / kr_ids[0] / "input" / "control").read_text()
+    assert "radius=1.98" in ctrl  # Cu(II), kalvoda set
+    assert "radius=2.223" not in ctrl
+    # The coordinates are the published final BP_TZVP coordinates.
+    from pcb_leaching.turbomole.native import parse_coord
+
+    got = parse_coord((jobs / kr_ids[0] / "input" / "coord").read_text())
+    ref = parse_coord((lib / "BP_TZVP" / base["cu2_2_cl"]["coord_file"]).read_text())
+    assert [(a.element, round(a.x, 8), round(a.y, 8), round(a.z, 8)) for a in got] == [
+        (a.element, round(a.x, 8), round(a.y, 8), round(a.z, 8)) for a in ref
+    ]
+    job = json.loads((jobs / kr_ids[0] / "input" / "job.json").read_text())
+    assert job["mode"] == "single_point" and job["radius_set"]["set"] == "kalvoda"
+    assert job["geometry_source"]["coord_sha256"] == base["cu2_2_cl"]["final_coord_sha256"]
+    # A species without a metal keeps every vendor radius.
+    wat_id = next(j for j in detail if j.startswith("wat__"))
+    wat_ctrl = (jobs / wat_id / "input" / "control").read_text()
+    assert "radius=1.98" not in wat_ctrl and job["radius_quality"]["Cu"] == "literature (kalvoda)"
+
+    invoke(project, "turbomole", "run", kr, "--no-progress")
+    invoke(project, "turbomole", "collect", kr)
+    man = json.loads((lib / "BP_TZVP_KR" / "manifest.json").read_text())
+    e = man["entries"]["cu2_2_cl"]
+    assert e["protocol"]["status"] == "sensitivity" and e["readiness"] == "unverified"
+    assert "never production" in e["readiness_note"]
+    assert e["cosmo_radii_a"]["Cu"] == 1.98
+    # The production level is untouched.
+    assert json.loads((lib / "BP_TZVP" / "manifest.json").read_text())["entries"] == base
