@@ -24,10 +24,10 @@ def test_reconstruction_reproduces_kalvoda_table_s2():
         ("kalvoda", "Cu", 2, 1.98),
         ("kalvoda", "Fe", 3, 1.78),
         ("kalvoda", "Au", 1, 3.43),
-        ("kalvoda", "Sn", 2, 2.223),  # no Shannon radius: placeholder kept
+        ("kalvoda", "Sn", 2, 2.55),  # no Shannon radius: vendor value kept
         ("kalvoda_m10", "Cu", 2, 1.78),
         ("kalvoda_m10", "Pb", 2, 2.72),
-        ("kalvoda_m10", "Sn", 2, 2.001),
+        ("kalvoda_m10", "Sn", 2, 2.295),
     ],
 )
 def test_radius_lookup(set_name, element, ox, radius):
@@ -101,3 +101,16 @@ def test_unchecked_shannon_values_are_gated(monkeypatch):
         assert "clean copy" in m.unconfirmed_reason("Fe", 3)
     checked = m.data.model_copy(update={"checked_against_clean_copy": True})
     assert type(m)(checked, m.sha256).unconfirmed_reason("Fe", 3) is None
+
+
+def test_metal_exposure_of_a_bare_ion():
+    from pathlib import Path
+
+    from pcb_leaching.library.exposure import exposure_of
+
+    f = Path(__file__).parents[1] / "fixtures/turbomole/tmolex_2026/svp/ag1/job_0001/job_0001.cosmo"
+    total, m_area, q_pct, n, radius = exposure_of(f.read_text(), "Ag")
+    assert total > 0 and m_area == pytest.approx(total) and q_pct == pytest.approx(100.0)
+    assert n > 0 and radius is not None
+    total, m_area, q_pct, n, _ = exposure_of(f.read_text(), "Cu")  # metal not present
+    assert m_area == 0 and n == 0 and q_pct == 0

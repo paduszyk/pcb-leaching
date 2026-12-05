@@ -223,6 +223,51 @@ def library_build(app: AppContext, species_ids, collections, as_json) -> None:
 # --- library readiness -----------------------------------------------------------------------
 
 
+@library.command("metal-exposure")
+@click.option("--level", "levels", multiple=True, help="Level(s); default: every published level.")
+@click.option(
+    "--output",
+    type=click.Path(path_type=Path),
+    default=None,
+    help="CSV path (default <library>/analysis/metal_exposure.csv).",
+)
+@click.option("--json", "as_json", is_flag=True)
+@click.pass_obj
+@_run_safely
+def library_metal_exposure(app: AppContext, levels, output, as_json) -> None:
+    """Share of each published metal species' COSMO surface that belongs to the metal.
+
+    Covered metals (share below 0.5 %) cannot be affected by the metal COSMO radius; exposed
+    ones can (metal-radius extension, step R3). Read only.
+    """
+    from pcb_leaching.library.exposure import metal_exposure, write_csv
+    from pcb_leaching.turbomole.pipeline import library_readiness
+
+    lib = load_library()
+    ready = library_readiness(_library_dir(app))
+    wanted = [canonical_level(x) for x in levels] or sorted(ready)
+    rows = metal_exposure(_library_dir(app), lib, wanted)
+    out = output or _library_dir(app) / "analysis" / "metal_exposure.csv"
+    write_csv(rows, out)
+    if as_json:
+        _emit_json([{**r.__dict__} for r in rows])
+        return
+    for lv in wanted:
+        sel = [r for r in rows if r.level == lv]
+        if not sel:
+            continue
+        cov = sum(1 for r in sel if r.class_ == "covered")
+        click.echo(f"{lv}: {len(sel)} metal species, {cov} covered, {len(sel) - cov} exposed")
+        for r in sorted(sel, key=lambda r: -r.metal_area_percent):
+            if r.class_ == "exposed":
+                click.echo(
+                    f"  {r.species_id:20s} q={r.charge:+d}  "
+                    f"metal area {r.metal_area_percent:6.2f} %  "
+                    f"|q| {r.metal_abs_charge_percent:6.2f} %  r={r.metal_radius_a}"
+                )
+    click.echo(f"written: {out}")
+
+
 @library.command("readiness")
 @click.option("--level", "levels", multiple=True)
 @click.option("--json", "as_json", is_flag=True)

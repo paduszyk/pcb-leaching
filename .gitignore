@@ -43,3 +43,6 @@ library/turbomole/
 Thumbs.db
 .idea/
 .vscode/
+
+# Metal-exposure tables (pcb-leaching library metal-exposure): derived from library/cosmo.
+library/analysis/

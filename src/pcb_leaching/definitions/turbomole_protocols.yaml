@@ -189,7 +189,7 @@ protocols:
       the kalvoda metal radii (Shannon CN 6 crystal radius x 2.00/0.88).
     final_stage: kr_sp
     sensitivity_notes:
-      - Metal COSMO radii differ from the vendor/TmoleX value (2.223 A); not a vendor protocol.
+      - Metal COSMO radii differ from the vendor radii.cosmo values; not a vendor protocol.
       - Geometry reused from BP_TZVP without re-optimization with the new radius.
       - Results are diagnostic (radius-sensitivity study); never production.
     stages:
@@ -224,7 +224,7 @@ protocols:
     description: As BP_TZVP_KR with the kalvoda radii reduced by 10 % (kalvoda_m10).
     final_stage: kr_sp
     sensitivity_notes:
-      - Metal COSMO radii differ from the vendor/TmoleX value (2.223 A); not a vendor protocol.
+      - Metal COSMO radii differ from the vendor radii.cosmo values; not a vendor protocol.
       - Geometry reused from BP_TZVP without re-optimization with the new radius.
       - Results are diagnostic (radius-sensitivity study); never production.
     stages:

@@ -52,7 +52,7 @@ ions:
   - {element: Ni, oxidation_state: 2, shannon_cr_a: 0.83, shannon_cn: 6, kalvoda_table_s2_a: 1.89}
   - {element: Pb, oxidation_state: 2, shannon_cr_a: 1.33, shannon_cn: 6, kalvoda_table_s2_a: 3.02}
   - {element: Sn, oxidation_state: 4, shannon_cr_a: 0.83, shannon_cn: 6}
-  - {element: Sn, oxidation_state: 2, fixed_radius_a: 2.223, note: "Shannon defines no Sn2+ radius (irregular coordination); the TURBOMOLE placeholder is kept and only scaled"}
+  - {element: Sn, oxidation_state: 2, fixed_radius_a: 2.55, note: "Shannon defines no Sn2+ radius (irregular coordination); the vendor radii.cosmo value used at BP_TZVP (2.55 A) is kept and only scaled"}
 
 # Ions of Kalvoda Table S2 outside the project inventory, kept to test the reconstruction.
 reconstruction_check:

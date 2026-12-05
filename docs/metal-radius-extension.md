@@ -6,8 +6,10 @@ project. This file describes what is implemented in the repository.
 
 ## Why
 
-At BP_TZVP every metal uses TURBOMOLE's 2.223 A placeholder COSMO radius, so bare Cu2+, Fe2+
-and Ni2+ give identical results and no comparison between metals is defensible. The extension
+At BP_TZVP the metals use the vendor radii.cosmo values: 2.223 A for Cu, Fe, Ni, Ag and Au
+(flagged "some guess"), 2.55 A for Sn ("some guess"), 2.36 A for Pb and 2.153 A for Al
+("reasonable guess"). Bare Cu2+, Fe2+ and Ni2+ therefore give identical results, and no
+comparison between metals is defensible. The extension
 recomputes the final COSMO surface with literature metal radii and keeps a conclusion only if it
 survives a change of radius.
 
@@ -16,7 +18,7 @@ survives a change of radius.
 - `definitions/metal_radii.yaml`: Shannon (1976) six-coordinate crystal radius x 2.00/0.88, the
   rule that reproduces Kalvoda et al. (2024) SI Table S2 exactly (tested for all nine ions).
   One radius per metal and oxidation state. Sets `kalvoda` (scale 1.0) and `kalvoda_m10`
-  (scale 0.9). Sn2+ has no Shannon radius and keeps 2.223 A (scaled in `kalvoda_m10`).
+  (scale 0.9). Sn2+ has no Shannon radius and keeps the vendor 2.55 A (scaled to 2.295 A in `kalvoda_m10`).
 - `turbomole/radii.py`: loading, derivation (half-up rounding), provenance, and a gate:
   Shannon values not confirmed by Kalvoda Table S2 are blocked until
   `checked_against_clean_copy: true` is set after checking a clean copy of Shannon Table 1.
@@ -75,3 +77,31 @@ reactions) and run configurations for R2/R4.
 
 Gate R1 passed: the radius is applied as intended and the only new message is the expected
 radius note. No warning-policy entry is needed, because sensitivity levels are diagnostic only.
+
+## R3 result: metal exposure at BP_TZVP (2026-12-05)
+
+`pcb-leaching library metal-exposure` (writes `library/analysis/metal_exposure.csv`).
+A metal counts as covered when its segments make up less than 0.5 % of the COSMO area.
+
+- 81 published metal species: **21 covered, 60 exposed.** Every covered species has an exposed
+  share of exactly 0 %, and every one is six-coordinate: all aqua and mixed chloride-water
+  octahedra of Al, Fe(II), Fe(III) and Ni, plus `cu2_6_wat`, `sn4_6_cl` and the three Sn(IV)
+  mixed complexes.
+- Exposed by metal: Ag 7/7, Au 12/12, Pb 8/8, Cu 8/9, Sn 11/15, Fe 8/16, Ni 3/7, Al 3/7.
+- Exposed shares range from 1.8 % (`al3_4_cl`) to 56 % (one-chloride species) and 100 % (bare
+  ions). Tetrahedral chloro anions are 2-9 %, linear and low-coordinate species 30-56 %,
+  hemidirected Pb(II) and Sn(II) 9-43 %.
+- At BP_TZVPD_FINE the FINE cavity leaves 1-2 % exposed even for six-coordinate species
+  (`cu2_6_wat` 2.10 %), so the covered/exposed split is specific to the BP_TZVP cavity.
+
+Consequences: the radius cannot change any result for the 21 covered species, which already
+differ between metals through geometry and ligand polarization alone. For the 60 exposed species
+the radius enters, and R2/R4 measure by how much.
+
+## R2 run configurations
+
+`configs/radius-kr.yaml` and `configs/radius-kr10.yaml`: the initial-screening species, media and
+modes at BP_TZVP_KR / BP_TZVP_KR10, `purpose: qualification`, conformer sets as in production.
+Until `checked_against_clean_copy` is set, species of Ag(I), Al(III), Au(I), Au(III), Fe(III) and
+Sn(IV) are blocked in the plan; the rest run. For Sn(II) the kalvoda radius equals the vendor
+value (2.55 A), so `radius-kr` reproduces production for Sn(II) and only `radius-kr10` changes it.
