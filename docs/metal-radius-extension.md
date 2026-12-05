@@ -105,3 +105,32 @@ modes at BP_TZVP_KR / BP_TZVP_KR10, `purpose: qualification`, conformer sets as 
 Until `checked_against_clean_copy` is set, species of Ag(I), Al(III), Au(I), Au(III), Fe(III) and
 Sn(IV) are blocked in the plan; the rest run. For Sn(II) the kalvoda radius equals the vendor
 value (2.55 A), so `radius-kr` reproduces production for Sn(II) and only `radius-kr10` changes it.
+
+## R2/R4 result (radius-kr, radius-kr10; 2026-12-05)
+
+- TURBOMOLE: 52/52 single points completed per set (non-metal constituents and the Cu(II),
+  Fe(II), Ni(II), Pb(II), Sn(II) species); Ag, Al, Au, Fe(III), Sn(IV) wait for the Shannon check.
+- COSMOtherm: every planned job completed except those also blocked in production (the S03 dry
+  counterpart is undefined). Benchmarks ran. Native messages fall in known classes only.
+- Non-metal constituents reproduce production transfer values within 0.08 kJ/mol.
+- **SCF-state artefact:** `fe2_2_cl_4_wat` (covered, identical geometry and cavity) converged in
+  both single points to a solution 8.27 kJ/mol above the production one, with the same <S^2>; its
+  transfer values move by 1.3-2.4 kJ/mol for that reason alone. Other covered species agree within
+  0.3 kJ/mol. For exposed species a radius effect and a state change cannot be told apart from
+  these runs; a single point with vendor radii on the same geometry would separate them.
+
+## R5, first pass (`tools/metal_radius_robustness.py`)
+
+Production (vendor radii) vs kalvoda vs kalvoda_m10, reported media, 353.15 K (S04 333.15 K):
+
+1. **Preferred medium per metal species**: identical in all three sets for 38 of 40 species
+   (all 12 anions, all 9 neutral forms, 17 of 19 cations). The two changes (`cu2_1_cl`, bare
+   `sn2`) are exposed cations whose S03 lead is below RT and switches to S02 only in
+   kalvoda_m10. Conclusion 4 (charge sets the preferred medium) holds.
+2. **Same-metal exchange order (S01/S02/S03)**: identical for 29 of 30 reactions; the exception
+   is `exchange_sn2_3_wat` in kalvoda_m10. Conclusions 1-2 hold for the metals tested.
+3. **Cross-metal exchange (DES minus water)**: 104 reaction-medium values, 37 robust (same sign
+   in all three sets and above RT in each). All robust ones involve Pb: relative to water, every
+   DES shifts Pb(II) toward its chloro complexes more than Cu(II), Fe(II) or Ni(II) (by 4-15
+   kJ/mol), and more than Sn(II) for PbCl4 2- vs PbCl2. Among Cu(II), Fe(II) and Ni(II) no
+   difference is robust: values stay below RT or change sign with the radius.
