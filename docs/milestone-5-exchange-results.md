@@ -24,6 +24,14 @@ Cl⁻ and water from the defined compositions.
 
 ## Findings
 
+> **Robustness** (items 2 and 3, `docs/milestone-5-s03-sensitivity.md`,
+> `docs/milestone-5-conformer-results.md`):
+> * S02 is the most favourable medium for chloro complexes in 48/48 chloride exchanges, under
+>   both S03 hypotheses and with conformer ensembles.
+> * S03 is the least favourable in 47/48 with ensembles (one tie).
+> * The numbers below are single-structure values. With ensembles, S02 exchanges shift by up
+>   to −5.5 kJ/mol and S03 exchanges by up to −44 kJ/mol, so S03 magnitudes are qualitative.
+
 ### 1. The solvents rank the same way for every chloride exchange (robust)
 
 Compare the 48 chloride exchanges in the three real media at 353.15 K, using ΔΔ_r,solv plus

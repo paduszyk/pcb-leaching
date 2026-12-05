@@ -85,6 +85,12 @@ Re-qualification then validated 10 more species. `al3` and the Au species remain
 
 ### 4.1 The charge of the species form sets the preferred solvent
 
+> **Revised in Milestone 5** (`docs/milestone-5-conformer-results.md`):
+> * "Anions: S01" is not resolved. The S01 − S02 margins are below RT and change sign with
+>   conformer ensembles, so read it as an S01/S02 tie.
+> * The S03 magnitudes depend strongly on the conformer treatment of hydrogen malonate (up to
+>   38 kJ/mol for highly charged cations).
+
 Comparison: the three real solvents at 353.15 K (`reported` media S01, S02, S03), species by
 species. Lower values are more favourable.
 
