@@ -1,0 +1,52 @@
+# Production metal radii, re-optimization pilot (plan approved by the user 2026-12-07).
+# Level BP_TZVP_MR: the BP_TZVP optimization with the kalvoda metal radii, started from the
+# published BP_TZVP final geometry. Eight exposed metal species with large radius changes plus
+# fe2_2_cl_4_wat (wrong SCF state in the KR single point), and the medium constituents needed
+# by COSMOtherm. Compared with radius-kr (same radii, BP_TZVP geometry): pass if transfer values
+# agree within 0.5 kJ/mol. Diagnostic: purpose qualification.
+purpose: qualification
+conformer_sets:
+  mal: library/conformers/BP_TZVP/mal
+  ch: library/conformers/BP_TZVP/ch
+  hmal: library/conformers/BP_TZVP/hmal
+  glyzw: library/conformers/BP_TZVP/glyzw
+name: radius-mr-pilot
+levels: [BP_TZVP_MR]
+solvents:
+  source: builtin
+  include_generated_variants: true
+  # S03 composition hypothesis selected by the user on 2026-12-04. It stays a hypothesis:
+  # S03 results are labelled provisional. It needs hydrogen malonate (`ids: [hmal]` below).
+  scenarios: {s03_mal_gly_naoh: neutralization_zwitterion}
+species:
+  ids: [hmal, pb2_4_cl, ag1_2_cl, au1_2_cl, cu2_1_cl, fe3_2_cl, al3_4_cl, sn4_4_cl, fe2_2_cl_4_wat]
+  collections:
+    # Medium constituents: without them every medium is blocked (spec 5.5.5).
+    - solvent_components
+modes:
+  affinity: true
+  idac: true
+  salt: true
+  transfer: true
+  activity: true
+  sigma_profile: true
+  sigma_potential: true
+  mixing: false
+  reaction: false
+  redox: false
+references:
+  - water
+composition_study:
+  dry: true
+  hydrated: true
+  hydrogen_peroxide: true
+# wt% basis confirmed 2026-12-04; the only provisional media are S03 (selected hypothesis).
+allow_provisional_compositions: true
+execution:
+  workers: 4
+  progress: true
+  resume: true
+reports:
+  csv: true
+  excel: true
+  figures: true

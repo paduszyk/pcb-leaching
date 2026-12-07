@@ -194,6 +194,9 @@ cosmobase:
     BP_TZVP_KR: BP-TZVP-COSMO
     BP_TZVP_KR10: BP-TZVP-COSMO
     BP_TZVP_KR0: BP-TZVP-COSMO
+    BP_TZVP_KRP10: BP-TZVP-COSMO
+    # Production metal radii: non-metal settings are the BP_TZVP ones.
+    BP_TZVP_MR: BP-TZVP-COSMO
   references:
     wat: h2o_c0
     cl: cl_anion_c0

@@ -11,8 +11,13 @@
 # Radii are derived in code (pcb_leaching.turbomole.radii): CR x 2.00/0.88 x scale, rounded
 # half-up to 0.01 A. An ion without a Shannon radius uses `fixed_radius_a` x scale, rounded
 # half-up to 0.001 A. These radii replace only the metal radius; every other element keeps the
-# vendor value. Files made with them belong to a sensitivity protocol and are never production
-# files (spec 5.5 exception recorded in the plan).
+# vendor value.
+#
+# Production use (user decision 2026-12-07, amendment to spec 5.5): the `kalvoda` set is the
+# production metal radius set (level BP_TZVP_MR), following Grabda et al. (2014): vendor radii
+# for every element with an optimised COSMO radius, literature radii for the metals, whose
+# vendor radii.cosmo values are marked as guesses. `vendor`, `kalvoda_m10` and `kalvoda_p10`
+# are the sensitivity bracket around production.
 #
 # The CR values were first read from an OCR copy of Shannon (1976) Table 1. On 2026-12-05 every
 # value used here was checked against the page images of the published table (pp. 752-753;
@@ -24,6 +29,7 @@ checked_against_clean_copy: true
 
 sources:
   shannon1976: "R. D. Shannon, Acta Cryst. A32 (1976) 751-767, Table 1. doi:10.1107/S0567739476001551"
+  grabda2014: "M. Grabda et al., Fluid Phase Equilib. 383 (2014) 134-143, section 2. doi:10.1016/j.fluid.2014.10.018"
   kalvoda2024: "T. Kalvoda et al., J. Chem. Phys. 160 (2024) 084308, SI Table S2. doi:10.1063/5.0192024"
 
 scaling:
@@ -47,6 +53,12 @@ sets:
       The kalvoda radii reduced by 10 %: Shannon radii come mainly from oxides and fluorides,
       and bonds to chloride are shorter (Shannon 1976, covalence), so kalvoda is likely an
       upper bound for chloro complexes.
+  kalvoda_p10:
+    scale: 1.1
+    description: >-
+      The kalvoda radii increased by 10 %: upper edge of a bracket symmetric around the
+      production set (user decision 2026-12-07). The vendor radii are not a consistent upper
+      edge (larger than kalvoda for Cu, Ni, Fe, Al and Sn(IV), smaller for Pb, Ag and Au).
 
 # element, oxidation state -> Shannon CR at CN 6 (A). `kalvoda_table_s2_a` is given where
 # Kalvoda et al. list the ion and is checked by a unit test.

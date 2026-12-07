@@ -265,7 +265,11 @@ def plan_jobs(
 
 @dataclass(frozen=True)
 class GeometrySource:
-    """Final coordinates of a published library entry, reused by a sensitivity protocol."""
+    """Final coordinates of a published library entry, reused by another protocol.
+
+    A sensitivity protocol runs a single point on them; the amended production protocol
+    (BP_TZVP_MR) starts its optimization from them.
+    """
 
     level: str
     candidate_id: str
@@ -1032,6 +1036,9 @@ def _publish(
             "sensitivity protocol (literature metal radii): diagnostic use only, never "
             "production (spec 5.5 exception, user decision 2026-12-05)"
             if proto.status == "sensitivity"
+            else "native COSMOtherm qualification pending (spec 5.5.4); amended protocol with "
+            "literature metal radii (spec 5.5 amendment, user decision 2026-12-07)"
+            if proto.status == "amended"
             else "native COSMOtherm qualification pending (spec 5.5.4, Milestone 2)"
         ),
         "published": now(),

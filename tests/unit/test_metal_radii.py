@@ -73,6 +73,7 @@ def test_sensitivity_protocols_in_registry():
         ("BP_TZVP_KR", "kalvoda"),
         ("BP_TZVP_KR10", "kalvoda_m10"),
         ("BP_TZVP_KR0", "vendor"),
+        ("BP_TZVP_KRP10", "kalvoda_p10"),
     ):
         p = reg.protocol(level)
         assert p.status == "sensitivity" and p.opt_in and p.ctd == "BP_TZVP_26.ctd"
@@ -118,3 +119,36 @@ def test_metal_exposure_of_a_bare_ion():
     assert n > 0 and radius is not None
     total, m_area, q_pct, n, _ = exposure_of(f.read_text(), "Cu")  # metal not present
     assert m_area == 0 and n == 0 and q_pct == 0
+
+
+def test_p10_set_is_symmetric_to_m10():
+    m = load_metal_radii()
+    assert m.data.sets["kalvoda_p10"].scale == 1.1
+    assert m.radius("kalvoda_p10", "Cu", 2) == 2.18  # 0.87 x 2.00/0.88 x 1.1
+    assert m.radius("kalvoda_p10", "Sn", 2) == 2.805  # fixed 2.55 x 1.1
+
+
+def test_production_metal_radius_protocol_in_registry():
+    """BP_TZVP_MR: BP_TZVP optimization with the kalvoda metal radii (amended protocol)."""
+    reg = load_registry()
+    base = reg.protocol("BP_TZVP").stages["tzvp_cosmo"]
+    p = reg.protocol("BP_TZVP_MR")
+    assert p.status == "amended" and p.amendment_notes and p.ctd == "BP_TZVP_26.ctd"
+    (stage,) = reg.chain("BP_TZVP_MR")
+    st = stage.spec
+    assert st.radius_set == "kalvoda" and st.geometry_from_level == "BP_TZVP"
+    assert st.geometry == "optimize"
+    for key in (
+        "basis",
+        "jbas",
+        "ecp",
+        "cosmo_variant",
+        "use_contcav",
+        "isorad",
+        "weight_derivatives",
+        "ricore",
+        "scfiterlimit",
+        "cosmo_out",
+        "jobex_arguments",
+    ):
+        assert getattr(st, key) == getattr(base, key), key

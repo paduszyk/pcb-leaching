@@ -15,7 +15,7 @@ from pathlib import Path
 from typing import Literal
 
 from pcb_leaching import __version__
-from pcb_leaching.config import CANDIDATE_CTD, SENSITIVITY_LEVELS, ResolvedValue
+from pcb_leaching.config import CANDIDATE_CTD, SHARED_CTD_LEVELS, ResolvedValue
 from pcb_leaching.platform import PlatformInfo, inspect_binary, native_compatibility_hint
 from pcb_leaching.provenance import sha256_file
 
@@ -251,7 +251,7 @@ def _check_cosmotherm(
         all_ctd = sorted(p.name for p in ctdir.glob("*.ctd"))
         rep.add(g, "parameter_directory", "ok", f"{ctdir} ({len(all_ctd)} .ctd files)")
         for level, name in CANDIDATE_CTD.items():
-            if level in SENSITIVITY_LEVELS:
+            if level in SHARED_CTD_LEVELS:
                 continue  # shares the BP_TZVP parameter file; reported once
             path = ctdir / name
             if path.is_file():

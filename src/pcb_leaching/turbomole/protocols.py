@@ -88,8 +88,6 @@ class Stage(_Strict):
                 raise ValueError(f"stage lacks {missing}")
             if self.geometry == "optimize" and not self.jobex_arguments:
                 raise ValueError("optimization stage needs jobex_arguments")
-            if self.geometry_from_level and self.geometry != "single_point":
-                raise ValueError("geometry_from_level needs a single_point stage")
             if self.geometry_from_level and self.requires:
                 raise ValueError("geometry_from_level and requires are exclusive")
         return self
@@ -100,13 +98,16 @@ class Protocol(_Strict):
     # sensitivity: a documented deviation from the vendor protocol (spec 5.5 exception, user
     # decision 2026-12-05). Its files go to their own library level, are never qualified for
     # production and may be used only by qualification (diagnostic) COSMOtherm runs.
-    status: Literal["native_evidence", "blocked", "sensitivity"]
+    # amended: a production protocol that deviates from the vendor protocol by a documented,
+    # user-approved amendment to spec 5.5 (production metal radii, user decision 2026-12-07).
+    status: Literal["native_evidence", "blocked", "sensitivity", "amended"]
     opt_in: bool
     description: str
     final_stage: str
     stages: dict[str, Stage]
     blocked_reasons: tuple[str, ...] = ()
     sensitivity_notes: tuple[str, ...] = ()
+    amendment_notes: tuple[str, ...] = ()
 
     @model_validator(mode="after")
     def _final(self) -> Protocol:
@@ -119,6 +120,11 @@ class Protocol(_Strict):
                 raise ValueError("a sensitivity protocol must be opt-in and give notes")
             if not any(st.radius_set for st in self.stages.values()):
                 raise ValueError("a sensitivity protocol must name a radius_set")
+        if self.status == "amended":
+            if not self.amendment_notes:
+                raise ValueError("an amended protocol must give amendment notes")
+            if not any(st.radius_set for st in self.stages.values()):
+                raise ValueError("an amended protocol must name a radius_set")
         return self
 
 

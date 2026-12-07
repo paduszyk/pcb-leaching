@@ -615,3 +615,31 @@ def test_vendor_radius_control_keeps_every_radius(project):
     job = json.loads((project / "runs/kr0/turbomole/jobs" / jid / "input/job.json").read_text())
     assert job["radii"] == base["cu2_2_cl"]["cosmo_radii_a"]
     assert job["radius_set"]["set"] == "vendor" and job["mode"] == "single_point"
+
+
+def test_production_metal_radius_protocol(project):
+    """BP_TZVP_MR: re-optimization with the kalvoda radii from the published BP_TZVP geometry."""
+    setup_evidence(project)
+    invoke(project, "turbomole", "prepare", RUN, "--level", "BP_TZVP")
+    invoke(project, "turbomole", "run", RUN, "--level", "BP_TZVP", "--no-progress")
+    invoke(project, "turbomole", "collect", RUN, "--level", "BP_TZVP")
+    lib = project / "library" / "cosmo"
+    base = json.loads((lib / "BP_TZVP" / "manifest.json").read_text())["entries"]
+    (project / "configs" / "mr.yaml").write_text(
+        yaml.safe_dump({"name": "mr", "levels": ["BP_TZVP_MR"], "species": {"ids": ["cu2_2_cl"]}})
+    )
+    invoke(project, "turbomole", "prepare", "mr")
+    jid = f"cu2_2_cl__{base['cu2_2_cl']['candidate_id']}__BP_TZVP_MR.mr_cosmo"
+    jdir = project / "runs/mr/turbomole/jobs" / jid / "input"
+    job = json.loads((jdir / "job.json").read_text())
+    assert job["mode"] == "optimize" and job["radius_set"]["set"] == "kalvoda"
+    assert job["geometry_source"]["coord_sha256"] == base["cu2_2_cl"]["final_coord_sha256"]
+    ctrl = (jdir / "control").read_text()
+    assert "radius=1.98" in ctrl and "radius=2.223" not in ctrl
+    invoke(project, "turbomole", "run", "mr", "--no-progress")
+    invoke(project, "turbomole", "collect", "mr")
+    e = json.loads((lib / "BP_TZVP_MR" / "manifest.json").read_text())["entries"]["cu2_2_cl"]
+    assert e["protocol"]["status"] == "amended" and e["readiness"] == "unverified"
+    assert "amended protocol" in e["readiness_note"]
+    assert e["cosmo_radii_a"]["Cu"] == 1.98
+    assert json.loads((lib / "BP_TZVP" / "manifest.json").read_text())["entries"] == base

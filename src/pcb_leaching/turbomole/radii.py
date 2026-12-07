@@ -1,6 +1,7 @@
 """Literature COSMO radii for metal ions (``definitions/metal_radii.yaml``).
 
-Used only by sensitivity protocols (registry status ``sensitivity``). One radius per metal and
+Used by the sensitivity protocols (registry status ``sensitivity``) and by the production
+protocol BP_TZVP_MR (status ``amended``, set ``kalvoda``). One radius per metal and
 oxidation state: Shannon (1976) crystal radius for six-coordination x 2.00/0.88 x the set's
 scale (Kalvoda et al. 2024 scheme), rounded half-up to 0.01 A; ions without a Shannon radius
 use a fixed radius x scale, rounded half-up to 0.001 A. Non-metal radii are never changed.

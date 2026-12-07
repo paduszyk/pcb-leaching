@@ -126,7 +126,8 @@ def build_stage_input(
     """Native inputs for one stage.
 
     ``radius_override`` (element -> radius in A) replaces the vendor COSMO radius of those
-    elements; it is used only by sensitivity protocols (literature metal radii).
+    elements; it is used by the sensitivity protocols and the amended production protocol
+    BP_TZVP_MR (literature metal radii).
     """
     spec = stage.spec
     radius_override = radius_override or {}

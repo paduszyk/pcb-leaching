@@ -247,3 +247,72 @@ protocols:
       kr_sp:
         <<: *kr_sp
         radius_set: vendor
+
+  BP_TZVP_KRP10:
+    ctd: BP_TZVP_26.ctd
+    status: sensitivity
+    opt_in: true
+    description: >-
+      As BP_TZVP_KR with the kalvoda radii increased by 10 % (kalvoda_p10); upper edge of the
+      bracket around the production radii (user decision 2026-12-07).
+    final_stage: kr_sp
+    sensitivity_notes:
+      - Metal COSMO radii differ from the vendor radii.cosmo values; not a vendor protocol.
+      - Geometry reused without re-optimization with the new radius.
+      - Results are diagnostic (radius-sensitivity study); never production.
+    stages:
+      kr_sp:
+        <<: *kr_sp
+        radius_set: kalvoda_p10
+
+  # --- Production metal radii (user decision 2026-12-07; amendment to spec 5.5). Following
+  # Grabda et al. (2014): vendor radii for every element with an optimised COSMO radius,
+  # literature radii (kalvoda set) for the metals, whose vendor values are marked as guesses.
+  # The BP_TZVP.tzvp_cosmo settings, with the geometry re-optimised under the new radii,
+  # starting from the published BP_TZVP final geometry of the selected candidate.
+  BP_TZVP_MR:
+    ctd: BP_TZVP_26.ctd
+    status: amended
+    opt_in: true
+    description: >-
+      BP86/def-TZVP RI COSMO (conductor) geometry optimization with the kalvoda metal radii
+      (Shannon CN 6 crystal radius x 2.00/0.88; vendor radii for every other element), started
+      from the published BP_TZVP final geometry; final COSMO file from it.
+    final_stage: mr_cosmo
+    amendment_notes:
+      - >-
+        Metal COSMO radii from definitions/metal_radii.yaml (set kalvoda) instead of the vendor
+        radii.cosmo guesses; every element with an optimised radius keeps the vendor value
+        (Grabda et al. 2014 practice). User decision 2026-12-07.
+      - >-
+        Starting geometry: the published BP_TZVP final geometry of the candidate selected at
+        BP_TZVP; the candidate selection is inherited from BP_TZVP.
+    stages:
+      mr_cosmo:
+        evidence: tmolex_template_bp_tzvpd_fine#COSMO_TZVP
+        geometry_from_level: BP_TZVP
+        radius_set: kalvoda
+        basis: def-TZVP
+        jbas: def-TZVP
+        ecp: def-ecp
+        cosmo_variant: klamt
+        use_contcav: false
+        isorad: false
+        weight_derivatives: false
+        ricore: 500
+        scfiterlimit: 200
+        maxcor_mib: 2500
+        geometry: optimize
+        jobex_arguments: [-level, scf, -ri, -c, "200", -energy, "6", -gcart, "3"]
+        cosmo_out: out.cosmo
+        deviations:
+          - >-
+            Metal radius from definitions/metal_radii.yaml (kalvoda) instead of the vendor
+            radii.cosmo value; all other elements keep the vendor radius.
+          - >-
+            Starting coordinates are the final BP_TZVP coordinates of the selected candidate
+            instead of the library starting structure.
+          - >-
+            Monatomic species are run as a single ridft calculation, as in BP_TZVP.
+          - >-
+            Explicit electronic state, as in BP_TZVP.
