@@ -1,0 +1,54 @@
+# Radius bracket around production (user decision 2026-12-07): level BP_TZVP_MR0, single points
+# with the vendor radii on the published BP_TZVP_MR geometry. Same species, media and modes as
+# production-mr; diagnostic only (sensitivity level, purpose: qualification).
+purpose: qualification
+conformer_sets:
+  mal: library/conformers/BP_TZVP/mal
+  ch: library/conformers/BP_TZVP/ch
+  hmal: library/conformers/BP_TZVP/hmal
+  glyzw: library/conformers/BP_TZVP/glyzw
+name: radius-mr0
+levels: [BP_TZVP_MR0]
+solvents:
+  source: builtin
+  include_generated_variants: true
+  # S03 composition hypothesis selected by the user on 2026-12-04. It stays a hypothesis:
+  # S03 results are labelled provisional. It needs hydrogen malonate (`ids: [hmal]` below).
+  scenarios: {s03_mal_gly_naoh: neutralization_zwitterion}
+species:
+  ids: [hmal]  # S03 neutralization product; acid_base_components is not selected as a whole
+  collections:
+    # Solvent and formulation constituents: without them every medium is blocked (spec 5.5.5).
+    # oh is needed only for the blocked formal-reagent S03 bookkeeping; it is cheap and kept.
+    - solvent_components
+    - bare_metal_ions
+    - metal_chloride_complexes
+    - hydrated_metal_ions
+    - metal_chloride_water_complexes
+modes:
+  affinity: true
+  idac: true
+  salt: true
+  transfer: true
+  activity: true
+  sigma_profile: true
+  sigma_potential: true
+  mixing: false
+  reaction: false
+  redox: false
+references:
+  - water
+composition_study:
+  dry: true
+  hydrated: true
+  hydrogen_peroxide: true
+# wt% basis confirmed 2026-12-04; the only provisional media are S03 (selected hypothesis).
+allow_provisional_compositions: true
+execution:
+  workers: 4
+  progress: true
+  resume: true
+reports:
+  csv: true
+  excel: true
+  figures: true

@@ -203,10 +203,10 @@ def load_registry() -> LoadedRegistry:
                     raise DefinitionError(f"{pid}.{sid}: unknown evidence source {src!r}")
             if st.geometry_from_level:
                 base = reg.protocols.get(st.geometry_from_level)
-                if base is None or base.status != "native_evidence":
+                if base is None or base.status not in ("native_evidence", "amended"):
                     raise DefinitionError(
                         f"{pid}.{sid}: geometry_from_level {st.geometry_from_level!r} is not a "
-                        "native_evidence protocol"
+                        "native_evidence or amended protocol"
                     )
             if st.radius_set:
                 from pcb_leaching.turbomole.radii import load_metal_radii

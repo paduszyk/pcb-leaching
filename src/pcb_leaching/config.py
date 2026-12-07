@@ -50,11 +50,16 @@ LEVEL_ALIASES: dict[str, str] = {
     "kr10": "BP_TZVP_KR10",
     "BP_TZVP_KR0": "BP_TZVP_KR0",
     "kr0": "BP_TZVP_KR0",
-    "BP_TZVP_KRP10": "BP_TZVP_KRP10",
-    "krp10": "BP_TZVP_KRP10",
     # Production metal radii (amended BP_TZVP protocol, user decision 2026-12-07).
     "BP_TZVP_MR": "BP_TZVP_MR",
     "mr": "BP_TZVP_MR",
+    # Radius bracket around production, on the BP_TZVP_MR geometry.
+    "BP_TZVP_MR0": "BP_TZVP_MR0",
+    "mr0": "BP_TZVP_MR0",
+    "BP_TZVP_MR10": "BP_TZVP_MR10",
+    "mr10": "BP_TZVP_MR10",
+    "BP_TZVP_MRP10": "BP_TZVP_MRP10",
+    "mrp10": "BP_TZVP_MRP10",
 }
 CANDIDATE_CTD = {
     "BP_SVP_AM1": "BP_SVP_AM1_26.ctd",
@@ -63,11 +68,22 @@ CANDIDATE_CTD = {
     "BP_TZVP_KR": "BP_TZVP_26.ctd",
     "BP_TZVP_KR10": "BP_TZVP_26.ctd",
     "BP_TZVP_KR0": "BP_TZVP_26.ctd",
-    "BP_TZVP_KRP10": "BP_TZVP_26.ctd",
     "BP_TZVP_MR": "BP_TZVP_26.ctd",
+    "BP_TZVP_MR0": "BP_TZVP_26.ctd",
+    "BP_TZVP_MR10": "BP_TZVP_26.ctd",
+    "BP_TZVP_MRP10": "BP_TZVP_26.ctd",
 }
 # Levels whose files may only be used by qualification (diagnostic) COSMOtherm runs.
-SENSITIVITY_LEVELS = frozenset({"BP_TZVP_KR", "BP_TZVP_KR10", "BP_TZVP_KR0", "BP_TZVP_KRP10"})
+SENSITIVITY_LEVELS = frozenset(
+    {
+        "BP_TZVP_KR",
+        "BP_TZVP_KR10",
+        "BP_TZVP_KR0",
+        "BP_TZVP_MR0",
+        "BP_TZVP_MR10",
+        "BP_TZVP_MRP10",
+    }
+)
 # Levels that use another level's parameter file (reported once by the doctor).
 SHARED_CTD_LEVELS = SENSITIVITY_LEVELS | {"BP_TZVP_MR"}
 

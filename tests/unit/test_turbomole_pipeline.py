@@ -643,3 +643,17 @@ def test_production_metal_radius_protocol(project):
     assert "amended protocol" in e["readiness_note"]
     assert e["cosmo_radii_a"]["Cu"] == 1.98
     assert json.loads((lib / "BP_TZVP" / "manifest.json").read_text())["entries"] == base
+    # The radius bracket runs single points on the production (BP_TZVP_MR) geometry.
+    (project / "configs" / "mrp10.yaml").write_text(
+        yaml.safe_dump(
+            {"name": "mrp10", "levels": ["BP_TZVP_MRP10"], "species": {"ids": ["cu2_2_cl"]}}
+        )
+    )
+    invoke(project, "turbomole", "prepare", "mrp10")
+    jid = f"cu2_2_cl__{e['candidate_id']}__BP_TZVP_MRP10.kr_sp"
+    jdir = project / "runs/mrp10/turbomole/jobs" / jid / "input"
+    job = json.loads((jdir / "job.json").read_text())
+    assert job["mode"] == "single_point" and job["radius_set"]["set"] == "kalvoda_p10"
+    assert job["geometry_source"]["level"] == "BP_TZVP_MR"
+    assert job["geometry_source"]["coord_sha256"] == e["final_coord_sha256"]
+    assert "radius=2.18" in (jdir / "control").read_text()

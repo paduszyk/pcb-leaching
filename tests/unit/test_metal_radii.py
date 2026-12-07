@@ -69,17 +69,19 @@ sets: {kalvoda: {scale: 1.0, description: x}}
 def test_sensitivity_protocols_in_registry():
     reg = load_registry()
     base = reg.protocol("BP_TZVP").stages["tzvp_cosmo"]
-    for level, rset in (
-        ("BP_TZVP_KR", "kalvoda"),
-        ("BP_TZVP_KR10", "kalvoda_m10"),
-        ("BP_TZVP_KR0", "vendor"),
-        ("BP_TZVP_KRP10", "kalvoda_p10"),
+    for level, rset, geo in (
+        ("BP_TZVP_KR", "kalvoda", "BP_TZVP"),
+        ("BP_TZVP_KR10", "kalvoda_m10", "BP_TZVP"),
+        ("BP_TZVP_KR0", "vendor", "BP_TZVP"),
+        ("BP_TZVP_MR0", "vendor", "BP_TZVP_MR"),
+        ("BP_TZVP_MR10", "kalvoda_m10", "BP_TZVP_MR"),
+        ("BP_TZVP_MRP10", "kalvoda_p10", "BP_TZVP_MR"),
     ):
         p = reg.protocol(level)
         assert p.status == "sensitivity" and p.opt_in and p.ctd == "BP_TZVP_26.ctd"
         (stage,) = reg.chain(level)
         st = stage.spec
-        assert st.radius_set == rset and st.geometry_from_level == "BP_TZVP"
+        assert st.radius_set == rset and st.geometry_from_level == geo
         assert st.geometry == "single_point"
         # Every electronic-structure and cavity setting is the BP_TZVP one.
         for key in (

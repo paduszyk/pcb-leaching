@@ -1,15 +1,14 @@
-# Metal-radius extension, steps R2 (TURBOMOLE single points) and R4 (COSMOtherm), level
-# BP_TZVP_KRP10 (kalvoda +10 %, user decision 2026-12-07). Same species, media and modes as
-# initial-screening; diagnostic only (sensitivity
-# level, purpose: qualification). Conformer ensembles as in production (ensemble-test sets).
+# Radius bracket around production (user decision 2026-12-07): level BP_TZVP_MRP10, single points
+# with the kalvoda +10 % on the published BP_TZVP_MR geometry. Same species, media and modes as
+# production-mr; diagnostic only (sensitivity level, purpose: qualification).
 purpose: qualification
 conformer_sets:
   mal: library/conformers/BP_TZVP/mal
   ch: library/conformers/BP_TZVP/ch
   hmal: library/conformers/BP_TZVP/hmal
   glyzw: library/conformers/BP_TZVP/glyzw
-name: radius-krp10
-levels: [BP_TZVP_KRP10]
+name: radius-mrp10
+levels: [BP_TZVP_MRP10]
 solvents:
   source: builtin
   include_generated_variants: true

@@ -1,0 +1,47 @@
+# Native qualification of the BP_TZVP_MR library (spec 5.5.4): probes and COSMObase benchmarks
+# for every published file, followed by `library qualify`. Same species and media as
+# production-mr.yaml (keep the two in step); every result is diagnostic. Also the TURBOMOLE
+# run of BP_TZVP_MR (re-optimization from the BP_TZVP geometry with the kalvoda radii).
+name: production-mr-qualification
+levels: [BP_TZVP_MR]
+solvents:
+  source: builtin
+  include_generated_variants: true
+  # S03 composition hypothesis selected by the user on 2026-12-04. It stays a hypothesis:
+  # S03 results are labelled provisional. It needs hydrogen malonate (`ids: [hmal]` below).
+  scenarios: {s03_mal_gly_naoh: neutralization_zwitterion}
+species:
+  ids: [hmal]  # S03 neutralization product; acid_base_components is not selected as a whole
+  collections:
+    # Solvent and formulation constituents: without them every medium is blocked (spec 5.5.5).
+    # oh is needed only for the blocked formal-reagent S03 bookkeeping; it is cheap and kept.
+    - solvent_components
+    - bare_metal_ions
+    - metal_chloride_complexes
+    - hydrated_metal_ions
+    - metal_chloride_water_complexes
+modes:
+  affinity: true
+  idac: true
+  salt: true
+  transfer: true
+  activity: true
+  sigma_profile: true
+  sigma_potential: true
+  mixing: false
+  reaction: false
+  redox: false
+references:
+  - water
+composition_study:
+  dry: true
+  hydrated: true
+  hydrogen_peroxide: true
+allow_provisional_compositions: true  # diagnostic media only
+purpose: qualification
+execution:
+  workers: 4
+  progress: true
+  resume: true
+reports:
+  csv: true

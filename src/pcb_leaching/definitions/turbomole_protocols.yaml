@@ -248,23 +248,6 @@ protocols:
         <<: *kr_sp
         radius_set: vendor
 
-  BP_TZVP_KRP10:
-    ctd: BP_TZVP_26.ctd
-    status: sensitivity
-    opt_in: true
-    description: >-
-      As BP_TZVP_KR with the kalvoda radii increased by 10 % (kalvoda_p10); upper edge of the
-      bracket around the production radii (user decision 2026-12-07).
-    final_stage: kr_sp
-    sensitivity_notes:
-      - Metal COSMO radii differ from the vendor radii.cosmo values; not a vendor protocol.
-      - Geometry reused without re-optimization with the new radius.
-      - Results are diagnostic (radius-sensitivity study); never production.
-    stages:
-      kr_sp:
-        <<: *kr_sp
-        radius_set: kalvoda_p10
-
   # --- Production metal radii (user decision 2026-12-07; amendment to spec 5.5). Following
   # Grabda et al. (2014): vendor radii for every element with an optimised COSMO radius,
   # literature radii (kalvoda set) for the metals, whose vendor values are marked as guesses.
@@ -316,3 +299,53 @@ protocols:
             Monatomic species are run as a single ridft calculation, as in BP_TZVP.
           - >-
             Explicit electronic state, as in BP_TZVP.
+
+  # --- Sensitivity bracket around the production radii (user decision 2026-12-07): the same
+  # single point on the published BP_TZVP_MR geometry with other metal radii, so the bracket
+  # measures the radius alone at the production geometry.
+  BP_TZVP_MR0:
+    ctd: BP_TZVP_26.ctd
+    status: sensitivity
+    opt_in: true
+    description: >-
+      Single point on the published BP_TZVP_MR geometry with the vendor radii (set vendor):
+      lower/upper edge per metal where the vendor guess lies.
+    final_stage: kr_sp
+    sensitivity_notes:
+      - Vendor metal radii on the production (BP_TZVP_MR) geometry.
+      - Results are diagnostic (radius bracket around production); never production.
+    stages:
+      kr_sp:
+        <<: *kr_sp
+        geometry_from_level: BP_TZVP_MR
+        radius_set: vendor
+
+  BP_TZVP_MR10:
+    ctd: BP_TZVP_26.ctd
+    status: sensitivity
+    opt_in: true
+    description: Single point on the published BP_TZVP_MR geometry with the kalvoda radii -10 %.
+    final_stage: kr_sp
+    sensitivity_notes:
+      - Metal COSMO radii kalvoda_m10 on the production (BP_TZVP_MR) geometry.
+      - Results are diagnostic (radius bracket around production); never production.
+    stages:
+      kr_sp:
+        <<: *kr_sp
+        geometry_from_level: BP_TZVP_MR
+        radius_set: kalvoda_m10
+
+  BP_TZVP_MRP10:
+    ctd: BP_TZVP_26.ctd
+    status: sensitivity
+    opt_in: true
+    description: Single point on the published BP_TZVP_MR geometry with the kalvoda radii +10 %.
+    final_stage: kr_sp
+    sensitivity_notes:
+      - Metal COSMO radii kalvoda_p10 on the production (BP_TZVP_MR) geometry.
+      - Results are diagnostic (radius bracket around production); never production.
+    stages:
+      kr_sp:
+        <<: *kr_sp
+        geometry_from_level: BP_TZVP_MR
+        radius_set: kalvoda_p10
