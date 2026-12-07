@@ -62,7 +62,10 @@ survives a change of radius.
 - The COSMOtherm planner blocks sensitivity levels unless the run has `purpose: qualification`,
   so their results are always diagnostic.
 
-## Commands (on the Mac)
+## Commands of the R1 probe (historical, done 2026-12-05)
+
+These reproduce the 2026-12-05 R1 probe; there is no need to run them again (the run is
+archived in `runs/_archive/radius-probe`). The production steps are listed at the top.
 
 R1 probe (Cu2+ only, confirmed radius 1.98 A):
 
