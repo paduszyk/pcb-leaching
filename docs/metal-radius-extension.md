@@ -1,8 +1,37 @@
-# Metal-radius extension (sensitivity study)
+# Metal radii: production amendment and sensitivity study
+
+## Production metal radii (amendment to spec 5.5, user decision 2026-12-07)
+
+This replaces decisions 1 and 4 of 2026-12-05 (literature radii only as a diagnostic
+exception; production keeps the vendor radii). Plan: "Plan: production metal COSMO radii
+(Grabda practice)", approved by the user on 2026-12-07.
+
+- **Rule (Grabda et al. 2014, section 2):** vendor COSMO radii for every element with an
+  optimised radius; a literature radius for elements without one (they used Ciupka et al. 2010
+  for Nd and Dy). Every metal radius in radii.cosmo is flagged as a guess, so all metal radii
+  are replaced and H, C, N, O, Cl (optimised) keep the vendor values.
+- **Production set:** `kalvoda` in `definitions/metal_radii.yaml` (Shannon CN 6 crystal radius
+  x 2.00/0.88; Kalvoda et al. 2024 Table S2). Sn(II) has no Shannon radius and keeps the
+  vendor 2.55 A. Au radii are Ahrens extrapolations: every Au result is flagged.
+- **Production level `BP_TZVP_MR`** (registry status `amended`): the BP_TZVP optimization with
+  the `kalvoda` radii, started from the published BP_TZVP final geometry of the selected
+  candidate. A custom radius does not supply missing COSMO-RS metal parameters (spec 5.3): the
+  low-quality-parameter messages and the relative-same-species scope (policy b) stay.
+- **Sensitivity bracket:** `vendor` (KR0), `kalvoda_m10` (KR10) and `kalvoda_p10` (KRP10, +10 %,
+  added 2026-12-07). Robust = same sign and |value| > RT in production and all bracket sets.
+- **COSMOtherm note** `cosmo_radius_differs_from_default` is expected for the metals at
+  BP_TZVP_MR. With deliberate literature radii for all metals, it no longer holds Au back.
+
+Steps: (1) re-optimization pilot `configs/radius-mr-pilot.yaml` (8 exposed metal species,
+including `fe2_2_cl_4_wat`, compared with `radius-kr`; pass mark 0.5 kJ/mol on transfer values);
+(2) by the pilot result, promote the KR single points or re-optimize every species; (3) production COSMOtherm run and qualification; (4) KRP10 and the
+robustness analysis around production.
+
+# Metal-radius extension (sensitivity study, 2026-12-05)
 
 Approved by the user on 2026-12-05 as a documented exception to spec section 5.5. The full plan
 (steps R0-R6, decisions, sources) is `claude/metal-radius-extension-plan.md` in the claude.ai
-project. This file describes what is implemented in the repository.
+project. The production part of that exception is replaced by the amendment above.
 
 ## Why
 
