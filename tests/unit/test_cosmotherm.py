@@ -966,8 +966,9 @@ def test_au_radius_note_is_classified_but_held():
         "COSMOradius.",
     )
     assert rule is not None and rule.id == "cosmo_radius_differs_from_default"
-    # No policy entry: affected files stay unverified (held until BIOVIA answers).
-    assert rule.id not in load_policy().data.message_rules
+    # No policy entry at BP_TZVP: affected files stay unverified there (held until BIOVIA
+    # answers). At BP_TZVP_MR the note is expected (literature radii, decision 2026-12-07).
+    assert "BP_TZVP" not in load_policy().data.message_rules[rule.id]
 
 
 def test_sensitivity_level_runs_only_in_qualification_runs(tmp_path, lib, resolver):
