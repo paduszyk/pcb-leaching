@@ -11,6 +11,18 @@ approved by the user on 2026-12-04. Qualified level: BP_TZVP only.
 | 2. S03 composition hypothesis | `neutralization_neutral_glycine` vs the selected zwitterion hypothesis | `docs/milestone-5-s03-sensitivity.md` |
 | 3. Conformer ensembles | COSMOconf (`BP-TZVP-COSMO+GAS_18`) for the flexible medium constituents. The test runs failed the plan's decision rule, so the ensembles were adopted in production (user decision 2026-12-05) | `docs/milestone-5-conformer-results.md` |
 
+## Update 2026-12-07: production metal radii
+
+Production moved to level **BP_TZVP_MR** (literature metal radii, Grabda et al. 2014 practice;
+spec 5.5 amendment, user decision 2026-12-07; `docs/metal-radius-extension.md`). Run
+`production-mr` replaces `initial-screening` as the production run; the latter remains the
+record of the vendor-radius production. All five conclusions below hold at BP_TZVP_MR and
+across the radius bracket (vendor, -10 %, +10 %). Coverage: 89 validated species (Au admitted;
+`fe3`, `al3_3_cl`, `au3_2_cl_2_wat` and `al3` unverified for extreme sigma). The limit "bare
+Cu/Fe/Ni ions share one cavity" no longer applies; Cu, Fe and Ni(II) are still
+indistinguishable in the DES (1 robust value of 132). The sections below describe the state of
+2026-12-05 (BP_TZVP).
+
 ## Production state after Milestone 5
 
 * **Library files used:**

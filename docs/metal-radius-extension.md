@@ -27,6 +27,62 @@ including `fe2_2_cl_4_wat`, compared with `radius-kr`; pass mark 0.5 kJ/mol on t
 (2) by the pilot result, promote the KR single points or re-optimize every species; (3) production COSMOtherm run and qualification; (4) KRP10 and the
 robustness analysis around production.
 
+## Production metal radii: results (2026-12-07)
+
+**Pilot** (`radius-mr-pilot`, 8 metal species + medium constituents): re-optimization with the
+kalvoda radii moved transfer values against the KR single points by up to 2.35 kJ/mol
+(`fe3_2_cl`, Cl-Fe-Cl 127 -> 118 deg), 1.49 (`fe2_2_cl_4_wat`) and 0.58 (`pb2_4_cl`); the
+others by at most 0.09. Above the 0.5 kJ/mol mark, so every species was re-optimized.
+Non-metal constituents: within 0.083 kJ/mol.
+
+**TURBOMOLE** (`production-mr-qualification`): 93/93 species re-optimized from the BP_TZVP
+geometry (most in seconds; mixed Fe octahedra in minutes). Notes:
+- `fe2_2_cl_4_wat` reaches the production electronic state (1.05 kJ/mol below production,
+  same <S^2>); the wrong SCF state of the KR single points is gone.
+- `au3_4_wat` and `au1_2_wat`: the BP_TZVP geometries were not minima. At the BP_TZVP_MR
+  geometry the vendor-radius single point (MR0) is 100.5 and 17.5 kJ/mol below BP_TZVP; the
+  re-optimization left the symmetric square-planar arrangement (no proton transfer, O-H 0.98 A).
+  Both were held out of BP_TZVP production, so no earlier result is affected.
+
+**Qualification** (`library qualify production-mr-qualification`): BP_TZVP_MR qualified
+(benchmarks wat, cl pass). 89 files validated (scope relative_same_species for metals), 4
+unverified for extreme sigma under the existing policy: bare `al3` and `fe3`, `al3_3_cl`,
+`au3_2_cl_2_wat` (smaller radii concentrate the charge). Compared with BP_TZVP: 11 Au species
+admitted, `fe3` and `al3_3_cl` lost. The radius note is classified `expected_literature_radius`
+for the metals of `metal_radii.yaml` only. `library qualify` keeps one run's evidence, so the
+BP_TZVP entries now read unverified; production no longer uses them (re-qualify with
+`library qualify initial-screening-qualification` to restore them).
+
+**Production run** `production-mr` (133 jobs, report `runs/production-mr/reports/summary.md`),
+reactions computed. Against the vendor-radius production (`initial-screening`): non-metal
+transfer values within 0.015 kJ/mol; metal transfer values change by up to 31.8 kJ/mol (bare
+Pb2+), 13 of 726 change sign (bare Ag+ among them: radius 2.223 -> 2.93 A).
+
+**Milestone 5 conclusions at BP_TZVP_MR:**
+1. S02 most favourable for chloro complexes in 54/54 chloride exchanges (was 48/48; Au added).
+2. S03 least favourable in 52/54; the two exceptions are ties of 0.3 and 0.9 kJ/mol
+   (`exchange_au3_1_cl_3_wat`, `exchange_fe3_1_cl_5_wat`, the latter as before).
+3. Anionic chloro complexes: 44 of 63 transfer values negative in S01, S02, S04 (was 38/57).
+4. Preferred medium per species: cations S03, neutral S02, anions S01/S02 tie; unchanged.
+5. H2O2 effect on metal species: median 0.92, max 2.82 kJ/mol (was 0.94, 2.89); the water
+   effect is ordered by charge as before.
+
+**Bracket** (`radius-mr0`, `radius-mr10`, `radius-mrp10`: single points on the production
+geometry; `python tools/metal_radius_robustness.py mr`, CSV `library/analysis/radius_robustness_mr_*`):
+- Metal covered: 20 (vendor), 30 (-10 %), 27 (production), 25 (+10 %) of 81.
+- SCF check (energy must rise with the radius): `al3_3_cl` and `fe2_2_cl_4_wat` break it;
+  their reactions are excluded from the robust counts.
+- Preferred medium identical in all four for 73 of 77 species (all anions and neutral forms);
+  changes only for exposed cations with margins below RT (`au1_2_wat`, `cu2_1_cl`,
+  `fe3_2_cl`, `sn2`).
+- Same-metal exchange order identical for 55 of 58 (`exchange_ag1_2_wat`, `exchange_pb2_4_wat`,
+  `exchange_sn2_3_wat` change in one bracket set).
+- Cross-metal (DES minus water, same oxidation state; robust = same sign, > RT in all four):
+  Cu/Fe/Ni(II) still indistinguishable (1 of 132 robust). Pb(II) shifts toward its chloro
+  complexes more than Cu(II) (38/42 robust), Fe(II) (19/23), Ni(II) (24/24) and Sn(II) (11/11);
+  Sn(II) more than Cu(II) (16/20), Fe(II) (12/17), Ni(II) (8/8); Au(I) more than Ag(I) (11/11);
+  Fe(III) more than Al(III) (18/26). Order: Pb > Sn(II) > {Cu, Fe, Ni}, as on 2026-12-05.
+
 # Metal-radius extension (sensitivity study, 2026-12-05)
 
 Approved by the user on 2026-12-05 as a documented exception to spec section 5.5. The full plan
