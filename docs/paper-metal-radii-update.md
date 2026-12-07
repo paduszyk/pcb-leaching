@@ -65,6 +65,16 @@ BP_TZVP_MR”).
 > od jego promienia. Przykrytych jest 27 form (przy promieniach fabrycznych 21; −10 %: 30;
 > +10 %: 25), głównie oktaedry Al, Fe, Ni i Sn(IV).
 >
+> Rysunek 9a (nowy). Profile σ gołych kationów: (a) promienie fabryczne, (b) promienie
+> z literatury (produkcja); szare tło — woda, linie kropkowane — próg wiązania wodorowego
+> ±σ_hb. Profil gołego jonu to pojedynczy pik przy σ ≈ −q/(4πr²), zależny tylko od ładunku
+> i promienia. Przy promieniach fabrycznych Cu²⁺, Fe²⁺ i Ni²⁺ dają jeden wspólny pik
+> (−3,2 e/nm²); przy promieniach z literatury rozchodzą się (Ni −4,4; Cu −4,0; Fe −3,6),
+> a piki Pb²⁺ (−2,9 → −1,7) i Ag⁺ (−1,6 → −0,9) przesuwają się w stronę środka skali.
+> Większość pików leży daleko poza zakresem typowym dla cząsteczek, dla których
+> parametryzowano COSMO-RS (stąd ostrożność wobec gołych kationów; Al³⁺ i Fe³⁺ są
+> niezweryfikowane z tego powodu).
+>
 > Wyniki: preferowany ośrodek jest ten sam we wszystkich czterech zestawach dla 73 z 77 form
 > (wszystkie aniony i formy obojętne; zmienia się tylko dla odsłoniętych kationów z marginesem
 > poniżej RT), a kolejność ośrodków w reakcjach wymiany — dla 55 z 58 reakcji. Porównania
