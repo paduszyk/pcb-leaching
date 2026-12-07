@@ -99,7 +99,7 @@ Plan and recommendations: `docs/production-plan.md`.
 
 ### Second pilot results (2026-12-04)
 
-`runs/pilot2`, BP_TZVP, purpose qualification. TURBOMOLE 27/29 candidates completed; COSMOtherm
+`runs/pilot2` (archived 2026-12-07: `runs/_archive/pilot2`), BP_TZVP, purpose qualification. TURBOMOLE 27/29 candidates completed; COSMOtherm
 all 37 planned jobs completed (the three S03 A_dry jobs are blocked by design). Mu .out/.tab
 agree 135/135; salt reconstruction 30/30; benchmarks wat, cl and **na** (new) pass.
 
@@ -176,7 +176,7 @@ Closed on 2026-12-04: `feature/milestone-2-cosmotherm` was fast-forwarded into `
 | Reference benchmarks (spec 5.5.4) | **BP_TZVP pass; FINE fail** | wat ΔMu −5e-5, cl 0 at BP_TZVP; FINE −0.012 and +0.216 kJ/mol (fine-cavity segment differences) |
 | Species probes and compatibility matrix | **done** | `library qualify pilot`: 14 BP_TZVP files validated (metals: `relative_same_species`); FINE files unverified |
 | Production gate enforced | **done** | `cosmo-rs plan pilot --purpose production`: 28 BP_TZVP jobs ready; all 28 FINE jobs and the file-less `cu2_2_cl_4_wat` probes blocked; the gate is re-checked with file and CTD hashes before execution |
-| Complete path input → run → TAB → table → report | **done** | `runs/pilot/reports/summary.md` |
+| Complete path input → run → TAB → table → report | **done** | `runs/_archive/pilot/reports/summary.md` |
 | Blocked protocols and uncertain conventions documented | **done** | BP_SVP_AM1 (Milestone 1), BP_TZVPD_FINE (benchmarks), shared-ion salt convention stated, single-ion values marked convention dependent |
 
 Carried into Milestone 3: compositions are provisional (100 g basis) until the wt% basis is
@@ -271,7 +271,7 @@ for all 176 rows, and salt `mu(solv)` agrees with the reconstruction for all 56 
 ### FINE benchmark mismatch: file comparison (2026-12-04)
 
 The COSMObase files for water and chloride (BP-TZVP-COSMO and BP-TZVPD-FINE) were copied to
-`runs/cosmobase-ref/`, which is git-ignored because the files are licensed. They were compared
+`runs/cosmobase-ref/` (archived 2026-12-07: `runs/_archive/cosmobase-ref/`), which is git-ignored because the files are licensed. They were compared
 section by section with the project files:
 
 * **Headers and energies are identical in practice.** `$info`, `$cosmo` and `$cosmo_data` have
@@ -435,7 +435,7 @@ uv run pcb-leaching cosmo-rs extract pilot
 uv run pcb-leaching status pilot
 ```
 
-Keep `runs/pilot/cosmo-rs/jobs/*/attempts/*` (job.inp, job.out, job.tab, job.prf, job.pot). They
+Keep `runs/_archive/pilot/cosmo-rs/jobs/*/attempts/*` (job.inp, job.out, job.tab, job.prf, job.pot). They
 become the native fixtures (license lines redacted) for the parsers and the qualification
 criteria.
 

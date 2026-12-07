@@ -46,3 +46,6 @@ Thumbs.db
 
 # Metal-exposure tables (pcb-leaching library metal-exposure): derived from library/cosmo.
 library/analysis/
+
+# Local paper drafts and other assistant outputs
+Claude outputs/

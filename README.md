@@ -42,6 +42,19 @@ COSMO-RS thermodynamics come from **BIOVIA COSMOtherm 2026**. COSMOconf is not u
 Excel workbooks, figures and the full scientific report arrive in Milestone 3. Commands are
 added only when they work.
 
+## Run directories
+
+`runs/` is git-ignored. The live runs are the ones production analyses read:
+
+| Run | Role |
+|---|---|
+| `initial-screening` | production (Milestone 5 rerun with conformer ensembles, adopted 2026-12-05) |
+| `initial-screening-s03-glycine` | S03 composition sensitivity (`docs/milestone-5-s03-sensitivity.md`) |
+| `radius-kr0`, `radius-kr`, `radius-kr10` | metal-radius sensitivity, read by `tools/metal_radius_robustness.py` |
+
+Pilots, qualification and diagnostic runs, and earlier snapshots, are in `runs/_archive/`
+(see its README). Their configs stay in `configs/`, so `mv runs/_archive/NAME runs/` restores one.
+
 ## Installation (macOS, development)
 
 ```bash
