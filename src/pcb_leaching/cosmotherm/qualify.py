@@ -20,6 +20,7 @@ from __future__ import annotations
 
 import csv
 import json
+import re
 from dataclasses import dataclass
 from datetime import UTC, datetime
 from importlib import resources
@@ -38,7 +39,20 @@ from pcb_leaching.provenance import sha256_bytes
 
 COMPAT_DIR = "compatibility"
 MODES = ("affinity", "transfer", "idac", "activity", "salt", "sigma_profile")
-TREATMENTS = {"relative_same_species", "not_used_at_level"}
+# expected_literature_radius: the cosmo_radius_differs_from_default note for a level whose metal
+# radii come from definitions/metal_radii.yaml (BP_TZVP_MR, spec 5.5 amendment 2026-12-07).
+# Accepted only when the element named in the message is a metal of that file; any other
+# element keeps the file unverified.
+TREATMENTS = {"relative_same_species", "not_used_at_level", "expected_literature_radius"}
+_RADIUS_ELEMENT = re.compile(r"Radius for Element (\w+)")
+
+
+def _literature_radius_element(message: str) -> bool:
+    from pcb_leaching.turbomole.radii import load_metal_radii
+
+    m = _RADIUS_ELEMENT.search(message)
+    metals = {i.element.lower() for i in load_metal_radii().data.ions}
+    return bool(m) and m.group(1).lower() in metals
 
 
 class _Strict(BaseModel):
@@ -179,6 +193,12 @@ def qualify(
                             if status == "validated":
                                 status = "unverified"
                             reasons.append(f"{rule}: no policy decision for {level}")
+                        elif treat == "expected_literature_radius" and not (
+                            _literature_radius_element(m["message"])
+                        ):
+                            if status == "validated":
+                                status = "unverified"
+                            reasons.append(f"{rule}: not a literature-radius metal: {m['message']}")
                         elif treat == "relative_same_species":
                             scope = "relative_same_species"
                             notes.append(f"{rule} -> relative_same_species")

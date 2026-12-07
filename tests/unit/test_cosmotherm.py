@@ -996,3 +996,16 @@ def test_sensitivity_level_runs_only_in_qualification_runs(tmp_path, lib, resolv
             assert any("sensitivity level" in j.reason for j in plan.jobs)
         else:
             assert any(j.status == "ready" for j in plan.jobs)
+
+
+def test_literature_radius_note_is_expected_only_for_listed_metals():
+    from pcb_leaching.cosmotherm.qualify import _literature_radius_element, load_policy
+
+    policy = load_policy()
+    rules = policy.data.message_rules["cosmo_radius_differs_from_default"]
+    assert rules == {"BP_TZVP_MR": "expected_literature_radius"}  # never at BP_TZVP
+    msg = "Radius for Element {} in compound x differs from the default COSMOradius"
+    assert _literature_radius_element(msg.format("Au"))
+    assert _literature_radius_element(msg.format("cu"))
+    assert not _literature_radius_element(msg.format("O"))
+    assert not _literature_radius_element("unrelated message")

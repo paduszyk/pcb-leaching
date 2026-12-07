@@ -10,6 +10,10 @@ levels:
     required_benchmarks: [wat, cl]
   BP_TZVPD_FINE:
     required_benchmarks: [wat, cl]
+  # Production metal radii (spec 5.5 amendment, user decision 2026-12-07). Non-metal settings
+  # and radii are the BP_TZVP ones, so the BP_TZVP benchmarks apply.
+  BP_TZVP_MR:
+    required_benchmarks: [wat, cl]
 
 # How "decision_required" message rules (registry `warnings:`) are treated, per level.
 # relative_same_species: the file is validated for comparisons of the same species across
@@ -22,23 +26,33 @@ levels:
 message_rules:
   metal_low_quality_parameters:
     BP_TZVP: relative_same_species   # user decision 2026-12-04, option (b)
+    BP_TZVP_MR: relative_same_species
   perce_element_not_parameterized:
     BP_TZVP: not_used_at_level
+    BP_TZVP_MR: not_used_at_level
   perce_atom_wrong_charge:
     BP_TZVP: not_used_at_level
+    BP_TZVP_MR: not_used_at_level
   perce_no_kekule_structure:
     BP_TZVP: not_used_at_level       # user decision 2026-12-04 (pilot2, al3_2_cl_4_wat)
-  # cosmo_radius_differs_from_default: deliberately no entry. User decision 2026-12-04: Au
-  # species stay unverified (held out of production) until BIOVIA states the BP_TZVP default
-  # Au COSMO radius; they are still calculated in TURBOMOLE so they can be re-qualified later.
+    BP_TZVP_MR: not_used_at_level
+  # cosmo_radius_differs_from_default: no entry at BP_TZVP. User decision 2026-12-04: Au
+  # species stay unverified there until BIOVIA states the BP_TZVP default Au COSMO radius.
+  # At BP_TZVP_MR every metal has a deliberate literature radius (decision 2026-12-07), so the
+  # note is expected for the metals of definitions/metal_radii.yaml (Au included).
+  cosmo_radius_differs_from_default:
+    BP_TZVP_MR: expected_literature_radius
   perce_atoms_not_connected:
     BP_TZVP: not_used_at_level       # user decision 2026-12-04 (initial-screening, Pb/Sn(II))
+    BP_TZVP_MR: not_used_at_level
   perce_charge_too_large:
     BP_TZVP: not_used_at_level       # user decision 2026-12-04 (initial-screening, |q| > 2)
+    BP_TZVP_MR: not_used_at_level
   # extreme_sigma: deliberately no entry. User decision 2026-12-04: bare al3 (sigma 0.0517
   # e/A^2) stays unverified, outside the parameterized sigma range.
   molar_refraction_defaults:
     BP_TZVP: not_used_at_level
+    BP_TZVP_MR: not_used_at_level
 
 # Derived scope (not a message rule; applied in pcb_leaching.thermodynamics.reactions).
 # same_metal_reaction: user decision 2026-12-04 (Milestone 5). Solvation contributions of
