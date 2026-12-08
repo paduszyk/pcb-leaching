@@ -242,7 +242,7 @@ qualification run carries every BP_TZVP_MR species because `library qualify` kee
 evidence.
 
 ```
-S="--species ox --species hoxa --species cu2_1_ox_2_wat --species cu2_2_ox --species ni2_1_ox_4_wat"
+S=(--species ox --species hoxa --species cu2_1_ox_2_wat --species cu2_2_ox --species ni2_1_ox_4_wat)  # zsh array; in bash use "${S[@]}"
 uv run pcb-leaching library build $S
 uv run pcb-leaching turbomole plan m6-oxalate-qualification $S          # dry; check nothing else is planned
 uv run pcb-leaching turbomole prepare m6-oxalate-qualification $S --level BP_TZVP
