@@ -1,0 +1,47 @@
+# Client (Łukasiewicz-ICHP) inputs used by Milestone 6. External experimental data, kept
+# outside the built-in definitions on purpose: replace values here when the client answers.
+# `null` = not received yet (PLACEHOLDER); every check that needs it is reported
+# "not evaluated".
+#
+# Sources: efficiency_results.xlsx (received 2026-12-05) and the email of 2026-12-08
+# (knowledge/Correspondence with the client.md).
+
+received: "2026-12-08"
+
+# Operational pH "during leaching", Milwaukee pH55 (ATC and temperature range -5 to 60 C;
+# calibration buffers 4.01/7.01). Whether the 353 K media were read hot or after cooling is
+# being asked; uncertainty is an assumption, not a client figure.
+ph_operational:
+  s01_oxa: 1.5
+  s02_mal: 2.0
+  s03_mal_gly_naoh: 4.5
+  s04_for: 1.8
+ph_uncertainty: 0.3
+
+# Mass fractions in the solid PCB (wt%). The rest of the board is non-metal substrate.
+pcb_mass_fraction_percent:
+  Ag: 0.061
+  Al: 2.015
+  Au: 0.021
+  Cu: 11.43
+  Fe: 8.24
+  Ni: 1.78
+  Pb: 0.161
+  Sn: 0.401
+
+# Leaching efficiency (%): sum of two consecutive leaching stages on the same solid, single
+# run, no replicates. The oxidation states in the client's labels are assumptions; the
+# numbers are total dissolved metal. Low Cu and Ni in s01_oxa are intended oxalate
+# precipitation (salts isolated). Formic acid medium: not received.
+efficiency_percent:
+  s01_oxa: {Ag: 97.58, Al: 99.98, Au: 10.26, Cu: 2.92, Fe: 99.93, Ni: 0.23, Pb: 99.45, Sn: 99.80}
+  s02_mal: {Ag: 99.85, Al: 85.50, Au: 11.94, Cu: 74.79, Fe: 84.38, Ni: 96.32, Pb: 99.87, Sn: 99.94}
+  s03_mal_gly_naoh: {Ag: 90.32, Al: 83.68, Au: 11.72, Cu: 32.04, Fe: 61.60, Ni: 81.27, Pb: 92.59, Sn: 99.99}
+  s04_for: null
+intended_precipitation:
+  s01_oxa: [Cu, Ni]
+
+# PLACEHOLDERS (asked 2026-12-08)
+solid_to_liquid_g_pcb_per_kg_liquid: null
+fresh_des_in_second_stage: null
+h2o2_dosing: null

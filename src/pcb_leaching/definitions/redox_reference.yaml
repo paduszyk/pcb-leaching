@@ -1,0 +1,171 @@
+# Reference aqueous thermochemistry for Milestone 6 (oxidative dissolution).
+#
+# Transcribed from knowledge/claude/milestone-6-thermochemical-data.xlsx (compiled 2026-12-06),
+# sheets Redox, Chloro_complexes and Ksp_sinks. Every value keeps its source key; the sources
+# are listed in that workbook's README sheet. Standard state: aqueous species at infinite
+# dilution, molality scale, 0.1 MPa. Potentials are reduction potentials vs SHE (V).
+#
+# Temperatures: a value is given at 333.15 and 353.15 K only where the workbook gives one
+# (constant-dH van 't Hoff or dE/dT). Otherwise only 298.15 K is given and the calculation
+# uses it at every temperature, recording `t_corrected: false`.
+#
+# chloro: cumulative log10 beta_n (I = 0) for M(aq) + n Cl- = MCl_n(aq), hydration
+# unspecified. `null` = no critically evaluated value (a gap). The project species that
+# carry this n are listed under `species`; the exchange reactions from the hydrated anchor
+# to each of them come from the Milestone 5 extension set.
+
+version: "2026-12-08"
+source_workbook: knowledge/claude/milestone-6-thermochemical-data.xlsx
+
+oxidant:
+  couple: "H2O2 + 2H+ + 2e- = 2H2O"
+  n_electrons: 2
+  e0_v: {298.15: 1.7635, 333.15: 1.7391, 353.15: 1.7251}
+  source: "NBS (H2O2 ao, H2O l); Redox sheet"
+
+molar_mass_water_kg_mol: 0.018015
+
+metals:
+  cu2:
+    element: Cu
+    z: 2
+    anchor: cu2_6_wat
+    e0_v: {298.15: 0.3370, 333.15: 0.3371, 353.15: 0.3372}
+    e0_source: "NEA-Sn-aux p.68 (CODATA); Redox sheet"
+    chloro:
+      1: {log_beta: {298.15: 0.83}, source: "IUPAC-Cu Table 2 (recommended)", species: [cu2_1_cl, cu2_1_cl_3_wat, cu2_1_cl_5_wat]}
+      2: {log_beta: {298.15: 0.60}, source: "IUPAC-Cu Table 2 (provisional)", species: [cu2_2_cl, cu2_2_cl_4_wat]}
+      3: {log_beta: null, source: "IUPAC-Cu section 8: not recommended (gap)", species: [cu2_3_cl, cu2_3_cl_1_wat]}
+      4: {log_beta: null, source: "IUPAC-Cu section 8: not recommended (gap)", species: [cu2_4_cl]}
+  ag1:
+    element: Ag
+    z: 1
+    anchor: ag1_4_wat
+    e0_v: {298.15: 0.7990, 333.15: 0.7641, 353.15: 0.7442}
+    e0_source: "NEA-Sn-aux p.68 (CODATA); Redox sheet"
+    chloro:
+      1: {log_beta: {298.15: 3.274, 333.15: 3.066, 353.15: 2.966}, source: "NBS + CODATA Cl- (derived)", species: [ag1_1_cl, ag1_1_cl_1_wat]}
+      2: {log_beta: {298.15: 5.269, 333.15: 4.963, 353.15: 4.815}, source: "NBS + CODATA Cl- (derived)", species: [ag1_2_cl, ag1_2_cl_2_wat]}
+      3: {log_beta: null, source: "not in NBS 1982 (gap)", species: [ag1_3_cl]}
+  pb2:
+    element: Pb
+    z: 2
+    anchor: pb2_6_wat
+    e0_v: {298.15: -0.1256, 333.15: -0.1409, 353.15: -0.1497}
+    e0_source: "NEA-Sn-aux p.66 (CODATA); Redox sheet"
+    chloro:
+      1: {log_beta: {298.15: 1.50, 333.15: 1.690, 353.15: 1.781}, source: "IUPAC-Pb Table 2", species: [pb2_1_cl_3_wat]}
+      2: {log_beta: {298.15: 2.10, 333.15: 2.413, 353.15: 2.564}, source: "IUPAC-Pb Table 2", species: [pb2_2_cl, pb2_2_cl_4_wat]}
+      3: {log_beta: {298.15: 2.00, 333.15: 2.271, 353.15: 2.401}, source: "IUPAC-Pb Table 2", species: [pb2_3_cl]}
+      4: {log_beta: null, source: "IUPAC-Pb 6.2.3: not recommended (gap)", species: [pb2_4_cl]}
+  sn2:
+    element: Sn
+    z: 2
+    anchor: sn2_4_wat
+    e0_v: {298.15: -0.1419, 333.15: -0.1528, 353.15: -0.1589}
+    e0_source: "NEA-Sn Table III-1; Redox sheet"
+    chloro:
+      1: {log_beta: {298.15: 1.52, 333.15: 1.754, 353.15: 1.867}, source: "NEA-Sn Table III-2", species: [sn2_1_cl_2_wat]}
+      2: {log_beta: {298.15: 2.17, 333.15: 2.533, 353.15: 2.708}, source: "NEA-Sn Table III-2", species: [sn2_2_cl, sn2_2_cl_2_wat]}
+      3: {log_beta: {298.15: 2.132}, source: "NEA-Sn Table III-2", species: [sn2_3_cl]}
+      4: {log_beta: {298.15: 2.03}, source: "NEA-Sn Table III-2", species: [sn2_4_cl]}
+  sn4:
+    element: Sn
+    z: 4
+    anchor: sn4_6_wat
+    # E(Sn4+/Sn) = [E(Sn2+/Sn, T) + E(Sn4+/Sn2+, 298 K)] / 2. E(Sn4+/Sn2+) = 0.384 V (NEA-Sn)
+    # has no T data; CRC gives 0.151 V for the same couple (unresolved source conflict).
+    e0_v: {298.15: 0.1211, 333.15: 0.1156, 353.15: 0.1126}
+    e0_source: "NEA-Sn (Sn2+/Sn T-corrected; Sn4+/Sn2+ 298 K only; CRC disagrees by 0.23 V)"
+    e0_t_corrected: false
+    chloro:
+      4: {log_beta: null, source: "NEA-Sn: no Sn(IV) chloro constants selected (gap)", species: [sn4_4_cl, sn4_4_cl_2_wat]}
+      5: {log_beta: null, source: "gap", species: [sn4_5_cl, sn4_5_cl_1_wat]}
+      6: {log_beta: null, source: "gap", species: [sn4_6_cl]}
+      2: {log_beta: null, source: "gap", species: [sn4_2_cl_4_wat]}
+  ni2:
+    element: Ni
+    z: 2
+    anchor: ni2_6_wat
+    e0_v: {298.15: -0.2372, 333.15: -0.2316, 353.15: -0.2284}
+    e0_source: "NEA-Ni Table III-1; Redox sheet"
+    chloro:
+      1: {log_beta: {298.15: 0.08}, source: "NEA-Ni Table III-2", species: [ni2_1_cl_5_wat]}
+      2: {log_beta: null, source: "gap", species: [ni2_2_cl, ni2_2_cl_4_wat]}
+      3: {log_beta: null, source: "gap", species: [ni2_3_cl, ni2_3_cl_3_wat]}
+      4: {log_beta: null, source: "gap", species: [ni2_4_cl]}
+  fe2:
+    element: Fe
+    z: 2
+    anchor: fe2_6_wat
+    e0_v: {298.15: -0.4701, 333.15: -0.4704, 353.15: -0.4705}
+    e0_source: "NEA-Fe Table III-1; Redox sheet"
+    chloro:
+      1: {log_beta: null, source: "NEA-Fe: dH only, no log K (gap)", species: [fe2_1_cl_5_wat]}
+      2: {log_beta: null, source: "gap", species: [fe2_2_cl, fe2_2_cl_4_wat]}
+      3: {log_beta: null, source: "gap", species: [fe2_3_cl, fe2_3_cl_3_wat]}
+      4: {log_beta: null, source: "gap", species: [fe2_4_cl]}
+  fe3:
+    element: Fe
+    z: 3
+    anchor: fe3_6_wat
+    e0_v: {298.15: -0.0561, 333.15: -0.0423, 353.15: -0.0345}
+    e0_source: "NEA-Fe Table III-1; Redox sheet"
+    chloro:
+      1: {log_beta: {298.15: 1.52, 333.15: 1.934, 353.15: 2.133}, source: "NEA-Fe Table III-2", species: [fe3_1_cl_5_wat]}
+      2: {log_beta: {298.15: 2.22}, source: "NEA-Fe Table III-2 (derived)", species: [fe3_2_cl, fe3_2_cl_4_wat]}
+      3: {log_beta: {298.15: 1.02}, source: "NEA-Fe Table III-2 (derived)", species: [fe3_3_cl, fe3_3_cl_3_wat]}
+      4: {log_beta: {298.15: -0.98}, source: "NEA-Fe Table III-2 (derived)", species: [fe3_4_cl]}
+  al3:
+    element: Al
+    z: 3
+    anchor: al3_6_wat
+    e0_v: {298.15: -1.6980, 333.15: -1.6790, 353.15: -1.6682}
+    e0_source: "NEA-Sn-aux p.67 (CODATA); Redox sheet"
+    chloro:
+      1: {log_beta: null, source: "no critically evaluated Al-Cl constants (gap)", species: [al3_1_cl_5_wat]}
+      2: {log_beta: null, source: "gap", species: [al3_2_cl_4_wat]}
+      3: {log_beta: null, source: "gap", species: [al3_3_cl, al3_3_cl_3_wat]}
+      4: {log_beta: null, source: "gap", species: [al3_4_cl]}
+  au1:
+    element: Au
+    z: 1
+    anchor: au1_2_wat
+    e0_v: {298.15: 1.692}
+    e0_source: "CRC/Bard (tabulated only; no T data)"
+    e0_t_corrected: false
+    chloro:
+      1: {log_beta: null, source: "gap", species: [au1_1_cl, au1_1_cl_1_wat]}
+      2: {log_beta: {298.15: 9.099}, source: "NBS AuCl2- + CRC E(Au+/Au) (derived)", species: [au1_2_cl]}
+  au3:
+    element: Au
+    z: 3
+    anchor: au3_4_wat
+    e0_v: {298.15: 1.498}
+    e0_source: "CRC/Bard (tabulated only; no T data)"
+    e0_t_corrected: false
+    chloro:
+      1: {log_beta: null, source: "gap", species: [au3_1_cl_3_wat]}
+      2: {log_beta: null, source: "gap", species: [au3_2_cl_2_wat]}
+      3: {log_beta: null, source: "gap", species: [au3_3_cl, au3_3_cl_1_wat]}
+      4: {log_beta: {298.15: 25.206}, source: "NBS AuCl4- + CRC E(Au3+/Au) (derived)", species: [au3_4_cl]}
+
+# Chloride sinks with a usable solubility product. Oxalate sinks are not listed: their
+# free-oxalate activity needs oxalic acid pKa1 (gap) and the medium's oxalate activity.
+chloride_sinks:
+  AgCl:
+    metal: ag1
+    n_cl: 1
+    log_ksp: {298.15: -9.748}
+    dh_kj_mol: 65.72
+    source: "NEA-Sn-aux (CODATA), derived from dfG"
+    indicative: false
+  PbCl2:
+    metal: pb2
+    n_cl: 2
+    log_ksp: {298.15: -4.75}
+    dh_kj_mol: null
+    source: "IUPAC-Pb 7.2, quoted as 'ca.' (not evaluated by IUPAC)"
+    indicative: true
+
+molar_masses_g_mol: {Ag: 107.868, Al: 26.982, Au: 196.967, Cu: 63.546, Fe: 55.845, Ni: 58.693, Pb: 207.2, Sn: 118.71}

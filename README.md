@@ -52,6 +52,11 @@ added only when they work.
 | `initial-screening-s03-glycine` | S03 composition sensitivity (`docs/milestone-5-s03-sensitivity.md`) |
 | `radius-kr0`, `radius-kr`, `radius-kr10` | metal-radius sensitivity, read by `tools/metal_radius_robustness.py` |
 
+Milestone 6 (oxidative dissolution, first pass): `uv run python tools/milestone6_margins.py`
+reads `production-mr` and the `radius-mr*` runs, `definitions/redox_reference.yaml` and
+`configs/m6-client-inputs.yaml`, and writes `library/analysis/m6_*.csv`. See
+[`docs/milestone-6-oxidative-dissolution.md`](docs/milestone-6-oxidative-dissolution.md).
+
 Pilots, qualification and diagnostic runs, and earlier snapshots, are in `runs/_archive/`
 (see its README). Their configs stay in `configs/`, so `mv runs/_archive/NAME runs/` restores one.
 
