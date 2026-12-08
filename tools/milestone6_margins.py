@@ -1,4 +1,4 @@
-"""Milestone 6: thermodynamic leaching margins, leaching score and flags.
+"""Milestone 6: thermodynamic leaching margins, flags and the Debye-Hueckel bracket.
 
 Reads the extracted COSMO-RS results of the production run and the three radius-bracket runs
 (the same variants as tools/metal_radius_robustness.py, mode ``mr``), the reference aqueous
@@ -31,6 +31,7 @@ OUT = ROOT / "library" / "analysis"
 REFERENCE = ROOT / "src" / "pcb_leaching" / "definitions" / "redox_reference.yaml"
 CLIENT = ROOT / "configs" / "m6-client-inputs.yaml"
 RUNS = {"P": "production-mr", "R0": "radius-mr0", "R10": "radius-mr10", "RP10": "radius-mrp10"}
+EXTRA_RUNS = {"P": "m6-oxalate"}  # supplementary runs at the production level, if present
 LEVELS = {"P": "BP_TZVP_MR", "R0": "BP_TZVP_MR0", "R10": "BP_TZVP_MR10", "RP10": "BP_TZVP_MRP10"}
 MEDIA = {
     "s01_oxa": 353.15,
@@ -42,6 +43,17 @@ S03_SCENARIO = "neutralization_zwitterion"  # the production composition of S03
 ETA0_V = 0.10  # per-electron uncertainty scale; used only for the near-threshold marker
 HIGH_CHARGE = {"al3", "fe3", "sn4", "au3"}
 NOT_EVALUATED = "not evaluated"
+# Long-range electrostatic (Debye-Hueckel type) bracket for charged species; COSMO-RS has no
+# long-range ion-ion term. "none" is the production result; the other two are sensitivity runs.
+DH_MODELS = {"none": None, "guntelberg": 1.0, "extended": 1.5}
+
+
+def dh_lngamma(dh: dict | None, charge: int, fid: str) -> float:
+    """ln gamma of an ion of the given charge in medium fid under the active DH model."""
+    if dh is None or dh["ba"] is None or charge == 0:
+        return 0.0
+    a = ox.debye_huckel_a(MEDIA[fid])
+    return ox.log_gamma_dh(charge, dh["ionic_strength"][fid], a, dh["ba"]) * ox.LN10
 
 
 def read_csv(path: Path) -> list[dict]:
@@ -100,12 +112,20 @@ class Variant:
             for r in read_csv(base / "transfer_gibbs_energies.csv")
             if r["level"] == self.level and r["delta_tr_mu_kj_mol"]
         }
+        # Species added after production (Milestone 6 oxalate follow-up), same level and media.
+        extra = ROOT / "runs" / EXTRA_RUNS.get(key, "") / "cosmo-rs" / "extracted"
+        if key in EXTRA_RUNS and (extra / "transfer_gibbs_energies.csv").is_file():
+            for r in read_csv(extra / "transfer_gibbs_energies.csv"):
+                k = (r["species_id"], r["medium_id"])
+                if r["level"] == self.level and r["delta_tr_mu_kj_mol"] and k not in self.transfer:
+                    self.transfer[k] = float(r["delta_tr_mu_kj_mol"])
         self.salt_transfer = {
             (r["salt_id"], r["medium_id"]): float(r["delta_tr_mu_salt_kj_mol"])
             for r in read_csv(base / "salt_transfer_gibbs_energies.csv")
             if r["level"] == self.level and r["delta_tr_mu_salt_kj_mol"]
         }
         self.exchange: dict[tuple[str, str], tuple[float, str]] = {}
+        self.charge: dict[str, int] = {}
         for r in read_csv(base / "reaction_solvation.csv"):
             if r["level"] != self.level or not r["delta_r_solv_plus_ligands_kj_mol"]:
                 continue
@@ -113,6 +133,8 @@ class Variant:
                 float(r["delta_r_solv_plus_ligands_kj_mol"]),
                 r["medium_status"],
             )
+            if r["product_charge"] not in ("", None):
+                self.charge[r["product_form"]] = int(float(r["product_charge"]))
 
 
 def medium_id(fid: str) -> str:
@@ -130,12 +152,15 @@ def compositions() -> dict[str, dict]:
     for fid in MEDIA:
         c = res.resolve(fid, scenario=S03_SCENARIO if fid.startswith("s03") else None)
         n_tot = sum(c.amounts_mol.values())
+        kg_w = c.amounts_mol.get("wat", 0.0) * 0.018015
+        ion = 0.5 * sum(n * lib.species[s].charge ** 2 for s, n in c.amounts_mol.items()) / kg_w
         out[fid] = {
             "status": c.status,
             "mass_g": c.total_mass_g,
             "n_total": n_tot,
             "m_avg_kg_mol": c.total_mass_g / n_tot / 1000.0,
             "h2o2_mol_per_kg": c.amounts_mol.get("h2o2", 0.0) / c.total_mass_g * 1000.0,
+            "ionic_strength_molal": ion,
         }
     return out
 
@@ -175,7 +200,7 @@ def medium_oxidant(v: Variant, ref: dict, client: dict, comp: dict) -> list[dict
     return rows
 
 
-def margins(v: Variant, ref: dict, oxid: dict[str, dict]) -> list[dict]:
+def margins(v: Variant, ref: dict, oxid: dict[str, dict], dh: dict | None = None) -> list[dict]:
     rows = []
     mw = ref["molar_mass_water_kg_mol"]
     for state, m in ref["metals"].items():
@@ -202,31 +227,42 @@ def margins(v: Variant, ref: dict, oxid: dict[str, dict]) -> list[dict]:
                 row["status"] = "anchor transfer missing"
                 rows.append(row)
                 continue
+            lg_m, lg_cl = dh_lngamma(dh, z, fid), dh_lngamma(dh, -1, fid)
+            dtr_eff = dtr + ox.rt(t) * lg_m  # free-ion activity coefficient in E'
+
+            def dg(lb, g, n, sp, _t=t, _fid=fid, _lgm=lg_m, _lgcl=lg_cl, _z=z):
+                # concentration-based exchange term: K_c = K_a * g_M g_Cl^n / g_complex
+                corr = _lgm + n * _lgcl - dh_lngamma(dh, v.charge.get(sp, _z - n), _fid)
+                return ox.exchange_gibbs(lb, g, n, _t, mw) - ox.rt(_t) * corr
+
             known_lo, known_hi, gaps_hi = [], [], []
             n_known = n_gap = 0
             beta_t_corrected = True
             for n, entry in m["chloro"].items():
                 gs = [
-                    v.exchange[(sp, med)][0] for sp in entry["species"] if (sp, med) in v.exchange
+                    (v.exchange[(sp, med)][0], sp)
+                    for sp in entry["species"]
+                    if (sp, med) in v.exchange
                 ]
                 if not gs:
                     continue
+                g_min, g_max = min(gs), max(gs)
                 if entry["log_beta"] is None:
                     n_gap += 1
-                    gaps_hi.append(ox.exchange_gibbs(0.0, min(gs), int(n), t, mw))
+                    gaps_hi.append(dg(0.0, g_min[0], int(n), g_min[1]))
                     continue
                 n_known += 1
                 lb, ok = ox.value_at(entry["log_beta"], t)
                 beta_t_corrected &= ok
-                known_lo.append(ox.exchange_gibbs(lb, max(gs), int(n), t, mw))
-                known_hi.append(ox.exchange_gibbs(lb, min(gs), int(n), t, mw))
+                known_lo.append(dg(lb, g_max[0], int(n), g_max[1]))
+                known_hi.append(dg(lb, g_min[0], int(n), g_min[1]))
             alpha_c = ox.side_reaction_coefficient(known_hi, t)
             alpha_lo = ox.side_reaction_coefficient(known_lo, t)
             alpha_hi = ox.side_reaction_coefficient(known_hi + gaps_hi, t)
             e_ox = oxid[fid]["e_ox_v"]
-            e_c = ox.formal_potential(e0, dtr, alpha_c, z, t)
-            e_lo = ox.formal_potential(e0, dtr, alpha_lo, z, t)  # least complexation: highest E'
-            e_hi = ox.formal_potential(e0, dtr, alpha_hi, z, t)
+            e_c = ox.formal_potential(e0, dtr_eff, alpha_c, z, t)
+            e_lo = ox.formal_potential(e0, dtr_eff, alpha_lo, z, t)  # least complexation
+            e_hi = ox.formal_potential(e0, dtr_eff, alpha_hi, z, t)
             flags = []
             if state in HIGH_CHARGE:
                 flags.append(f"anchor charge {z}+")
@@ -242,6 +278,8 @@ def margins(v: Variant, ref: dict, oxid: dict[str, dict]) -> list[dict]:
                 flags.append("S03 composition provisional")
             row.update(
                 {
+                    "dh_model": dh["model"] if dh else "none",
+                    "ln_gamma_anchor": lg_m,
                     "n_chloro_with_beta": n_known,
                     "n_chloro_gap": n_gap,
                     "log10_alpha": math.log10(alpha_c),
@@ -345,7 +383,13 @@ def medium_summary(best: dict, client: dict, ref: dict) -> list[dict]:
 
 
 def flags(
-    v: Variant, ref: dict, client: dict, comp: dict, oxid: dict, mrows: list[dict]
+    v: Variant,
+    ref: dict,
+    client: dict,
+    comp: dict,
+    oxid: dict,
+    mrows: list[dict],
+    dh: dict | None = None,
 ) -> list[dict]:
     out = []
     mw = ref["molar_mass_water_kg_mol"]
@@ -370,6 +414,10 @@ def flags(
                 row["status"] = NOT_EVALUATED + ": transfer or alpha missing"
                 out.append(row)
                 continue
+            st += ox.rt(t) * (
+                dh_lngamma(dh, ref["metals"][state]["z"], fid)
+                + sink["n_cl"] * dh_lngamma(dh, -1, fid)
+            )
             s = ox.sink_solubility_molal(
                 lk, st, sink["n_cl"], oxid[fid]["x_cl"], alpha[(state, fid)], t, mw
             )
@@ -394,7 +442,7 @@ def flags(
                 }
             )
             out.append(row)
-    out += oxalate_flags(v, ref, client, comp, oxid, alpha)
+    out += oxalate_flags(v, ref, client, comp, oxid, alpha, dh)
     # Oxidant budget
     z_noble = {"Cu": 2, "Ni": 2, "Sn": 2, "Ag": 1, "Au": 3, "Pb": 2}
     z_all = dict(z_noble, Fe=3, Al=3)
@@ -428,7 +476,13 @@ LOADINGS_G_PER_KG = (10.0, 50.0, 100.0)  # illustrative PCB loadings, g per kg l
 
 
 def oxalate_flags(
-    v: Variant, ref: dict, client: dict, comp: dict, oxid: dict, alpha_cl: dict
+    v: Variant,
+    ref: dict,
+    client: dict,
+    comp: dict,
+    oxid: dict,
+    alpha_cl: dict,
+    dh: dict | None = None,
 ) -> list[dict]:
     """Oxalate sinks in the oxalic medium (the only medium containing oxalate)."""
     fid, t = "s01_oxa", MEDIA["s01_oxa"]
@@ -456,9 +510,32 @@ def oxalate_flags(
             m = ref["metals"][state]
             el, n = m["element"], sink["n_metal"]
             dtr = v.transfer.get((m["anchor"], med))
+            lg_m = dh_lngamma(dh, m["z"], fid)
+            if dtr is not None:
+                dtr += ox.rt(t) * lg_m
             a_cl = alpha_cl.get((state, fid), 1.0)
             oxc = ref.get("oxalato_complexes", {}).get(state, {})
-            a_oxc = 1.0 + sum(10.0 ** e["log_beta"] * a_ox ** int(k) for k, e in oxc.items())
+            # complex M(ox)_k carries charge z - 2k; a_ox is already an activity. Where the
+            # native oxalato runs exist, the complex's own medium transfer replaces the anchor's
+            # (concentration ratio C/M = beta a_ox^k a_w^-released exp[(dtr_M - dtr_C)/RT]);
+            # otherwise the two transfers are taken equal (status column says which).
+            a_oxc, oxc_basis = 1.0, []
+            for k, e in oxc.items():
+                term = (
+                    10.0 ** e["log_beta"]
+                    * a_ox ** int(k)
+                    * math.exp(lg_m - dh_lngamma(dh, m["z"] - 2 * int(k), fid))
+                )
+                dtr_c = v.transfer.get((e["species"], med))
+                dtr_m = v.transfer.get((m["anchor"], med))
+                if dtr_c is not None and dtr_m is not None:
+                    term *= math.exp((dtr_m - dtr_c) / ox.rt(t)) / (
+                        oxid[fid]["a_water"] ** e["water_released"]
+                    )
+                    oxc_basis.append(f"{e['species']}: computed transfer")
+                else:
+                    oxc_basis.append(f"{e['species']}: transfer = anchor (not computed)")
+                a_oxc += term
             row = {
                 "variant": v.key,
                 "medium": fid,
@@ -471,6 +548,7 @@ def oxalate_flags(
                 "a_oxalate": a_ox,
                 "log10_alpha_chloro": math.log10(a_cl),
                 "log10_alpha_oxalato": math.log10(a_oxc),
+                "oxalato_basis": "; ".join(oxc_basis),
                 "source": sink["source"],
             }
             if dtr is None:
@@ -640,6 +718,67 @@ def main() -> None:
     write_csv("m6_medium_summary.csv", medium_summary(best, client, ref))
     write_csv("m6_flags.csv", flag_all)
     write_csv("m6_checks.csv", checks(summary, oxid_all, client, flag_all))
+    write_csv("m6_dh_sensitivity.csv", dh_sensitivity(ref, client, comp))
+
+
+def dh_sensitivity(ref: dict, client: dict, comp: dict) -> list[dict]:
+    """Margins and oxalate sinks with and without the long-range electrostatic bracket."""
+    ion = {fid: comp[fid]["ionic_strength_molal"] for fid in MEDIA}
+    out = []
+    for vk in RUNS:
+        v = Variant(vk)
+        oxid = {r["medium"]: r for r in medium_oxidant(v, ref, client, comp)}
+        for model, ba in DH_MODELS.items():
+            dh = {"model": model, "ba": ba, "ionic_strength": ion}
+            mrows = margins(v, ref, oxid, dh)
+            for r in mrows:
+                if r.get("status") != "computed":
+                    continue
+                out.append(
+                    {
+                        "variant": vk,
+                        "dh_model": model,
+                        "medium": r["medium"],
+                        "ionic_strength_molal": ion[r["medium"]],
+                        "kind": "margin",
+                        "item": r["state"],
+                        "log10_alpha": r["log10_alpha"],
+                        "ln_gamma_anchor": r["ln_gamma_anchor"],
+                        "eta_v": r["eta_v"],
+                    }
+                )
+            alpha = {
+                (r["state"], r["medium"]): 10 ** r["log10_alpha"]
+                for r in mrows
+                if r.get("status") == "computed"
+            }
+            for r in oxalate_flags(v, ref, client, comp, oxid, alpha, dh):
+                if r["ph_used"] != client["ph_operational"]["s01_oxa"]:
+                    continue
+                out.append(
+                    {
+                        "variant": vk,
+                        "dh_model": model,
+                        "medium": r["medium"],
+                        "ionic_strength_molal": ion[r["medium"]],
+                        "kind": "oxalate sink",
+                        "item": r["flag"],
+                        "log10_alpha": r["log10_alpha_chloro"],
+                        "log10_alpha_oxalato": r["log10_alpha_oxalato"],
+                        "solubility_central_mol_per_kg_liquid": r.get(
+                            "solubility_central_mol_per_kg_liquid"
+                        ),
+                        "solubility_no_chloro_mol_per_kg_liquid": r.get(
+                            "solubility_no_chloro_mol_per_kg_liquid"
+                        ),
+                        "max_dissolved_pct_at_50g_per_kg": r.get("max_dissolved_pct_at_50g_per_kg"),
+                        "log_ksp_for_99pct_precip_at_50g_per_kg": r.get(
+                            "log_ksp_for_99pct_precip_at_50g_per_kg"
+                        ),
+                        "status": r["status"],
+                    }
+                )
+    return out
 
 
 if __name__ == "__main__":

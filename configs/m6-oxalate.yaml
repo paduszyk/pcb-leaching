@@ -1,0 +1,52 @@
+# Milestone 6 oxalate follow-up (user decision 2026-12-08): production-mr.yaml plus oxalate,
+# hydrogen oxalate and the Cu/Ni oxalato complexes, at BP_TZVP_MR. Run after
+# m6-oxalate-qualification.yaml and `library qualify m6-oxalate-qualification`. The existing
+# species must reproduce production-mr; tools/milestone6_margins.py reads the complex transfer
+# energies from this run (docs/milestone-6-oxidative-dissolution.md, section 4).
+name: m6-oxalate
+levels: [BP_TZVP_MR]
+solvents:
+  source: builtin
+  include_generated_variants: true
+  # S03 composition hypothesis selected by the user on 2026-12-04. It stays a hypothesis:
+  # S03 results are labelled provisional. It needs hydrogen malonate (`ids: [hmal]` below).
+  scenarios: {s03_mal_gly_naoh: neutralization_zwitterion}
+species:
+  # hmal: S03 neutralization product. ox, hoxa and the Cu/Ni oxalato complexes: Milestone 6
+  # oxalate follow-up (acid_base_components and metal_hbd_complexes are not selected whole).
+  ids: [hmal, ox, hoxa, cu2_1_ox_2_wat, cu2_2_ox, ni2_1_ox_4_wat]
+  collections:
+    # Solvent and formulation constituents: without them every medium is blocked (spec 5.5.5).
+    # oh is needed only for the blocked formal-reagent S03 bookkeeping; it is cheap and kept.
+    - solvent_components
+    - bare_metal_ions
+    - metal_chloride_complexes
+    - hydrated_metal_ions
+    - metal_chloride_water_complexes
+modes:
+  affinity: true
+  idac: true
+  salt: true
+  transfer: true
+  activity: true
+  sigma_profile: true
+  sigma_potential: true
+  mixing: false
+  reaction: false
+  redox: false
+references:
+  - water
+composition_study:
+  dry: true
+  hydrated: true
+  hydrogen_peroxide: true
+# wt% basis confirmed 2026-12-04; the only provisional media are S03 (selected hypothesis).
+allow_provisional_compositions: true
+execution:
+  workers: 4
+  progress: true
+  resume: true
+reports:
+  csv: true
+  excel: true
+  figures: true

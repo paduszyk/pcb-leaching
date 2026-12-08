@@ -67,6 +67,35 @@ def van_t_hoff(log_k_298: float, dh_kj_mol: float | None, temperature_k: float) 
     return log_k_298 - dh_kj_mol / (R_KJ * LN10) * (1.0 / temperature_k - 1.0 / 298.15)
 
 
+# Water density (g/cm3) at the project temperatures, for the Debye-Hueckel A parameter.
+_WATER_DENSITY = {298.15: 0.99705, 333.15: 0.98320, 353.15: 0.97179}
+
+
+def debye_huckel_a(temperature_k: float) -> float:
+    """Debye-Hueckel A (kg^1/2 mol^-1/2, log10 basis) of water at T.
+
+    A = 1.82483e6 sqrt(rho) / (eps T)^(3/2); eps from Malmberg & Maryott (1956).
+    Water, not the medium, is used: the media are about 75 mol% water, and a lower medium
+    permittivity would make the correction larger.
+    """
+    rho = _WATER_DENSITY.get(round(temperature_k, 2))
+    if rho is None:
+        raise KeyError(f"no water density tabulated at {temperature_k} K")
+    t = temperature_k - 273.15
+    eps = 87.740 - 0.40008 * t + 9.398e-4 * t**2 - 1.410e-6 * t**3
+    return 1.82483e6 * math.sqrt(rho) / (eps * temperature_k) ** 1.5
+
+
+def log_gamma_dh(charge: int, ionic_strength: float, a_param: float, ba: float) -> float:
+    """Extended Debye-Hueckel log10 gamma = -A z^2 sqrt(I) / (1 + Ba sqrt(I)).
+
+    Long-range electrostatics only, which COSMO-RS does not contain. A sensitivity test at
+    the media's ionic strengths (about 4-6 mol/kg), far outside the law's validity range.
+    """
+    sq = math.sqrt(ionic_strength)
+    return -a_param * charge**2 * sq / (1.0 + ba * sq)
+
+
 def van_t_hoff_cp(
     log_k_298: float, dh_kj_mol: float, dcp_j_mol_k: float, temperature_k: float
 ) -> float:

@@ -161,6 +161,34 @@ Consequence for the margins: removing Cu chloro complexation lowers eta(Cu) by a
 (log α 4.5 at z = 2); all conclusions in 2.2 stand. The chloro α values of Cu, Ni, Fe(II)
 and the other divalent ions should be treated as upper bounds.
 
+#### 2.5.1 Long-range electrostatics (Debye–Hückel bracket, 2026-12-08)
+
+COSMO-RS has no long-range ion–ion term, so the hypothesis above was tested by adding one.
+Ionic strength from the resolved compositions (cholinium and chloride per kg water; 6.1–6.2
+mol/kg in every medium), A(T) from the Malmberg–Maryott permittivity of water (0.569 at 353
+K), log γ = −A z² √I / (1 + Bå √I) with Bå = 1.0 (Güntelberg) and 1.5 (extended). γ enters
+the free-ion term of E′ and of the sinks, and every complexation constant as
+γ(M) γ(Cl)ⁿ / γ(complex). At I ≈ 6 mol/kg this is far outside the validity of any
+Debye–Hückel form: it is a bracket on the size of the missing term, not a correction to
+adopt. Output: `library/analysis/m6_dh_sensitivity.csv` (all four radius variants).
+
+| Quantity (P, S01, pH 1.5) | No correction | Güntelberg | Extended |
+|---|---|---|---|
+| log α Cu chloro | 4.53 | 2.12 | 2.75 |
+| CuC₂O₄ solubility, central (mol/kg liquid) | 2.9×10³ | 1.4×10² | 2.4×10² |
+| CuC₂O₄ solubility without chloro complexes | 0.084 | 1.03 | 0.42 |
+| NiC₂O₄: log Ksp needed for 99 % precipitation at 50 g/kg | −12.9 | −12.6 | −12.4 |
+| Lowest margin over all metals, media, variants (V) | 0.76 | 0.74 | 0.74 |
+
+Result: the correction does **not** explain the oxalate mismatch. It lowers the Cu chloro α
+by 1.8–2.4 log units, but it also lowers the free Cu²⁺ activity (γ ≈ 10⁻¹·⁶), so the net
+fall in CuC₂O₄ solubility is only about γ(Cl)² (10⁻⁰·⁸ to 10⁻¹·³), and the case without
+chloro complexes moves away from the measurement. Ni stays unexplained. Margins move by
+−0.03 to +0.11 V (largest for Sn(IV) in the malonic medium); every conclusion in 2.2 stands.
+What is left: the medium behaviour of the oxalato complexes themselves (taken equal to the
+aqua ion so far; computed by the native runs of section 4), the composition of the isolated
+salts, and the proton activity (client questions).
+
 ### 2.6 Checks against the measurements (qualitative; scope change confirmed)
 
 Scope change recorded: the user confirmed on 2026-12-08 that the client's efficiencies may be
@@ -196,11 +224,46 @@ for Fe, Al, Pb.
 2. §1.1 scope change for qualitative comparison with the efficiencies: confirmed (user).
 3. Oxalate gaps: closed as far as published data allow (2.5); see open question below.
 
-Open: whether to compute the oxalate ion, hydrogen oxalate and the Cu/Ni oxalato complexes
-with TURBOMOLE/COSMO-RS (they are in the library as optional species but were never run).
-That would replace the aqueous oxalato constants by medium-shifted ones; it needs native runs
-on the workstation. Separately, a Debye–Hückel-type correction for the chloro α of divalent
-ions would test the explanation in 2.5.
+4. Oxalate follow-up: Debye–Hückel bracket first (done, 2.5.1), then native runs of the
+   oxalato complexes (user, 2026-12-08). Ready to launch, not yet run.
+
+### Native runs for the oxalato complexes (to launch on the workstation)
+
+Species: `ox`, `hoxa`, `cu2_1_ox_2_wat` [Cu(ox)(H₂O)₂], `cu2_2_ox` [Cu(ox)₂]²⁻,
+`ni2_1_ox_4_wat` [Ni(ox)(H₂O)₄]. Seeds: the structure generator now builds oxalate as an
+O,O′-chelate on a cis pair of sites (`structures/complexes.py`; seed M–O distances Cu 1.95 Å,
+Ni 2.05 Å in `metal_ligand_distances.csv`). Fe, Al, Pb and Sn oxalato complexes stay blocked
+(no seed distance) until needed.
+
+Configs: `configs/m6-oxalate-qualification.yaml` (production-mr-qualification plus the five
+species; BP_TZVP enabled only because the BP_TZVP_MR optimization starts from the BP_TZVP
+geometry) and `configs/m6-oxalate.yaml` (production-mr plus the five species). The
+qualification run carries every BP_TZVP_MR species because `library qualify` keeps one run's
+evidence.
+
+```
+S="--species ox --species hoxa --species cu2_1_ox_2_wat --species cu2_2_ox --species ni2_1_ox_4_wat"
+uv run pcb-leaching library build $S
+uv run pcb-leaching turbomole plan m6-oxalate-qualification $S          # dry; check nothing else is planned
+uv run pcb-leaching turbomole prepare m6-oxalate-qualification $S --level BP_TZVP
+uv run pcb-leaching turbomole run m6-oxalate-qualification $S --level BP_TZVP --workers 4
+uv run pcb-leaching turbomole collect m6-oxalate-qualification $S
+uv run pcb-leaching turbomole prepare m6-oxalate-qualification $S --level BP_TZVP_MR
+uv run pcb-leaching turbomole run m6-oxalate-qualification $S --level BP_TZVP_MR --workers 4
+uv run pcb-leaching turbomole collect m6-oxalate-qualification $S
+uv run pcb-leaching cosmo-rs prepare m6-oxalate-qualification --level BP_TZVP_MR
+uv run pcb-leaching cosmo-rs run m6-oxalate-qualification --level BP_TZVP_MR --workers 4
+uv run pcb-leaching library qualify m6-oxalate-qualification
+uv run pcb-leaching cosmo-rs prepare m6-oxalate
+uv run pcb-leaching cosmo-rs run m6-oxalate --workers 4
+uv run pcb-leaching cosmo-rs extract m6-oxalate
+```
+
+Check after `library qualify`: the 89 previously validated BP_TZVP_MR files are still
+validated. Then rerun `tools/milestone6_margins.py`: for variant P it adds the transfer
+energies of species missing from production-mr from `runs/m6-oxalate` when that run is
+extracted, and uses a complex's own medium transfer once present (the `oxalato_basis` column
+of `m6_flags.csv` says which basis was used).
 
 ## 5. Deviations from the specification
 

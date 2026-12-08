@@ -8,7 +8,7 @@ import pytest
 
 from pcb_leaching.structures.build import build_structures, load_candidates, write_structures
 from pcb_leaching.structures.complexes import LABEL_SHAPES, build_complex_seeds
-from pcb_leaching.structures.geometry import angle_deg, covalent_bonds, sub
+from pcb_leaching.structures.geometry import angle_deg, covalent_bonds, from_xyz, sub
 from pcb_leaching.structures.identity import check_identity
 from pcb_leaching.structures.molecules import SEEDS
 from pcb_leaching.turbomole.native import Atom
@@ -31,19 +31,42 @@ def test_every_core_label_has_shapes(lib):
 
 def test_build_all_species(lib, tmp_path):
     sset = build_structures(lib, list(lib.species))
-    # 19 molecular/monatomic + 11 bare ions + 75 core complexes; 21 optional chelates blocked.
-    assert len(sset.candidates) == 105
-    assert len(sset.blocked) == 21
-    assert all("organic chelates" in r for r in sset.blocked.values())
+    # 19 molecular/monatomic + 11 bare ions + 75 core complexes + 3 Cu/Ni oxalato complexes;
+    # 18 optional chelates blocked (other ligands, or oxalate without a seed distance).
+    assert len(sset.candidates) == 108
+    assert len(sset.blocked) == 18
+    assert all("organic chelates" in r or r.endswith("-ox") for r in sset.blocked.values()), (
+        sset.blocked
+    )
     # Every candidate multiplicity from the definitions is present.
     for sid, cands in sset.candidates.items():
         geoms = {c.geometry_id for c in cands}
         assert len(cands) == len(geoms) * len(lib.species[sid].multiplicities)
     write_structures(sset, tmp_path, "fp")
     loaded, blocked = load_candidates(tmp_path)
-    assert len(loaded) == 105 and len(blocked) == 21
+    assert len(loaded) == 108 and len(blocked) == 18
     again = build_structures(lib, list(lib.species))
     assert again.files == sset.files  # deterministic
+
+
+def test_oxalate_chelate_seeds(lib):
+    sset = build_structures(lib, ["cu2_1_ox_2_wat", "cu2_2_ox", "ni2_1_ox_4_wat"])
+    assert not sset.blocked
+    geoms = {sid: sorted({c.geometry_id for c in cs}) for sid, cs in sset.candidates.items()}
+    assert geoms == {
+        "cu2_1_ox_2_wat": ["dtd", "sqpl-cis"],
+        "cu2_2_ox": ["sqpl"],
+        "ni2_1_ox_4_wat": ["oct-cis"],
+    }
+    c = next(c for c in sset.candidates["cu2_2_ox"])
+    atoms = from_xyz(sset.files[c.xyz_file])
+    # Two planar five-membered rings: each C bonded to one donor O, one C and one outer O.
+    assert len(c.bonds) == 10
+    for i, j in c.bonds:
+        d = math.dist(atoms[i].xyz, atoms[j].xyz)
+        assert 1.2 < d < 1.6
+    assert all(abs(a.z) < 1e-9 for a in atoms)
+    assert c.seed["min_nonbonded_contact_a"] > 2.5
 
 
 def test_seed_file_tamper_detected(lib, tmp_path):

@@ -79,6 +79,16 @@ def test_van_t_hoff_cp_oxalic_acid():
     assert ox.van_t_hoff_cp(-4.0, 10.0, 0.0, T) == pytest.approx(ox.van_t_hoff(-4.0, 10.0, T))
 
 
+def test_debye_huckel():
+    assert ox.debye_huckel_a(298.15) == pytest.approx(0.5092, abs=0.002)
+    assert ox.debye_huckel_a(353.15) > ox.debye_huckel_a(333.15) > ox.debye_huckel_a(298.15)
+    with pytest.raises(KeyError):
+        ox.debye_huckel_a(310.0)
+    assert ox.log_gamma_dh(0, 4.0, 0.5, 1.0) == 0.0
+    assert ox.log_gamma_dh(1, 4.0, 0.5, 1.0) == pytest.approx(-0.5 * 2 / 3)
+    assert ox.log_gamma_dh(2, 4.0, 0.5, 1.0) == pytest.approx(4 * ox.log_gamma_dh(1, 4.0, 0.5, 1.0))
+
+
 def test_free_oxalate_activity():
     a, f0 = ox.free_oxalate_activity(1.0, 1.0, 4.0, 1.0)
     # h = K1: half neutral, half HOx- (C2O4 2- negligible).
@@ -146,3 +156,10 @@ def test_reference_species_exist(reference):
         for entry in m["chloro"].values():
             for sp in entry["species"]:
                 assert sp in ids, sp
+    for state, entries in reference["oxalato_complexes"].items():
+        anchor = lib.species[reference["metals"][state]["anchor"]]
+        for k, e in entries.items():
+            sp = lib.species[e["species"]]
+            assert sp.ligands.get("ox") == int(k), e["species"]
+            # hexaaqua anchor + k ox -> complex + released waters (water balance)
+            assert anchor.ligands["wat"] - sp.ligands.get("wat", 0) == e["water_released"]

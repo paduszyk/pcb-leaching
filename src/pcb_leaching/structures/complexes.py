@@ -7,7 +7,10 @@ M-O axis); the rotation about M-O is chosen deterministically to maximize the sh
 non-bonded contact. Distinct ligand arrangements (cis/trans, fac/mer, axial/equatorial) are
 separate candidates. Seeds are starting points, not optimized structures.
 
-Organic chelates (optional collections) are not generated yet and are reported as blocked.
+Oxalate (``ox``) is built as an O,O'-chelate on a pair of cis sites (L-M-L below 115 deg): a
+planar five-membered M-O-C-C-O ring in the plane of the two donor vectors, outer C=O pointing
+away from the metal. Other organic chelates (optional collections) are not generated yet and
+are reported as blocked.
 """
 
 from __future__ import annotations
@@ -38,6 +41,10 @@ WATER_HOH = 104.5
 # distance ratio. Typical Cu(II) aqua/chloro structures have ~2.3 A axial vs ~1.97 A
 # equatorial bonds; 1.17 is a seed value, not a fitted parameter.
 JT_ELONGATION = 1.17
+# Oxalate seed bond lengths (A): coordinated C-O, C-C, free C=O; typical metal-oxalate values.
+OX_CO_BOUND, OX_CC, OX_CO_FREE = 1.28, 1.55, 1.23
+OX_MAX_BITE = 115.0  # largest L-M-L angle (deg) accepted for an oxalate chelate pair
+CHELATES = {"ox": 2}  # ligand id -> donor sites per ligand (seeded chelates only)
 
 
 def _sph(theta: float, phi: float) -> Vec:
@@ -209,6 +216,41 @@ class ComplexSeed:
     min_contact: float
 
 
+def _chelate_pairs(sites: list[int], vectors: list[Vec]) -> list[tuple[int, int]] | None:
+    """Pair chelate sites into cis pairs (first matching in index order), or None."""
+    if not sites:
+        return []
+    first = sites[0]
+    for other in sites[1:]:
+        if angle_deg(vectors[first], vectors[other]) < OX_MAX_BITE:
+            rest = _chelate_pairs([s for s in sites[1:] if s != other], vectors)
+            if rest is not None:
+                return [(first, other), *rest]
+    return None
+
+
+def _oxalate_backbone(p1: Vec, p2: Vec) -> list[tuple[str, Vec]]:
+    """C1, C2, O3 (on C1), O4 (on C2) for an oxalate bound through O at p1 and p2."""
+    mid = scale(add(p1, p2), 0.5)
+    e = unit((p2[0] - p1[0], p2[1] - p1[1], p2[2] - p1[2]))
+    w = unit(mid)  # in the chelate plane, perpendicular to e, pointing away from the metal
+    half = math.dist(p1, p2) / 2
+    h = math.sqrt(max(OX_CO_BOUND**2 - (half - OX_CC / 2) ** 2, 0.25))
+    c1 = add(mid, add(scale(e, -OX_CC / 2), scale(w, h)))
+    c2 = add(mid, add(scale(e, OX_CC / 2), scale(w, h)))
+
+    def outer(c: Vec, o: Vec, toward: Vec) -> Vec:
+        b = unit(add(unit((o[0] - c[0], o[1] - c[1], o[2] - c[2])), toward))
+        return add(c, scale(b, -OX_CO_FREE))
+
+    return [
+        ("C", c1),
+        ("C", c2),
+        ("O", outer(c1, p1, e)),
+        ("O", outer(c2, p2, scale(e, -1.0))),
+    ]
+
+
 def _water_hydrogens(o: Vec, metal: Vec, phi: float) -> tuple[Vec, Vec]:
     axis = unit((o[0] - metal[0], o[1] - metal[1], o[2] - metal[2]))
     half = math.radians(WATER_HOH / 2)
@@ -222,14 +264,16 @@ def build_complex_seeds(
     metal_symbol: str, metal_state: str, ligands: dict[str, int], label: str
 ) -> list[ComplexSeed]:
     """All seeds for one complex: each shape for its label times each distinct arrangement."""
-    unsupported = sorted(set(ligands) - {"cl", "wat"})
+    unsupported = sorted(set(ligands) - {"cl", "wat", *CHELATES})
     if unsupported:
         raise DefinitionError(
             f"no seed generator for ligand(s) {unsupported}; organic chelates are not yet built"
         )
     if label not in LABEL_SHAPES:
         raise DefinitionError(f"unknown starting-geometry label {label!r}")
-    lig_list = sorted(itertools.chain.from_iterable([k] * n for k, n in ligands.items()))
+    lig_list = sorted(
+        itertools.chain.from_iterable([k] * (n * CHELATES.get(k, 1)) for k, n in ligands.items())
+    )
     table = distance_table()
     seeds = []
     for shape in LABEL_SHAPES[label]:
@@ -241,6 +285,9 @@ def build_complex_seeds(
             )
         elongated = axial if shape == "eoct" else ()
         for assign in _arrangements(len(vectors), lig_list, vectors, elongated):
+            pairs = _chelate_pairs([i for i, k in enumerate(assign) if k in CHELATES], vectors)
+            if pairs is None:
+                continue  # chelate sites not pairwise cis in this arrangement
             atoms = [Atom(metal_symbol, 0.0, 0.0, 0.0)]
             donors: list[tuple[int, str, float]] = []
             members: dict[int, list[int]] = {}
@@ -257,6 +304,13 @@ def build_complex_seeds(
                 members[idx] = [idx]
                 if lig == "wat":
                     waters.append((idx, pos))
+            for a, b in pairs:
+                ia, ib = a + 1, b + 1  # donor atom index = site index + 1 (metal first)
+                ring = [ia, ib]
+                for el, xyz in _oxalate_backbone(atoms[ia].xyz, atoms[ib].xyz):
+                    ring.append(len(atoms))
+                    atoms.append(Atom(el, *xyz))
+                members[ia] = members[ib] = ring
             # Place water hydrogens one by one, choosing the rotation that keeps the
             # shortest contact largest (deterministic grid of 12 angles).
             for o_idx, o_pos in waters:

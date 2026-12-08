@@ -213,11 +213,13 @@ oxalate_sinks:
 
 # Oxalato complexes, cumulative log10 beta_n (I = 0) for M + n ox2- = M(ox)n. Aqueous values,
 # used without a medium shift (the oxalato species were not computed with COSMO-RS).
+# species: the library complex whose medium transfer replaces the anchor's once it is computed
+# (configs/m6-oxalate.yaml); water_released: waters set free from the hexaaqua anchor.
 oxalato_complexes:
   cu2:
-    1: {log_beta: 5.622, source: "NBS 1982 (derived)"}
-    2: {log_beta: 9.371, source: "NBS 1982 (derived)"}
+    1: {log_beta: 5.622, source: "NBS 1982 (derived)", species: cu2_1_ox_2_wat, water_released: 4}
+    2: {log_beta: 9.371, source: "NBS 1982 (derived)", species: cu2_2_ox, water_released: 6}
   ni2:
-    1: {log_beta: 5.17, source: "Baeyens, Bradbury & Hummel 2003, J. Solution Chem. 32, 319 (22 C, +-0.05)"}
+    1: {log_beta: 5.17, source: "Baeyens, Bradbury & Hummel 2003, J. Solution Chem. 32, 319 (22 C, +-0.05)", species: ni2_1_ox_4_wat, water_released: 2}
 
 molar_masses_g_mol: {Ag: 107.868, Al: 26.982, Au: 196.967, Cu: 63.546, Fe: 55.845, Ni: 58.693, Pb: 207.2, Sn: 118.71}
