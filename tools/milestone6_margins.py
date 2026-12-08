@@ -39,7 +39,7 @@ MEDIA = {
     "s04_for": 333.15,
 }
 S03_SCENARIO = "neutralization_zwitterion"  # the production composition of S03
-ETA0_V = 0.10
+ETA0_V = 0.10  # per-electron uncertainty scale; used only for the near-threshold marker
 HIGH_CHARGE = {"al3", "fe3", "sn4", "au3"}
 NOT_EVALUATED = "not evaluated"
 
@@ -317,7 +317,7 @@ def weights(client: dict, ref: dict) -> dict[str, dict[str, float]]:
     return {"mass_fraction": mass, "mole_fraction": {e: moles[e] / s for e in moles}}
 
 
-def scores(best: dict, client: dict, ref: dict) -> list[dict]:
+def medium_summary(best: dict, client: dict, ref: dict) -> list[dict]:
     out = []
     ws = weights(client, ref)
     for vk in RUNS:
@@ -334,8 +334,6 @@ def scores(best: dict, client: dict, ref: dict) -> list[dict]:
                         "variant": vk,
                         "medium": med,
                         "weights": wname,
-                        "eta0_v": ETA0_V,
-                        "lpi": ox.leaching_score(etas, w, ETA0_V),
                         "weighted_mean_eta_v": sum(w[e] * etas[e] for e in common) / wsum,
                         "min_eta_v": etas[low],
                         "min_eta_element": low,
@@ -396,18 +394,7 @@ def flags(
                 }
             )
             out.append(row)
-    # Oxalate sinks: data gaps
-    out.append(
-        {
-            "variant": v.key,
-            "medium": "s01_oxa",
-            "flag": "oxalate precipitation (Cu, Ni)",
-            "element": "Cu,Ni",
-            "status": NOT_EVALUATED
-            + ": oxalic acid pKa1, NiC2O4 Ksp, medium oxalate activity and S/L missing; "
-            "precipitation confirmed experimentally by the client",
-        }
-    )
+    out += oxalate_flags(v, ref, client, comp, oxid, alpha)
     # Oxidant budget
     z_noble = {"Cu": 2, "Ni": 2, "Sn": 2, "Ag": 1, "Au": 3, "Pb": 2}
     z_all = dict(z_noble, Fe=3, Al=3)
@@ -437,6 +424,106 @@ def flags(
     return out
 
 
+LOADINGS_G_PER_KG = (10.0, 50.0, 100.0)  # illustrative PCB loadings, g per kg liquid
+
+
+def oxalate_flags(
+    v: Variant, ref: dict, client: dict, comp: dict, oxid: dict, alpha_cl: dict
+) -> list[dict]:
+    """Oxalate sinks in the oxalic medium (the only medium containing oxalate)."""
+    fid, t = "s01_oxa", MEDIA["s01_oxa"]
+    med, wref = medium_id(fid), water_ref(t)
+    mw = ref["molar_mass_water_kg_mol"]
+    oa = ref["oxalic_acid"]
+    pk1 = -ox.van_t_hoff_cp(
+        -oa["pk1"]["value_298"], oa["pk1"]["dh_kj_mol"], oa["pk1"]["dcp_j_mol_k"], t
+    )
+    pk2 = -ox.van_t_hoff_cp(
+        -oa["pk2"]["value_298"], oa["pk2"]["dh_kj_mol"], oa["pk2"]["dcp_j_mol_k"], t
+    )
+    mu_s, x_s = v.mu[(med, oa["constituent"])]
+    a_h2ox_all = ox.activity_from_mu(
+        mu_s, x_s, v.mu[(wref, oa["constituent"])][0], t, molal_reference=True, molar_mass_water=mw
+    )
+    ph = client["ph_operational"][fid]
+    wf, mm = client["pcb_mass_fraction_percent"], ref["molar_masses_g_mol"]
+    sl = client.get("solid_to_liquid_g_pcb_per_kg_liquid")
+    out = []
+    for dph in (0.0, -client["ph_uncertainty"], client["ph_uncertainty"]):
+        a_ox, f0 = ox.free_oxalate_activity(a_h2ox_all, pk1, pk2, ph + dph)
+        for name, sink in ref["oxalate_sinks"].items():
+            state = sink["metal"]
+            m = ref["metals"][state]
+            el, n = m["element"], sink["n_metal"]
+            dtr = v.transfer.get((m["anchor"], med))
+            a_cl = alpha_cl.get((state, fid), 1.0)
+            oxc = ref.get("oxalato_complexes", {}).get(state, {})
+            a_oxc = 1.0 + sum(10.0 ** e["log_beta"] * a_ox ** int(k) for k, e in oxc.items())
+            row = {
+                "variant": v.key,
+                "medium": fid,
+                "flag": f"{name} precipitation",
+                "element": el,
+                "ph_used": ph + dph,
+                "pk1_T": pk1,
+                "pk2_T": pk2,
+                "a_h2ox": a_h2ox_all * f0,
+                "a_oxalate": a_ox,
+                "log10_alpha_chloro": math.log10(a_cl),
+                "log10_alpha_oxalato": math.log10(a_oxc),
+                "source": sink["source"],
+            }
+            if dtr is None:
+                row["status"] = NOT_EVALUATED + ": anchor transfer missing"
+                out.append(row)
+                continue
+            to_kg_liquid = mw / comp[fid]["m_avg_kg_mol"]
+            per_g = wf[el] / 100.0 / mm[el]  # mol metal per g PCB
+            if sink["log_ksp"] is None:
+                # log Ksp below which the dissolved metal would fall under 1 % of the board's
+                # metal at each illustrative loading (central speciation).
+                for load in LOADINGS_G_PER_KG:
+                    c_target = 0.01 * per_g * load / to_kg_liquid  # molal-equivalent
+                    free = c_target / (a_cl * a_oxc)
+                    log_ksp_crit = (
+                        n * math.log10(free) + n * dtr / (ox.rt(t) * ox.LN10) + math.log10(a_ox)
+                    )
+                    row[f"log_ksp_for_99pct_precip_at_{int(load)}g_per_kg"] = log_ksp_crit
+                row["status"] = NOT_EVALUATED + ": no evaluated Ksp (threshold log Ksp given)"
+                out.append(row)
+                continue
+            lk298, _ = ox.value_at(sink["log_ksp"], 298.15)
+            lk = ox.van_t_hoff(lk298, sink["dh_kj_mol"], t)
+            sol = {}
+            for label, alpha, d in (
+                ("central", a_cl * a_oxc, dtr),
+                ("no_chloro", a_oxc, dtr),
+                ("no_complexes", 1.0, dtr),
+                ("no_medium_transfer", a_cl * a_oxc, 0.0),
+            ):
+                sol[label] = (
+                    ox.oxalate_sink_solubility_molal(lk, n, d, a_ox, alpha, t) * to_kg_liquid
+                )
+                row[f"solubility_{label}_mol_per_kg_liquid"] = sol[label]
+            row["log_ksp_T"] = lk
+            row["ksp_t_corrected"] = sink["dh_kj_mol"] is not None
+            for load in LOADINGS_G_PER_KG:
+                avail = per_g * load
+                row[f"max_dissolved_pct_at_{int(load)}g_per_kg"] = min(
+                    100.0, 100.0 * sol["central"] / avail
+                )
+            thresh = sol["central"] / per_g
+            row["loading_threshold_g_per_kg_liquid"] = thresh
+            if sl is not None:
+                row["status"] = "fires" if sl > thresh else "clear"
+            elif thresh > 1000.0:
+                row["status"] = "clear: threshold above 1 kg PCB per kg liquid"
+            else:
+                row["status"] = NOT_EVALUATED + ": S/L not received (threshold given)"
+            out.append(row)
+    return out
+
+
 def spearman(a: list[float], b: list[float]) -> float | None:
     if len(a) < 3:
         return None
@@ -461,7 +548,9 @@ def spearman(a: list[float], b: list[float]) -> float | None:
         return None
 
 
-def checks(summary: list[dict], oxid_all: list[dict], client: dict) -> list[dict]:
+def checks(
+    summary: list[dict], oxid_all: list[dict], client: dict, flag_all: list[dict]
+) -> list[dict]:
     out = []
     by = defaultdict(dict)
     for r in oxid_all:
@@ -506,12 +595,26 @@ def checks(summary: list[dict], oxid_all: list[dict], client: dict) -> list[dict
                 "single runs, weak test",
             }
         )
+    cu = next(
+        r
+        for r in flag_all
+        if r["variant"] == "P"
+        and r["flag"] == "CuC2O4 precipitation"
+        and r["ph_used"] == client["ph_operational"]["s01_oxa"]
+    )
+    cu_result = (
+        "Cu: fires"
+        if cu["status"] == "fires"
+        else "Cu: does not fire with chloro complexation "
+        f"({cu['solubility_central_mol_per_kg_liquid']:.3g} mol/kg); "
+        f"without it {cu['solubility_no_complexes_mol_per_kg_liquid']:.2g} mol/kg"
+    )
     out.append(
         {
-            "check": "(a) precipitation flag fires for Cu, Ni in oxalic medium",
-            "result": NOT_EVALUATED,
-            "detail": "oxalate data gaps; precipitation confirmed experimentally "
-            "(positive control pending)",
+            "check": "(a) oxalate precipitation flag fires for Cu, Ni in oxalic medium",
+            "result": cu_result,
+            "detail": "precipitation confirmed experimentally (positive control); NiC2O4: no "
+            "evaluated Ksp, threshold in m6_flags.csv",
         }
     )
     return out
@@ -534,9 +637,9 @@ def main() -> None:
     write_csv("m6_medium_oxidant.csv", oxid_all)
     write_csv("m6_margins.csv", margin_all)
     write_csv("m6_element_margins.csv", summary)
-    write_csv("m6_scores.csv", scores(best, client, ref))
+    write_csv("m6_medium_summary.csv", medium_summary(best, client, ref))
     write_csv("m6_flags.csv", flag_all)
-    write_csv("m6_checks.csv", checks(summary, oxid_all, client))
+    write_csv("m6_checks.csv", checks(summary, oxid_all, client, flag_all))
 
 
 if __name__ == "__main__":

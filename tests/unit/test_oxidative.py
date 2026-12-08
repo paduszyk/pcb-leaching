@@ -70,14 +70,30 @@ def test_formal_potential():
     assert 0.34 - e == pytest.approx(RT * math.log(10) / (2 * F))
 
 
-def test_leaching_score():
-    w = {"Cu": 0.5, "Au": 0.5, "Zz": 1.0}
-    etas = {"Cu": 10.0, "Au": -10.0}
-    # Zz has no margin: weights renormalised over Cu and Au.
-    assert ox.leaching_score(etas, w, 0.1) == pytest.approx(0.0)
-    assert ox.leaching_score({"Cu": 1.0}, {"Cu": 1.0}, 0.1) == pytest.approx(1.0)
-    with pytest.raises(ValueError):
-        ox.leaching_score({}, w, 0.1)
+def test_van_t_hoff_cp_oxalic_acid():
+    # Kettler et al. 1998: pK1 1.401, dH -0.7 kJ/mol, dCp -231 J/(K mol).
+    lk = ox.van_t_hoff_cp(-1.401, -0.7, -231.0, T)
+    assert -lk == pytest.approx(1.584, abs=0.002)
+    assert ox.van_t_hoff_cp(-1.401, -0.7, -231.0, 298.15) == pytest.approx(-1.401)
+    # dCp = 0 reduces to van 't Hoff.
+    assert ox.van_t_hoff_cp(-4.0, 10.0, 0.0, T) == pytest.approx(ox.van_t_hoff(-4.0, 10.0, T))
+
+
+def test_free_oxalate_activity():
+    a, f0 = ox.free_oxalate_activity(1.0, 1.0, 4.0, 1.0)
+    # h = K1: half neutral, half HOx- (C2O4 2- negligible).
+    assert f0 == pytest.approx(1 / (2 + 1e-3))
+    assert a == pytest.approx(f0 * 1e-3)
+
+
+def test_oxalate_sink_solubility():
+    # Water-like: m = Ksp / a_ox for a 1:1 salt.
+    assert ox.oxalate_sink_solubility_molal(-9.0, 1, 0.0, 1e-3, 1.0, T) == pytest.approx(1e-6)
+    # 2:1 salt: m = sqrt(Ksp / a_ox).
+    assert ox.oxalate_sink_solubility_molal(-11.0, 2, 0.0, 1e-3, 1.0, T) == pytest.approx(1e-4)
+    # Anchor stabilised by RT ln 10: ten times more soluble (1:1).
+    s = ox.oxalate_sink_solubility_molal(-9.0, 1, -RT * math.log(10), 1e-3, 1.0, T)
+    assert s == pytest.approx(1e-5)
 
 
 def test_sink_solubility():
@@ -108,6 +124,11 @@ def test_reference_structure(reference):
                 assert 298.15 in entry["log_beta"], (state, n)
     for sink in reference["chloride_sinks"].values():
         assert sink["metal"] in reference["metals"]
+    for sink in reference["oxalate_sinks"].values():
+        assert sink["metal"] in reference["metals"]
+        assert sink["n_metal"] * reference["metals"][sink["metal"]]["z"] == 2
+    for state in reference["oxalato_complexes"]:
+        assert state in reference["metals"]
     assert set(reference["molar_masses_g_mol"]) == {
         reference["metals"][s]["element"] for s in reference["metals"]
     }

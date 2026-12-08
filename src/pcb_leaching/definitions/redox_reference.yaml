@@ -168,4 +168,56 @@ chloride_sinks:
     source: "IUPAC-Pb 7.2, quoted as 'ca.' (not evaluated by IUPAC)"
     indicative: true
 
+# Oxalate system (Milestone 6 oxalate flag, added 2026-12-08). Free oxalate in the oxalic
+# medium follows from the COSMO-RS activity of neutral oxalic acid and the operational pH:
+# a(ox2-) = a(H2ox) K1 K2 / a(H+)^2. Dissociation: Kettler, Wesolowski & Palmer (1998)
+# J. Chem. Eng. Data 43, 337, doi:10.1021/je970195z, infinite dilution, 25 C, with dH and dCp.
+oxalic_acid:
+  pk1: {value_298: 1.401, dh_kj_mol: -0.7, dcp_j_mol_k: -231, source: "Kettler et al. 1998 (+-0.052)"}
+  pk2: {value_298: 4.264, dh_kj_mol: -7.3, dcp_j_mol_k: -229, source: "Kettler et al. 1998 (+-0.014)"}
+  constituent: oxa
+
+# MC2O4 (M2C2O4 for Ag) = n M + ox2-. log_ksp null = no evaluated value found: the flag then
+# reports the log Ksp below which the metal would precipitate.
+oxalate_sinks:
+  CuC2O4:
+    metal: cu2
+    n_metal: 1
+    log_ksp: {298.15: -9.354}
+    dh_kj_mol: null
+    source: "NBS 1982 (derived); CRC 8-118 gives 4.43e-10 (log -9.354)"
+  Ag2C2O4:
+    metal: ag1
+    n_metal: 2
+    log_ksp: {298.15: -11.267}
+    dh_kj_mol: 59.26
+    source: "NBS 1982 (derived); CRC 8-118 gives 5.40e-12 (log -11.268)"
+  NiC2O4:
+    metal: ni2
+    n_metal: 1
+    log_ksp: null
+    dh_kj_mol: null
+    source: "gap: NBS gives no dfG; no critically evaluated Ksp found (searched 2026-12-08)"
+  FeC2O4:
+    metal: fe2
+    n_metal: 1
+    log_ksp: null
+    dh_kj_mol: null
+    source: "gap"
+  PbC2O4:
+    metal: pb2
+    n_metal: 1
+    log_ksp: null
+    dh_kj_mol: null
+    source: "gap"
+
+# Oxalato complexes, cumulative log10 beta_n (I = 0) for M + n ox2- = M(ox)n. Aqueous values,
+# used without a medium shift (the oxalato species were not computed with COSMO-RS).
+oxalato_complexes:
+  cu2:
+    1: {log_beta: 5.622, source: "NBS 1982 (derived)"}
+    2: {log_beta: 9.371, source: "NBS 1982 (derived)"}
+  ni2:
+    1: {log_beta: 5.17, source: "Baeyens, Bradbury & Hummel 2003, J. Solution Chem. 32, 319 (22 C, +-0.05)"}
+
 molar_masses_g_mol: {Ag: 107.868, Al: 26.982, Au: 196.967, Cu: 63.546, Fe: 55.845, Ni: 58.693, Pb: 207.2, Sn: 118.71}

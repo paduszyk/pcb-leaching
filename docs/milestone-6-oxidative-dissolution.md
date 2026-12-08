@@ -1,6 +1,6 @@
 # Milestone 6: oxidative dissolution (first pass, 2026-12-08)
 
-Status: **first pass on partial client data.** Started at the user's request (2026-12-08), with
+Status: **first pass on partial client data; user decisions of 2026-12-08 applied.** Started at the user's request (2026-12-08), with
 the reference thermochemistry compiled on 2026-12-06 and the client's answers of 2026-12-08.
 Inputs still missing are placeholders (`null` in `configs/m6-client-inputs.yaml`); every check
 that needs them is reported as "not evaluated". Rerun after the client's next answer:
@@ -38,7 +38,8 @@ eta > 0 means oxidative dissolution into S is thermodynamically favoured. Code:
 | delta_r_solv_plus_ligands: medium shift of each anchor → chloro exchange incl. free Cl⁻/water | `reaction_solvation.csv` (Milestone 5) |
 | a_H₂O₂ (1 mol/kg aqueous reference), a_w (pure water) | `chemical_potentials.csv` (COSMO-RS, reported composition) |
 | a_H+ = 10^-pH | client, operational pH |
-| Weights for the score: PCB mass fractions | client |
+| Weights for the medium summary: PCB mass fractions | client |
+| Oxalic acid pK₁, pK₂ (ΔH, ΔCp); CuC₂O₄, Ag₂C₂O₄ Ksp; Cu, Ni oxalato β | `redox_reference.yaml` (Kettler et al. 1998; NBS; CRC; Baeyens et al. 2003) |
 
 ### Conventions and approximations
 
@@ -112,57 +113,94 @@ Main points:
 4. **The four DES rank S04 ≈ S01 ≈ S02 > S03** for every metal. S01 and S02 differ by less
    than the ranges.
 
-### 2.3 Score
+### 2.3 Medium summary (no score)
 
-With eta₀ = 0.1 V the proposed score LPI = Σ w tanh(eta/eta₀) is **1.000 for every medium**:
-all margins saturate it. It does not discriminate, so `m6_scores.csv` also gives the weighted
-mean margin (S04 2.00, S01 1.96, S02 1.95, S03 1.76 V with mass weights) and the bottleneck
-metal (Au everywhere). Choosing a replacement is a user decision (Section 4).
+User decision 2026-12-08: report the margins and the bottleneck metal; the proposed score
+(Σ w tanh(eta/eta₀)) is dropped because it saturates at 1.000 for every medium.
+`m6_medium_summary.csv` gives, per medium, the weighted mean margin (S04 2.00, S01 1.96,
+S02 1.95, S03 1.76 V with mass weights) and the bottleneck metal, which is Au everywhere
+(0.80 V in S03, 1.09–1.14 V elsewhere).
 
 ### 2.4 Flags
 
 | Flag | Result |
 |---|---|
-| AgCl, PbCl₂ precipitation | Clear in every medium: chloro complexation keeps the ideal-solution solubility above 1 mol/kg, so no realistic loading saturates them. PbCl₂ Ksp is indicative only. |
-| Cu/Ni oxalate (S01) | Not evaluated: oxalic acid pKa1, NiC₂O₄ Ksp, the medium's oxalate activity and S/L are missing. Precipitation is confirmed experimentally. |
-| H₂O₂ budget | Not evaluated (S/L missing). Threshold: stoichiometric H₂O₂ needs at least 2.7–4.0 g liquid per g PCB for Cu, Ni, Sn, Ag, Au and Pb, or 7.0–10.2 g/g if Fe(III) and Al are also oxidised by H₂O₂ (S01 is the highest because it has the least H₂O₂). |
+| AgCl, PbCl₂ | Clear in every medium: chloro complexation keeps the ideal-solution solubility above 1 mol/kg. PbCl₂ Ksp is indicative only. |
+| Oxalate sinks (S01 only) | See 2.5. |
+| H₂O₂ budget | Not evaluated (S/L missing). Stoichiometric H₂O₂ needs at least 2.7–4.0 g liquid per g PCB for Cu, Ni, Sn, Ag, Au and Pb, or 7.0–10.2 g/g if Fe(III) and Al are also oxidised by H₂O₂ (S01 highest: least H₂O₂). |
 | Acid consumption | Not evaluated (S/L missing). |
 
-### 2.5 Checks against the measurements (qualitative)
+### 2.5 Oxalate precipitation in the oxalic medium (gap closed 2026-12-08)
+
+Free oxalate: a(C₂O₄²⁻) = a(H₂ox)·K₁K₂/a(H⁺)², with a(H₂ox) from COSMO-RS (neutral oxalic
+acid, the medium constituent, on the 1 mol/kg aqueous scale, times the neutral fraction),
+pK₁ and pK₂ from Kettler, Wesolowski & Palmer (1998; 1.58 and 4.63 at 353 K with ΔH and ΔCp)
+and the client's pH. Result at pH 1.5: a(C₂O₄²⁻) = 6×10⁻⁵ (2×10⁻⁵ to 2×10⁻⁴ for pH ± 0.3).
+The oxalate ion and the oxalato complexes were never computed with COSMO-RS, so aqueous
+oxalato constants are used without a medium shift (Cu: NBS β₁, β₂; Ni: β₁ = 5.17, Baeyens et
+al. 2003).
+
+| Sink | Data | Result (P, pH 1.5) | Measured in S01 |
+|---|---|---|---|
+| Ag₂C₂O₄ | Ksp NBS, ΔH → 353 K | no precipitation (AgCl₂⁻ etc. keep Ag dissolved) | Ag 98 % leached ✓ |
+| PbC₂O₄ | no evaluated Ksp | would need log Ksp < −21 to precipitate (chloro complexation) | Pb 99 % ✓ |
+| FeC₂O₄ | no evaluated Ksp | would need log Ksp < −9.6 to −10.6 (Fe(II) only; H₂O₂ makes Fe(III)) | Fe 100 % ✓ |
+| CuC₂O₄ | log Ksp −9.354 (NBS = CRC), 298 K value | **does not precipitate** in the central model: Cu chloro complexation (log α = 4.5) keeps it dissolved. Without chloro complexes: solubility 0.0024 mol/kg, i.e. about 3 % of the board's Cu at 50 g PCB/kg liquid (1–8 % over pH ± 0.3) | Cu 2.9 % ✗/✓ |
+| NiC₂O₄ | no evaluated Ksp found | would need log Ksp < −12.6 to −13.6 for 99 % precipitation at 10–100 g/kg; tabulated transition-metal oxalates are near −9 (CuC₂O₄ −9.35, ZnC₂O₄·2H₂O −8.86, CRC) | Ni 0.2 % ✗ |
+
+The positive control is not reproduced by the central model. Cu precipitation follows if
+Cu(II) chloro complexation is switched off, and then even the size matches the measurement;
+Ni does not precipitate for any plausible Ksp. The likely cause is overestimated
+complexation of divalent first-row ions in the medium: aqueous β with ideal free-chloride
+molality (about 4.6 mol/kg on the x/M_w scale), the COSMO-RS medium shift, and no long-range
+(Debye–Hückel) electrostatics in COSMO-RS. Two other possibilities: the isolated salts are
+not CuC₂O₄/NiC₂O₄ but less soluble mixed salts (the client is asked for their composition),
+or the operational pH misstates the proton activity (a higher true pH would raise oxalate).
+
+Consequence for the margins: removing Cu chloro complexation lowers eta(Cu) by about 0.16 V
+(log α 4.5 at z = 2); all conclusions in 2.2 stand. The chloro α values of Cu, Ni, Fe(II)
+and the other divalent ions should be treated as upper bounds.
+
+### 2.6 Checks against the measurements (qualitative; scope change confirmed)
+
+Scope change recorded: the user confirmed on 2026-12-08 that the client's efficiencies may be
+used as a qualitative external check (amends spec §1.1 for Milestone 6). No fitting.
 
 | Check | Result |
 |---|---|
-| (a) oxalate flag fires for Cu, Ni in S01 | not evaluated (data gaps) |
+| (a) oxalate flag fires for Cu, Ni in S01 | no in the central model (2.5); Cu yes without chloro complexation |
 | (b) E_ox(S03) < E_ox(S02) | holds in all variants (173 mV) |
 | (c) Au has the smallest margin | yes, in every medium |
 | (d) rank correlation of eta with efficiency, per medium | S01 ρ = 0.94 (n = 6), S02 0.62 (n = 8), S03 0.50 (n = 8) |
 
 (d) mostly reflects the aqueous E0 order (noble vs base metals), not the solvents, and rests
-on single runs; it is reported, not interpreted. Using measured yields as a qualitative check
-goes beyond spec §1.1 and was taken as covered by the user's instruction of 2026-12-08 to use
-all available data; the scope change should be recorded explicitly.
+on single runs; it is reported, not interpreted.
 
 ## 3. Placeholders and what each would change
 
 | Input (configs/m6-client-inputs.yaml) | Used for |
 |---|---|
-| `solid_to_liquid_g_pcb_per_kg_liquid` | H₂O₂ and acid budgets; leachate concentrations for every precipitation flag |
+| `solid_to_liquid_g_pcb_per_kg_liquid` | H₂O₂ and acid budgets; precipitation thresholds become fires/clear |
 | `fresh_des_in_second_stage`, `h2o2_dosing` | oxidant budget (two doses or one; decomposition at 353 K) |
-| pH temperature (in the email) | E_ox; the pH55 is rated to 60 °C, so 353 K readings may be cooled samples |
+| pH temperature (in the email) | E_ox and the free oxalate activity |
+| composition of the isolated oxalates | which solid to use in 2.5 |
 | formic acid efficiencies | checks (b)–(d) for S04 |
 
-Data gaps on our side (M6 workbook): Cu(II) β3/β4, all Fe(II), Al and Sn(IV) chloro constants,
-Ni β2–β4, Au T-dependence, oxalic acid pKa1 and the oxalate sinks.
+Remaining data gaps: Cu(II) β3/β4, all Fe(II), Al and Sn(IV) chloro constants, Ni β2–β4, Au
+T-dependence, NiC₂O₄/FeC₂O₄/PbC₂O₄ Ksp (none critically evaluated found), oxalato constants
+for Fe, Al, Pb.
 
-## 4. Decisions for the user
+## 4. Decisions (2026-12-08)
 
-1. The score saturates. Options: (a) report the margins and the bottleneck metal only, and
-   state that thermodynamics is not limiting; (b) keep a score but with eta₀ of order 1 V,
-   which ranks media by margin size without a physical threshold; (c) move the score to a
-   kinetic or budget quantity once S/L is known. Recommended: (a).
-2. Confirm the §1.1 scope change (qualitative comparison with the client's efficiencies).
-3. Whether to close the oxalate gaps (pKa1, NiC₂O₄ Ksp, COSMO-RS oxalate activity), which is
-   needed to show that the Cu/Ni precipitation follows from thermodynamics.
+1. Score: dropped; margins and the bottleneck metal are reported (user).
+2. §1.1 scope change for qualitative comparison with the efficiencies: confirmed (user).
+3. Oxalate gaps: closed as far as published data allow (2.5); see open question below.
+
+Open: whether to compute the oxalate ion, hydrogen oxalate and the Cu/Ni oxalato complexes
+with TURBOMOLE/COSMO-RS (they are in the library as optional species but were never run).
+That would replace the aqueous oxalato constants by medium-shifted ones; it needs native runs
+on the workstation. Separately, a Debye–Hückel-type correction for the chloro α of divalent
+ions would test the explanation in 2.5.
 
 ## 5. Deviations from the specification
 

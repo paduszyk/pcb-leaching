@@ -67,6 +67,52 @@ def van_t_hoff(log_k_298: float, dh_kj_mol: float | None, temperature_k: float) 
     return log_k_298 - dh_kj_mol / (R_KJ * LN10) * (1.0 / temperature_k - 1.0 / 298.15)
 
 
+def van_t_hoff_cp(
+    log_k_298: float, dh_kj_mol: float, dcp_j_mol_k: float, temperature_k: float
+) -> float:
+    """log10 K at T with constant reaction heat capacity."""
+    t0 = 298.15
+    dcp = dcp_j_mol_k / 1000.0
+    ln_k = (
+        log_k_298 * LN10
+        - dh_kj_mol / R_KJ * (1.0 / temperature_k - 1.0 / t0)
+        + dcp / R_KJ * (t0 / temperature_k - 1.0 + math.log(temperature_k / t0))
+    )
+    return ln_k / LN10
+
+
+def free_oxalate_activity(a_h2ox: float, pk1: float, pk2: float, ph: float) -> tuple[float, float]:
+    """(a_ox2-, neutral fraction) from neutral oxalic acid activity and pH (aqueous constants).
+
+    a_h2ox is the activity of all oxalic acid treated as neutral (as COSMO-RS models it); the
+    neutral fraction f0 = 1 / (1 + K1/h + K1 K2/h^2) corrects it to the H2ox form.
+    """
+    h = 10.0**-ph
+    k1, k2 = 10.0**-pk1, 10.0**-pk2
+    f0 = 1.0 / (1.0 + k1 / h + k1 * k2 / h**2)
+    return a_h2ox * f0 * k1 * k2 / h**2, f0
+
+
+def oxalate_sink_solubility_molal(
+    log_ksp: float,
+    n_metal: int,
+    transfer_anchor_kj: float,
+    a_ox: float,
+    alpha: float,
+    temperature_k: float,
+) -> float:
+    """Total dissolved metal (mol per kg-water-equivalent) in equilibrium with M_n(C2O4)(s).
+
+    ln m_free = [ln Ksp - n dtr(anchor)/RT - ln a_ox] / n; total = alpha * m_free, where alpha
+    includes chloro and oxalato complexes. Single-ion anchor transfer with a pH-derived oxalate
+    activity: the same mixed convention as the margin.
+    """
+    ln_free = (
+        log_ksp * LN10 - n_metal * transfer_anchor_kj / rt(temperature_k) - math.log(a_ox)
+    ) / n_metal
+    return alpha * math.exp(ln_free)
+
+
 def activity_from_mu(
     mu_pseudo_medium: float,
     x_medium: float,
@@ -124,18 +170,6 @@ def formal_potential(
     """E'(M(z+)/M) in the medium (V): aqueous E0 shifted by the medium terms."""
     dg_eff = transfer_anchor_kj - rt(temperature_k) * math.log(alpha)
     return e0_aq_v + dg_eff / (z * F_KJ_PER_V)
-
-
-def leaching_score(etas: Mapping[str, float], weights: Mapping[str, float], eta0_v: float) -> float:
-    """LPI = sum_M w_M tanh(eta_M / eta0), over metals present in both mappings.
-
-    Weights are renormalised to sum to 1 over the metals that have an eta.
-    """
-    common = [m for m in weights if m in etas and etas[m] is not None]
-    total = sum(weights[m] for m in common)
-    if total <= 0:
-        raise ValueError("no weighted metal has a margin")
-    return sum(weights[m] / total * math.tanh(etas[m] / eta0_v) for m in common)
 
 
 def sink_solubility_molal(
