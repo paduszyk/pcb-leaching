@@ -31,7 +31,7 @@ OUT = ROOT / "library" / "analysis"
 REFERENCE = ROOT / "src" / "pcb_leaching" / "definitions" / "redox_reference.yaml"
 CLIENT = ROOT / "configs" / "m6-client-inputs.yaml"
 RUNS = {"P": "production-mr", "R0": "radius-mr0", "R10": "radius-mr10", "RP10": "radius-mrp10"}
-EXTRA_RUNS = {"P": "m6-oxalate"}  # supplementary runs at the production level, if present
+EXTRA_RUNS = {"P": ("m6-oxalate", "m6-oxalate-qualification")}  # supplementary, if present
 LEVELS = {"P": "BP_TZVP_MR", "R0": "BP_TZVP_MR0", "R10": "BP_TZVP_MR10", "RP10": "BP_TZVP_MRP10"}
 MEDIA = {
     "s01_oxa": 353.15,
@@ -113,12 +113,18 @@ class Variant:
             if r["level"] == self.level and r["delta_tr_mu_kj_mol"]
         }
         # Species added after production (Milestone 6 oxalate follow-up), same level and media.
-        extra = ROOT / "runs" / EXTRA_RUNS.get(key, "") / "cosmo-rs" / "extracted"
-        if key in EXTRA_RUNS and (extra / "transfer_gibbs_energies.csv").is_file():
-            for r in read_csv(extra / "transfer_gibbs_energies.csv"):
+        # The production run first; the qualification run fills species whose COSMO file is
+        # unverified (diagnostic scope, labelled in the output).
+        self.transfer_source: dict[str, str] = {}
+        for run in EXTRA_RUNS.get(key, ()):
+            extra = ROOT / "runs" / run / "cosmo-rs" / "extracted" / "transfer_gibbs_energies.csv"
+            if not extra.is_file():
+                continue
+            for r in read_csv(extra):
                 k = (r["species_id"], r["medium_id"])
                 if r["level"] == self.level and r["delta_tr_mu_kj_mol"] and k not in self.transfer:
                     self.transfer[k] = float(r["delta_tr_mu_kj_mol"])
+                    self.transfer_source.setdefault(r["species_id"], f"{run} ({r['scope']})")
         self.salt_transfer = {
             (r["salt_id"], r["medium_id"]): float(r["delta_tr_mu_salt_kj_mol"])
             for r in read_csv(base / "salt_transfer_gibbs_energies.csv")
@@ -532,7 +538,10 @@ def oxalate_flags(
                     term *= math.exp((dtr_m - dtr_c) / ox.rt(t)) / (
                         oxid[fid]["a_water"] ** e["water_released"]
                     )
-                    oxc_basis.append(f"{e['species']}: computed transfer")
+                    oxc_basis.append(
+                        f"{e['species']}: computed transfer, "
+                        f"{v.transfer_source.get(e['species'], RUNS[v.key])}"
+                    )
                 else:
                     oxc_basis.append(f"{e['species']}: transfer = anchor (not computed)")
                 a_oxc += term

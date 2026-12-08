@@ -136,17 +136,16 @@ Free oxalate: a(C₂O₄²⁻) = a(H₂ox)·K₁K₂/a(H⁺)², with a(H₂ox) f
 acid, the medium constituent, on the 1 mol/kg aqueous scale, times the neutral fraction),
 pK₁ and pK₂ from Kettler, Wesolowski & Palmer (1998; 1.58 and 4.63 at 353 K with ΔH and ΔCp)
 and the client's pH. Result at pH 1.5: a(C₂O₄²⁻) = 6×10⁻⁵ (2×10⁻⁵ to 2×10⁻⁴ for pH ± 0.3).
-The oxalate ion and the oxalato complexes were never computed with COSMO-RS, so aqueous
-oxalato constants are used without a medium shift (Cu: NBS β₁, β₂; Ni: β₁ = 5.17, Baeyens et
-al. 2003).
+Aqueous oxalato constants (Cu: NBS β₁, β₂; Ni: β₁ = 5.17, Baeyens et al. 2003) are shifted
+to the medium with the computed transfer energies of the complexes (2.5.2).
 
 | Sink | Data | Result (P, pH 1.5) | Measured in S01 |
 |---|---|---|---|
 | Ag₂C₂O₄ | Ksp NBS, ΔH → 353 K | no precipitation (AgCl₂⁻ etc. keep Ag dissolved) | Ag 98 % leached ✓ |
 | PbC₂O₄ | no evaluated Ksp | would need log Ksp < −21 to precipitate (chloro complexation) | Pb 99 % ✓ |
 | FeC₂O₄ | no evaluated Ksp | would need log Ksp < −9.6 to −10.6 (Fe(II) only; H₂O₂ makes Fe(III)) | Fe 100 % ✓ |
-| CuC₂O₄ | log Ksp −9.354 (NBS = CRC), 298 K value | **does not precipitate** in the central model: Cu chloro complexation (log α = 4.5) keeps it dissolved. Without chloro complexes: solubility 0.0024 mol/kg, i.e. about 3 % of the board's Cu at 50 g PCB/kg liquid (1–8 % over pH ± 0.3) | Cu 2.9 % ✗/✓ |
-| NiC₂O₄ | no evaluated Ksp found | would need log Ksp < −12.6 to −13.6 for 99 % precipitation at 10–100 g/kg; tabulated transition-metal oxalates are near −9 (CuC₂O₄ −9.35, ZnC₂O₄·2H₂O −8.86, CRC) | Ni 0.2 % ✗ |
+| CuC₂O₄ | log Ksp −9.354 (NBS = CRC), 298 K value | **does not precipitate** in the central model: Cu chloro complexation (log α = 4.5) keeps it dissolved. Without chloro complexes (oxalato complexes kept, log α 0.36): solubility 0.0055 mol/kg, i.e. about 6 % of the board's Cu at 50 g PCB/kg liquid (4–12 % over pH ± 0.3) | Cu 2.9 % ✗/✓ |
+| NiC₂O₄ | no evaluated Ksp found | would need log Ksp < −11.9 for 99 % precipitation at 50 g/kg (−10.8 without chloro complexes); tabulated transition-metal oxalates are near −9 (CuC₂O₄ −9.35, ZnC₂O₄·2H₂O −8.86, CRC) | Ni 0.2 % ✗ |
 
 The positive control is not reproduced by the central model. Cu precipitation follows if
 Cu(II) chloro complexation is switched off, and then even the size matches the measurement;
@@ -170,24 +169,51 @@ K), log γ = −A z² √I / (1 + Bå √I) with Bå = 1.0 (Güntelberg) and 1.5
 the free-ion term of E′ and of the sinks, and every complexation constant as
 γ(M) γ(Cl)ⁿ / γ(complex). At I ≈ 6 mol/kg this is far outside the validity of any
 Debye–Hückel form: it is a bracket on the size of the missing term, not a correction to
-adopt. Output: `library/analysis/m6_dh_sensitivity.csv` (all four radius variants).
+adopt. Output: `library/analysis/m6_dh_sensitivity.csv` (all four radius variants; the table
+uses the computed oxalato transfers of 2.5.2).
 
 | Quantity (P, S01, pH 1.5) | No correction | Güntelberg | Extended |
 |---|---|---|---|
 | log α Cu chloro | 4.53 | 2.12 | 2.75 |
-| CuC₂O₄ solubility, central (mol/kg liquid) | 2.9×10³ | 1.4×10² | 2.4×10² |
-| CuC₂O₄ solubility without chloro complexes | 0.084 | 1.03 | 0.42 |
-| NiC₂O₄: log Ksp needed for 99 % precipitation at 50 g/kg | −12.9 | −12.6 | −12.4 |
+| CuC₂O₄ solubility, central (mol/kg liquid) | 1.9×10² | 14 | 23 |
+| CuC₂O₄ solubility without chloro complexes | 0.0055 | 0.10 | 0.041 |
+| NiC₂O₄: log Ksp needed for 99 % precipitation at 50 g/kg | −11.9 | −12.5 | −12.2 |
 | Lowest margin over all metals, media, variants (V) | 0.76 | 0.74 | 0.74 |
 
 Result: the correction does **not** explain the oxalate mismatch. It lowers the Cu chloro α
 by 1.8–2.4 log units, but it also lowers the free Cu²⁺ activity (γ ≈ 10⁻¹·⁶), so the net
-fall in CuC₂O₄ solubility is only about γ(Cl)² (10⁻⁰·⁸ to 10⁻¹·³), and the case without
+fall in CuC₂O₄ solubility is only about one order of magnitude, and the case without
 chloro complexes moves away from the measurement. Ni stays unexplained. Margins move by
 −0.03 to +0.11 V (largest for Sn(IV) in the malonic medium); every conclusion in 2.2 stands.
-What is left: the medium behaviour of the oxalato complexes themselves (taken equal to the
-aqua ion so far; computed by the native runs of section 4), the composition of the isolated
-salts, and the proton activity (client questions).
+What is left after the native runs (2.5.2): the composition of the isolated salts and the
+proton activity (client questions), and the Cu chloro complexation itself.
+
+#### 2.5.2 Native oxalato runs (2026-12-08)
+
+TURBOMOLE BP_TZVP → BP_TZVP_MR and COSMOtherm runs `m6-oxalate-qualification` and
+`m6-oxalate` (user, on the workstation). Geometries: [Cu(ox)(H₂O)₂] and [Cu(ox)₂]²⁻ square
+planar (Cu–O 1.94–2.02 Å), [Ni(ox)(H₂O)₄] octahedral (Ni–O 2.01–2.13 Å), chelates intact.
+Qualification: ox, hoxa and both Cu complexes validated (Cu complexes scope
+relative_same_species, like the other Cu species); the 89 earlier BP_TZVP_MR files keep their
+status. [Ni(ox)(H₂O)₄] is unverified (extreme sigma, no policy decision), so it was blocked
+from the production run; its transfer is taken from the qualification run and labelled
+diagnostic. Every transfer energy shared with production-mr is reproduced exactly (979
+values, difference 0.000 kJ/mol).
+
+Transfer from water (kJ/mol, S01 at 353 K): [Cu(H₂O)₆]²⁺ −18.8, [Cu(ox)(H₂O)₂] −5.1,
+[Cu(ox)₂]²⁻ +8.2; [Ni(H₂O)₆]²⁺ −20.1, [Ni(ox)(H₂O)₄] −0.2 (diagnostic); C₂O₄²⁻ +10.3,
+HC₂O₄⁻ +4.3. The medium favours the aqua ions much more than their oxalato complexes, so
+oxalato complexation in the medium is weaker than in water: log α(oxalato) falls from 1.54 to
+0.36 for Cu and from 1.0 to 0.01 for Ni (P, pH 1.5). Used for variant P only; the radius
+variants keep the earlier assumption (complex transfer = aqua ion).
+
+Effect: the case without chloro complexes now gives 6 % of the Cu dissolved at 50 g/kg (4–12 %
+over pH ± 0.3) against the measured 2.9 %, a factor of about 2. The central model still keeps
+Cu in solution (CuC₂O₄ solubility 1.9×10² mol/kg) because of the chloro complexation; Ni
+still needs log Ksp < −11.9. The remaining mismatch therefore sits in the Cu(II)/Ni(II)
+chloro complexation in the medium (aqueous β applied at about 4.6 mol/kg free chloride, with
+the COSMO-RS shift), not in the oxalate side. The margins (2.2) do not use oxalato complexes
+and are unchanged.
 
 ### 2.6 Checks against the measurements (qualitative; scope change confirmed)
 
@@ -224,10 +250,10 @@ for Fe, Al, Pb.
 2. §1.1 scope change for qualitative comparison with the efficiencies: confirmed (user).
 3. Oxalate gaps: closed as far as published data allow (2.5); see open question below.
 
-4. Oxalate follow-up: Debye–Hückel bracket first (done, 2.5.1), then native runs of the
-   oxalato complexes (user, 2026-12-08). Ready to launch, not yet run.
+4. Oxalate follow-up: Debye–Hückel bracket (2.5.1), then native runs of the oxalato
+   complexes (user, 2026-12-08; run on the workstation, results in 2.5.2).
 
-### Native runs for the oxalato complexes (to launch on the workstation)
+### Native runs for the oxalato complexes (done 2026-12-08)
 
 Species: `ox`, `hoxa`, `cu2_1_ox_2_wat` [Cu(ox)(H₂O)₂], `cu2_2_ox` [Cu(ox)₂]²⁻,
 `ni2_1_ox_4_wat` [Ni(ox)(H₂O)₄]. Seeds: the structure generator now builds oxalate as an
