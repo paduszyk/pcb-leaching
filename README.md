@@ -57,6 +57,12 @@ reads `production-mr` and the `radius-mr*` runs, `definitions/redox_reference.ya
 `configs/m6-client-inputs.yaml`, and writes `library/analysis/m6_*.csv`. See
 [`docs/milestone-6-oxidative-dissolution.md`](docs/milestone-6-oxidative-dissolution.md).
 
+Paper figures (Scheme 1, Figures 1–6 of the computational-rationale draft):
+`uv run --group notebooks jupyter lab notebooks/paper_figures.ipynb`, then Run All. The notebook
+reads `production-mr`, the σ-surface images exported from COSMOview (`library/cosmo/BP_TZVP_MR/*.png`,
+transparent, same base name as the `.cosmo` file), `library/analysis/m6_*.csv` and
+`configs/m6-client-inputs.yaml`, and writes PNG and PDF files to `runs/paper-figures/`.
+
 Pilots, qualification and diagnostic runs, and earlier snapshots, are in `runs/_archive/`
 (see its README). Their configs stay in `configs/`, so `mv runs/_archive/NAME runs/` restores one.
 
@@ -106,8 +112,10 @@ src/pcb_leaching/
   execution/          SQLite job manifest and process runner (shared by native backends)
   compositions/       formulation catalog and composition resolver
   thermodynamics/     salt and reaction definition checks
+  plotting/           sigma-surface rendering for report and paper figures
 configs/              run configurations (pilot, initial-screening)
 tools/                development tool that transcribed the spec tables
+notebooks/            Jupyter notebooks (paper figures)
 tests/unit/           deterministic tests; no proprietary software needed
 tests/fixtures/       redacted native TURBOMOLE 2026 outputs used as regression fixtures
 tests/fakes/          fake TURBOMOLE programs for pipeline tests (synthetic values)
