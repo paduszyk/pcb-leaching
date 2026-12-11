@@ -1,9 +1,10 @@
-# Milestone 6: oxidative dissolution (first pass, 2026-12-08)
+# Milestone 6: oxidative dissolution (2026-12-08, client inputs updated 2026-12-11)
 
-Status: **first pass on partial client data; user decisions of 2026-12-08 applied.** Started at the user's request (2026-12-08), with
-the reference thermochemistry compiled on 2026-12-06 and the client's answers of 2026-12-08.
-Inputs still missing are placeholders (`null` in `configs/m6-client-inputs.yaml`); every check
-that needs them is reported as "not evaluated". Rerun after the client's next answer:
+Status: **client inputs of 2026-12-08 and 2026-12-11 applied; user decisions of 2026-12-08
+applied.** Started at the user's request (2026-12-08), with the reference thermochemistry
+compiled on 2026-12-06. Still missing: per-stage efficiencies (announced, not received), XRD of
+the oxalate precipitate, formic acid efficiencies. Rerun after a change to
+`configs/m6-client-inputs.yaml`:
 
 ```bash
 uv run python tools/milestone6_margins.py      # writes library/analysis/m6_*.csv
@@ -127,8 +128,8 @@ S02 1.95, S03 1.76 V with mass weights) and the bottleneck metal, which is Au ev
 |---|---|
 | AgCl, PbCl₂ | Clear in every medium: chloro complexation keeps the ideal-solution solubility above 1 mol/kg. PbCl₂ Ksp is indicative only. |
 | Oxalate sinks (S01 only) | See 2.5. |
-| H₂O₂ budget | Not evaluated (S/L missing). Stoichiometric H₂O₂ needs at least 2.7–4.0 g liquid per g PCB for Cu, Ni, Sn, Ag, Au and Pb, or 7.0–10.2 g/g if Fe(III) and Al are also oxidised by H₂O₂ (S01 highest: least H₂O₂). |
-| Acid consumption | Not evaluated (S/L missing). |
+| H₂O₂ budget | Clear in every medium. At the client's liquid-to-solid ratio (29–31 g/g per stage, fresh DES in stage 2) each stage supplies 7.5–11 times the stoichiometric H₂O₂ for Cu, Ni, Sn, Ag, Au and Pb, and 2.9–4.4 times if Fe(III) and Al are also oxidised by H₂O₂ (S01 lowest). H₂O₂ was added once at the start; its decomposition at 353 K, catalysed by dissolved Cu and Fe, is not modelled and could still exhaust it before the end of a stage. |
+| Acid consumption | Not evaluated (no acid–base model of the media). |
 
 ### 2.5 Oxalate precipitation in the oxalic medium (gap closed 2026-12-08)
 
@@ -144,8 +145,8 @@ to the medium with the computed transfer energies of the complexes (2.5.2).
 | Ag₂C₂O₄ | Ksp NBS, ΔH → 353 K | no precipitation (AgCl₂⁻ etc. keep Ag dissolved) | Ag 98 % leached ✓ |
 | PbC₂O₄ | no evaluated Ksp | would need log Ksp < −21 to precipitate (chloro complexation) | Pb 99 % ✓ |
 | FeC₂O₄ | no evaluated Ksp | would need log Ksp < −9.6 to −10.6 (Fe(II) only; H₂O₂ makes Fe(III)) | Fe 100 % ✓ |
-| CuC₂O₄ | log Ksp −9.354 (NBS = CRC), 298 K value | **does not precipitate** in the central model: Cu chloro complexation (log α = 4.5) keeps it dissolved. Without chloro complexes (oxalato complexes kept, log α 0.36): solubility 0.0055 mol/kg, i.e. about 6 % of the board's Cu at 50 g PCB/kg liquid (4–12 % over pH ± 0.3) | Cu 2.9 % ✗/✓ |
-| NiC₂O₄ | no evaluated Ksp found | would need log Ksp < −11.9 for 99 % precipitation at 50 g/kg (−10.8 without chloro complexes); tabulated transition-metal oxalates are near −9 (CuC₂O₄ −9.35, ZnC₂O₄·2H₂O −8.86, CRC) | Ni 0.2 % ✗ |
+| CuC₂O₄ | log Ksp −9.354 (NBS = CRC), 298 K value | **does not precipitate** in the central model: Cu chloro complexation (log α = 4.5) keeps it dissolved. Without chloro complexes (oxalato complexes kept, log α 0.36): solubility 0.0055 mol/kg, i.e. about 9 % of the board's Cu at the client's loading of 33 g PCB/kg liquid (S/L 1:30; 7–17 % over pH ± 0.3) | Cu 2.9 % dissolved; 78 % of the Cu in the precipitate (SEM-EDS) ✗/✓ |
+| NiC₂O₄ | no evaluated Ksp found | would need log Ksp < −12.1 for 99 % precipitation at 33 g/kg (−11.9 at 50 g/kg; −10.8 at 50 g/kg without chloro complexes); tabulated transition-metal oxalates are near −9 (CuC₂O₄ −9.35, ZnC₂O₄·2H₂O −8.86, CRC) | Ni 0.2 % dissolved; 95 % in the precipitate (SEM-EDS) ✗ |
 
 The positive control is not reproduced by the central model. Cu precipitation follows if
 Cu(II) chloro complexation is switched off, and then even the size matches the measurement;
@@ -207,10 +208,10 @@ oxalato complexation in the medium is weaker than in water: log α(oxalato) fall
 0.36 for Cu and from 1.0 to 0.01 for Ni (P, pH 1.5). Used for variant P only; the radius
 variants keep the earlier assumption (complex transfer = aqua ion).
 
-Effect: the case without chloro complexes now gives 6 % of the Cu dissolved at 50 g/kg (4–12 %
-over pH ± 0.3) against the measured 2.9 %, a factor of about 2. The central model still keeps
+Effect: the case without chloro complexes now gives 9 % of the Cu dissolved at the client's
+loading of 33 g/kg (7–17 % over pH ± 0.3) against the measured 2.9 %, a factor of about 3. The central model still keeps
 Cu in solution (CuC₂O₄ solubility 1.9×10² mol/kg) because of the chloro complexation; Ni
-still needs log Ksp < −11.9. The remaining mismatch therefore sits in the Cu(II)/Ni(II)
+still needs log Ksp < −12.1 (at 33 g/kg). The remaining mismatch therefore sits in the Cu(II)/Ni(II)
 chloro complexation in the medium (aqueous β applied at about 4.6 mol/kg free chloride, with
 the COSMO-RS shift), not in the oxalate side. The margins (2.2) do not use oxalato complexes
 and are unchanged.
@@ -230,15 +231,20 @@ used as a qualitative external check (amends spec §1.1 for Milestone 6). No fit
 (d) mostly reflects the aqueous E0 order (noble vs base metals), not the solvents, and rests
 on single runs; it is reported, not interpreted.
 
-## 3. Placeholders and what each would change
+## 3. Client inputs (2026-12-08 and 2026-12-11) and what is still open
 
-| Input (configs/m6-client-inputs.yaml) | Used for |
-|---|---|
-| `solid_to_liquid_g_pcb_per_kg_liquid` | H₂O₂ and acid budgets; precipitation thresholds become fires/clear |
-| `fresh_des_in_second_stage`, `h2o2_dosing` | oxidant budget (two doses or one; decomposition at 353 K) |
-| pH temperature (in the email) | E_ox and the free oxalate activity |
-| composition of the isolated oxalates | which solid to use in 2.5 |
-| formic acid efficiencies | checks (b)–(d) for S04 |
+| Input (configs/m6-client-inputs.yaml) | Value | Used for |
+|---|---|---|
+| `liquid_to_solid_g_per_g` | S01 30/30, S02 31/31, S03 31/29, S04 31/30 g/g (stage 1/2) | H₂O₂ budget, precipitation thresholds (highest loading of the two stages) |
+| `fresh_des_in_second_stage` | yes | each stage is an independent batch with fresh oxidant |
+| `h2o2_dosing` | single dose at the start, below the final temperature | H₂O₂ budget (2.4) |
+| pH conditions | read at 58–59 °C (formic: in the reactor at 60 °C); calibration 4.01/7.01 | E_ox and free oxalate, used at 353 K unchanged; the ± 0.3 band covers the 332 → 353 K shift of the acid equilibria (oxalic pK₁ +0.10, pK₂ +0.16, so the pH of S01 at 353 K is probably about 0.1 higher) and readings below the lowest buffer |
+| `oxalate_precipitate_recovery_percent` | Ni 95 %, Cu 78 % (SEM-EDS, preliminary; no XRD) | positive control of 2.5 |
+| per-stage efficiencies | announced, not received | stage-resolved checks |
+| oxalate XRD, formic ICP-OES | pending at the client | phase of the solid; checks (b)–(d) for S04 |
+
+The SEM-EDS balance (78 % of the Cu in the precipitate, 2.9 % dissolved) leaves about 19 % of
+the Cu unaccounted for, within the EDS uncertainty or as unleached metal in the residue.
 
 Remaining data gaps: Cu(II) β3/β4, all Fe(II), Al and Sn(IV) chloro constants, Ni β2–β4, Au
 T-dependence, NiC₂O₄/FeC₂O₄/PbC₂O₄ Ksp (none critically evaluated found), oxalato constants

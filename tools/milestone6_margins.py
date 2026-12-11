@@ -143,6 +143,14 @@ class Variant:
                 self.charge[r["product_form"]] = int(float(r["product_charge"]))
 
 
+def loading(client: dict, fid: str) -> float | None:
+    """g PCB per kg fresh liquid, highest stage (each stage used fresh DES); None if absent."""
+    ratios = (client.get("liquid_to_solid_g_per_g") or {}).get(fid)
+    if not ratios:
+        return None
+    return 1000.0 / min(ratios)
+
+
 def medium_id(fid: str) -> str:
     return f"{fid}.reported"
 
@@ -405,7 +413,6 @@ def flags(
         if r.get("status") == "computed"
     }
     wf, mm = client["pcb_mass_fraction_percent"], ref["molar_masses_g_mol"]
-    sl = client.get("solid_to_liquid_g_pcb_per_kg_liquid")
     for name, sink in ref["chloride_sinks"].items():
         state = sink["metal"]
         el = ref["metals"][state]["element"]
@@ -442,8 +449,8 @@ def flags(
                         if loading_max > 1000.0
                         else NOT_EVALUATED
                         + ": solid-to-liquid ratio not received (threshold given)"
-                        if sl is None
-                        else ("fires" if sl > loading_max else "clear")
+                        if loading(client, fid) is None
+                        else ("fires" if loading(client, fid) > loading_max else "clear")
                     ),
                 }
             )
@@ -459,6 +466,7 @@ def flags(
         demand = sum(wf[e] / 100.0 * zs[e] / 2.0 / mm[e] for e in zs) * 1000.0  # mmol per g PCB
         for fid in MEDIA:
             supply = comp[fid]["h2o2_mol_per_kg"] * 1000.0 / 1000.0  # mmol per g liquid
+            sl_f = loading(client, fid)
             out.append(
                 {
                     "variant": v.key,
@@ -468,10 +476,14 @@ def flags(
                     "h2o2_demand_mmol_per_g_pcb": demand,
                     "h2o2_supply_mmol_per_g_liquid": supply,
                     "min_liquid_to_solid_g_per_g": demand / supply,
+                    "liquid_to_solid_g_per_g": 1000.0 / sl_f if sl_f else None,
+                    "h2o2_excess_factor": supply * 1000.0 / sl_f / demand if sl_f else None,
                     "status": (
                         NOT_EVALUATED + ": solid-to-liquid ratio not received (threshold given)"
-                        if sl is None
-                        else ("fires" if 1000.0 / sl < demand / supply else "clear")
+                        if loading(client, fid) is None
+                        else (
+                            "fires" if 1000.0 / loading(client, fid) < demand / supply else "clear"
+                        )
                     ),
                 }
             )
@@ -507,7 +519,7 @@ def oxalate_flags(
     )
     ph = client["ph_operational"][fid]
     wf, mm = client["pcb_mass_fraction_percent"], ref["molar_masses_g_mol"]
-    sl = client.get("solid_to_liquid_g_pcb_per_kg_liquid")
+    sl = loading(client, fid)
     out = []
     for dph in (0.0, -client["ph_uncertainty"], client["ph_uncertainty"]):
         a_ox, f0 = ox.free_oxalate_activity(a_h2ox_all, pk1, pk2, ph + dph)
@@ -694,14 +706,20 @@ def checks(
         if cu["status"] == "fires"
         else "Cu: does not fire with chloro complexation "
         f"({cu['solubility_central_mol_per_kg_liquid']:.3g} mol/kg); "
-        f"without it {cu['solubility_no_complexes_mol_per_kg_liquid']:.2g} mol/kg"
+        f"without chloro complexes {cu['solubility_no_chloro_mol_per_kg_liquid']:.2g} mol/kg"
     )
+    sl = loading(client, "s01_oxa")
+    if sl and cu["status"] != "fires":
+        per_g = client["pcb_mass_fraction_percent"]["Cu"] / 100.0 / 63.546
+        pct = min(100.0, 100.0 * cu["solubility_no_chloro_mol_per_kg_liquid"] / (per_g * sl))
+        cu_result += f" = {pct:.0f} % of the board's Cu dissolved at {sl:.1f} g/kg"
     out.append(
         {
             "check": "(a) oxalate precipitation flag fires for Cu, Ni in oxalic medium",
             "result": cu_result,
-            "detail": "precipitation confirmed experimentally (positive control); NiC2O4: no "
-            "evaluated Ksp, threshold in m6_flags.csv",
+            "detail": "precipitation confirmed experimentally (positive control; SEM-EDS: 95 % "
+            "of Ni, 78 % of Cu in the precipitate); NiC2O4: no evaluated Ksp, threshold in "
+            "m6_flags.csv",
         }
     )
     return out

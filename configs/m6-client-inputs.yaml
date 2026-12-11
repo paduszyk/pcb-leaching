@@ -3,14 +3,16 @@
 # `null` = not received yet (PLACEHOLDER); every check that needs it is reported
 # "not evaluated".
 #
-# Sources: efficiency_results.xlsx (received 2026-12-05) and the email of 2026-12-08
-# (knowledge/Correspondence with the client.md).
+# Sources: efficiency_results.xlsx (received 2026-12-05) and the emails of 2026-12-08 and
+# 2026-12-11 (knowledge/Correspondence with the client.md).
 
-received: "2026-12-08"
+received: "2026-12-11"
 
-# Operational pH "during leaching", Milwaukee pH55 (ATC and temperature range -5 to 60 C;
-# calibration buffers 4.01/7.01). Whether the 353 K media were read hot or after cooling is
-# being asked; uncertainty is an assumption, not a client figure.
+# Operational pH, Milwaukee pH55 (ATC, range to 60 C), two-point calibration 4.01/7.01.
+# Measured at 58-59 C (331.5-332 K), after mixing and again during leaching after cooling;
+# the formic medium (leached at 60 C) was read in the reactor (email 2026-12-11). Used at the
+# leaching temperature unchanged: the +-0.3 band covers the 332 -> 353 K shift of the acid
+# equilibria (oxalic pK1 +0.10, pK2 +0.16 over that range) and readings below the lowest buffer.
 ph_operational:
   s01_oxa: 1.5
   s02_mal: 2.0
@@ -41,7 +43,17 @@ efficiency_percent:
 intended_precipitation:
   s01_oxa: [Cu, Ni]
 
-# PLACEHOLDERS (asked 2026-12-08)
-solid_to_liquid_g_pcb_per_kg_liquid: null
-fresh_des_in_second_stage: null
-h2o2_dosing: null
+# Solid-to-liquid ratio 1:x as liquid-to-solid g/g, stage 1 and stage 2; fresh DES in stage 2
+# (email 2026-12-11). Checks use the highest loading of the two stages.
+liquid_to_solid_g_per_g:
+  s01_oxa: [30, 30]
+  s02_mal: [31, 31]
+  s03_mal_gly_naoh: [31, 29]
+  s04_for: [31, 30]
+fresh_des_in_second_stage: true
+# H2O2 added once at the start, below the final leaching temperature; no further additions.
+h2o2_dosing: single dose at start
+
+# Precipitate from the oxalic medium (preliminary SEM-EDS, no XRD; email 2026-12-11):
+# Ni 5.5 wt%, Cu 29.6 wt% of the solid, i.e. 95 % of the board's Ni and 78 % of its Cu.
+oxalate_precipitate_recovery_percent: {Ni: 95, Cu: 78}
