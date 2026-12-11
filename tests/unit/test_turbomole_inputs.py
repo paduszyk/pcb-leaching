@@ -63,7 +63,7 @@ def test_tampered_block_is_ignored(tmp_path):
 
 def test_generated_controls_match_native_references(store):
     results = verify_inputs(store, load_registry())
-    by_job = {r.job.split("tmolex_2026/")[-1]: r for r in results}
+    by_job = {r.job.replace("\\", "/").split("tmolex_2026/")[-1]: r for r in results}
     for job in (
         "fine17/ag1/job_0000",
         "fine17/ag1/job_0001",
