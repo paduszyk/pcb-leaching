@@ -240,8 +240,13 @@ on single runs; it is reported, not interpreted.
 | `h2o2_dosing` | single dose at the start, below the final temperature | H₂O₂ budget (2.4) |
 | pH conditions | read at 58–59 °C (formic: in the reactor at 60 °C); calibration 4.01/7.01 | E_ox and free oxalate, used at 353 K unchanged; the ± 0.3 band covers the 332 → 353 K shift of the acid equilibria (oxalic pK₁ +0.10, pK₂ +0.16, so the pH of S01 at 353 K is probably about 0.1 higher) and readings below the lowest buffer |
 | `oxalate_precipitate_recovery_percent` | Ni 95 %, Cu 78 % (SEM-EDS, preliminary; no XRD) | positive control of 2.5 |
-| per-stage efficiencies | announced, not received | stage-resolved checks |
+| `efficiency_stage_percent` | wyniki.xlsx (2026-12-11); stage 1 carries most of every metal, stage 2 adds 31 % Fe and 28 % Ag in S01 | qualitative only; Cu in S01 stays at 2.0 % and 0.9 % even with fresh DES, consistent with precipitation in each stage |
+| `au_at_reporting_limit` | Au reads 0.5 mg/kg in all six leachates | Au efficiencies (10–12 %) are upper bounds, not a medium-independent yield; check (c) and the Au interpretation are weakened accordingly |
 | oxalate XRD, formic ICP-OES | pending at the client | phase of the solid; checks (b)–(d) for S04 |
+
+The workbook's liquid masses (S01: 328 g in stage 1, 189 g in stage 2, for 12.0 g of board)
+are below the 1:30 ratio (360 g); they are probably the recovered leachate masses. The checks use
+the stated ratio.
 
 The SEM-EDS balance (78 % of the Cu in the precipitate, 2.9 % dissolved) leaves about 19 % of
 the Cu unaccounted for, within the EDS uncertainty or as unleached metal in the residue.

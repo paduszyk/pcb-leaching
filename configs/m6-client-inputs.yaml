@@ -57,3 +57,13 @@ h2o2_dosing: single dose at start
 # Precipitate from the oxalic medium (preliminary SEM-EDS, no XRD; email 2026-12-11):
 # Ni 5.5 wt%, Cu 29.6 wt% of the solid, i.e. 95 % of the board's Ni and 78 % of its Cu.
 oxalate_precipitate_recovery_percent: {Ni: 95, Cu: 78}
+
+# Per-stage efficiencies (%) from wyniki.xlsx (received 2026-12-11), stage 1 / stage 2; the sums
+# reproduce efficiency_percent. Au: 0.5 mg/kg in every leachate and stage, most likely the ICP-OES
+# reporting limit, so the Au values are upper bounds, not measurements (to confirm with the client).
+efficiency_stage_percent:
+  s01_oxa: {Ag: [69.42, 28.15], Al: [98.85, 1.13], Au: [6.51, 3.75], Cu: [2.00, 0.92], Fe: [69.27, 30.67], Ni: [0.09, 0.14], Pb: [93.67, 5.77], Sn: [89.17, 10.64]}
+  s02_mal: {Ag: [67.02, 32.83], Al: [85.39, 0.11], Au: [6.76, 5.18], Cu: [67.46, 7.33], Fe: [75.24, 9.14], Ni: [88.36, 7.96], Pb: [84.46, 15.41], Sn: [90.67, 9.27]}
+  s03_mal_gly_naoh: {Ag: [64.43, 25.89], Al: [83.57, 0.11], Au: [6.50, 5.22], Cu: [20.11, 11.94], Fe: [53.56, 8.04], Ni: [74.06, 7.21], Pb: [78.83, 13.76], Sn: [94.31, 5.68]}
+  s04_for: null
+au_at_reporting_limit: true  # 0.5 mg/kg in all six leachates
